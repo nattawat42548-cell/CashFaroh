@@ -8,6 +8,7 @@
  */
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import '../app/js/config.js'; // เกณฑ์ด่านขอบเขต (scope_gate) ใช้ค่าเดียวกับแอป
 import worker from '../server/worker.js';
 
 // ฐานความรู้ knowledge/*.md (vercel.json → functions.includeFiles รวมไฟล์เข้ามาตอน deploy) · อ่านครั้งเดียวต่อ instance

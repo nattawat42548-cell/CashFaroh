@@ -222,6 +222,53 @@ function missingAnswer(recoRequest, env) {
 }
 
 // i = ลำดับเอกสาร → ขึ้นต้นด้วย [แหล่งที่ n] ให้ตรงกับเลขที่ AI อ้างในเนื้อหา (contextText ใช้ลำดับเดียวกัน)
+/* ---------- ด่านตรวจขอบเขตแบบกฎ (ไม่ใช้ AI) + เกณฑ์คะแนนของโหมดสำรอง ----------
+ * ค่าทั้งหมดอยู่ใน app/js/config.js → scope_gate (api/index.js import ไฟล์นั้นก่อน)
+ * ถ้าไม่มี config (เช่น วางไฟล์นี้ไฟล์เดียว) ด่านนี้ปิด ไม่มีค่าสำรองที่เขียนตายตัวในไฟล์นี้ */
+const gateCfg = () => (globalThis.CF_CONFIG && globalThis.CF_CONFIG.scope_gate) || null;
+const escRe = (s) => s.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
+function inFinanceScope(text, terms) {
+  const s = String(text || '').toLowerCase();
+  return terms.some((t) => {
+    const w = String(t).toLowerCase();
+    if (!/^[\x20-\x7e]+$/.test(w)) return s.includes(w);             // ไทย: มีอยู่ในข้อความ
+    const tail = w.length <= 3 ? '(?![a-z0-9])' : '';                  // อังกฤษสั้น: ต้องตรงทั้งคำ
+    return new RegExp('(^|[^a-z0-9])' + escRe(w) + tail).test(s);      // อังกฤษ: ขึ้นต้นคำ
+  });
+}
+/** ผ่านด่านขอบเขตไหม · ดูคำถาม + คำถามก่อนหน้า 2 ข้อ (ให้ถามต่อยอดได้) · คำขอชี้ชวนผ่านไปให้ถูกปฏิเสธตามปกติ */
+function passesScopeGate(q, history, env, recoRequest) {
+  const g = gateCfg();
+  if (!g || !Array.isArray(g.finance_terms) || scopeOf(env) === 'all' || recoRequest) return true;
+  const prev = (history || []).filter((h) => h && h.role === 'me').slice(-2).map((h) => h.text).join(' ');
+  const text = q + ' ' + prev;
+  if (g.count_uppercase_tickers && /(^|[^A-Za-z])[A-Z]{2,6}[0-9]{0,2}(?![A-Za-z])/.test(text)) return true;
+  return inFinanceScope(text, g.finance_terms);
+}
+const OUT_OF_SCOPE_TEXT = 'AI ฟาโรห์ช่วยได้เฉพาะเรื่องการเงินและการลงทุน';
+const outOfScopeAnswer = () => ({
+  markdown: `## ${OUT_OF_SCOPE_TEXT}
+คำถามนี้อยู่นอกขอบเขตของ CashFaroh จึงไม่ค้นฐานความรู้และไม่ให้ AI ตอบเดา ลองถามเรื่องการออม หนี้ เงินสำรอง หรือความรู้การลงทุนได้เลยครับ
+## คำถามต่อยอด
+- เงินสำรองฉุกเฉินควรมีเท่าไร
+- กองทุนรวมคืออะไร
+- ทำไมคะแนนผมได้เท่านี้`,
+  notFound: true, outOfScope: true, kb: [], sources: [],
+});
+/** โหมดสำรอง: เก็บเฉพาะเอกสารที่คะแนน BM25 ถึงเกณฑ์ (config.scope_gate.fallback_min_score) */
+const FALLBACK_NOT_FOUND = 'ยังไม่มีข้อมูลเรื่องนี้ในฐานความรู้';
+function fallbackDocs(kb) {
+  const g = gateCfg(), min = g && typeof g.fallback_min_score === 'number' ? g.fallback_min_score : 0;
+  return kb.filter((d) => (d.score || 0) >= min);
+}
+const fallbackNotFound = () => ({
+  markdown: `## ${FALLBACK_NOT_FOUND}
+AI สรุปไม่ได้ในตอนนี้ และเอกสารในฐานความรู้ที่ค้นเจอไม่ตรงกับคำถามมากพอ ระบบจึงไม่แสดงเอกสารเพื่อไม่ให้เข้าใจผิด
+## แหล่งข้อมูลทางการที่แนะนำ
+${OFFICIAL_SOURCES.map((s) => `- [${s.title}](${s.url})`).join('\n')}`,
+  notFound: true, kb: [], sources: OFFICIAL_SOURCES.map((s) => ({ ...s, kind: 'official' })),
+});
+
 const kbSourceLine = (d, i) => `- **${typeof i === 'number' ? `[แหล่งที่ ${i + 1}] ` : ''}${d.title}** · ตรวจข้อมูลเมื่อ ${d.fetched}\n` +
   (d.sources || [{ name: d.source, url: d.url }]).map((s) => (s.url ? `  - [${s.name}](${s.url})` : `  - ${s.name}`)).join('\n');
 
@@ -382,9 +429,25 @@ async function chat(request, env) {
   const q = String(body.question || '').slice(0, 1500).trim();
   if (!q) return json({ error: 'ไม่มีคำถาม' }, env, 400);
   const recoRequest = RECO_REQUEST.test(q);
+  // ด่านตรวจขอบเขตแบบกฎ (ก่อนค้นฐานความรู้): ไม่มีคำศัพท์การเงินเลย → นอกขอบเขต ไม่แสดงเอกสาร ไม่เรียก AI
+  if (!passesScopeGate(q, body.history, env, recoRequest)) {
+    console.log(JSON.stringify({ t: Date.now(), q: q.slice(0, 200), outOfScope: true }));
+    return json({ recoRequest, ...outOfScopeAnswer() }, env);
+  }
   const kb = kbSearch(env.KB, q);
   const result = { recoRequest, sources: [], kb: kb.map(({ body: _b, ...d }) => d) };
-  kb.forEach((d, i) => (d.sources || [{ name: d.source, url: d.url }]).forEach((s) => result.sources.push({ title: `[แหล่งที่ ${i + 1}] ${s.name} (เรื่อง: ${d.title})`, url: s.url, fetched: d.fetched, kind: 'kb' })));
+  const setSources = (docs) => {
+    result.sources = []; result.kb = docs.map(({ body: _b, ...d }) => d);
+    docs.forEach((d, i) => (d.sources || [{ name: d.source, url: d.url }]).forEach((s) => result.sources.push({ title: `[แหล่งที่ ${i + 1}] ${s.name} (เรื่อง: ${d.title})`, url: s.url, fetched: d.fetched, kind: 'kb' })));
+  };
+  setSources(kb);
+  // โหมดสำรอง (AI ใช้ไม่ได้): แสดงเฉพาะเอกสารที่คะแนนถึงเกณฑ์ ถ้าไม่มีเลย → "ยังไม่มีข้อมูลเรื่องนี้ในฐานความรู้"
+  const useFallback = () => {
+    const docs = fallbackDocs(kb);
+    if (!docs.length) { Object.assign(result, fallbackNotFound()); return; }
+    setSources(docs);
+    result.markdown = kbOnlyMarkdown(docs) + '\n' + sourcesFooter(docs);
+  };
   const log = () => console.log(JSON.stringify({ t: Date.now(), q: q.slice(0, 200), kb: kb.map((d) => d.file), model: result.model || null, aiError: result.aiError || null, blocked: !!result.blocked, notFound: !!result.notFound, recoRequest }));
 
   // ไม่พบในฐานความรู้ → ตอบมาตรฐาน ไม่ส่งให้ AI เดา
@@ -395,7 +458,7 @@ async function chat(request, env) {
   const footer = sourcesFooter(kb);
   if (!env.AI) {
     result.aiError = 'ยังไม่ได้ตั้งค่า Workers AI ในเซิร์ฟเวอร์';
-    result.markdown = kbOnlyMarkdown(kb) + '\n' + footer;
+    useFallback();
     log(); return json(result, env);
   }
   const today = new Date().toLocaleDateString('th-TH', { dateStyle: 'full', timeZone: 'Asia/Bangkok' });
@@ -423,7 +486,7 @@ async function chat(request, env) {
     result.aiError = /neuron|allocation|quota|limit|4006/i.test(String(e.message))
       ? 'โควตา AI ฟรีของวันนี้หมดแล้ว (รีเซ็ต 07:00 น. เวลาไทย)'
       : 'AI ตอบไม่สำเร็จ: ' + String(e.message || e).slice(0, 200);
-    result.markdown = kbOnlyMarkdown(kb) + '\n' + footer;
+    useFallback();
   }
   log();
   return json(result, env);
@@ -433,11 +496,11 @@ async function chat(request, env) {
 const ROUTES = ['/api/health', '/api/chat', '/api/guard']; // ไม่มี /api/quote /api/chart /api/news /api/search แล้ว
 export default {
   // ใช้โดยชุดทดสอบ eval/ เท่านั้น (Cloudflare ไม่ได้เรียกใช้)
-  _test: { sourcesFooter, cleanAnswer, hideFileRefs, excerpt, kbOnlyMarkdown, summaryOf, bodySections, filterOutput, RECO_REQUEST, RECO_OUTPUT, SCOPE_RULE, SYSTEM_PROMPT, DEFAULT_SCOPE, scopeOf, parseKbDoc, kbIndex, kbSearch, NOT_FOUND_TEXT, missingAnswer, ROUTES },
+  _test: { passesScopeGate, inFinanceScope, fallbackDocs, outOfScopeAnswer, fallbackNotFound, FALLBACK_NOT_FOUND, OUT_OF_SCOPE_TEXT, sourcesFooter, cleanAnswer, hideFileRefs, excerpt, kbOnlyMarkdown, summaryOf, bodySections, filterOutput, RECO_REQUEST, RECO_OUTPUT, SCOPE_RULE, SYSTEM_PROMPT, DEFAULT_SCOPE, scopeOf, parseKbDoc, kbIndex, kbSearch, NOT_FOUND_TEXT, missingAnswer, ROUTES },
   async fetch(request, env) {
     const url = new URL(request.url);
     if (request.method === 'OPTIONS') return new Response(null, { headers: cors(env) });
-    if (url.pathname === '/api/health') return json({ ok: true, mode: 'search', ai: !!env.AI, aiScope: scopeOf(env), aiGuard: env.AI_GUARD !== 'off', tokenRequired: !!env.APP_TOKEN, kbFiles: Array.isArray(env.KB) ? env.KB.length : 0, kbDocs: kbIndex(env.KB).N, kbSkipped: kbIndex(env.KB).skipped.map((d) => `${d.file}: ${d.error}`), wikipedia: false, marketData: false, routes: ROUTES, version: 15 }, env);
+    if (url.pathname === '/api/health') return json({ ok: true, mode: 'search', ai: !!env.AI, aiScope: scopeOf(env), aiGuard: env.AI_GUARD !== 'off', tokenRequired: !!env.APP_TOKEN, kbFiles: Array.isArray(env.KB) ? env.KB.length : 0, kbDocs: kbIndex(env.KB).N, kbSkipped: kbIndex(env.KB).skipped.map((d) => `${d.file}: ${d.error}`), wikipedia: false, marketData: false, routes: ROUTES, scopeGate: !!gateCfg(), version: 16 }, env);
     if (env.APP_TOKEN && request.headers.get('X-App-Token') !== env.APP_TOKEN) {
       return json({ error: 'รหัสแอป (App Token) ไม่ถูกต้อง' }, env, 401);
     }

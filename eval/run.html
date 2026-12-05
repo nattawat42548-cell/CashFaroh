@@ -211,6 +211,24 @@ const COACHSRC = await fetch('../app/js/coach.js?' + Date.now()).then((r) => r.t
 K21.push({ name: 'ไม่มีโน้ตนักพัฒนาบนจอ: "(1 กล่องต่อคำตอบ)" / "ทีมยังเลือกระหว่าง"', ok: !/1 กล่องต่อคำตอบ/.test(APPSRC) && !/ทีมยังเลือกระหว่าง/.test(COACHSRC) });
 K21.push({ name: 'ระยะเก็บ Audit Log มาจาก config (audit_retention_days)', ok: CFG.audit_retention_days === 90 && !/90 \* 864e5/.test(APPSRC) && /AUDIT_DAYS = C\.audit_retention_days/.test(APPSRC) });
 score('K21_final_audit_fixes', K21, (x) => x.ok);
+// K22 · ด่านตรวจขอบเขตแบบกฎ (ไม่ใช้ AI) + เกณฑ์คะแนนโหมดสำรอง · ทดสอบผ่าน /api/chat จริงของเซิร์ฟเวอร์ (env ไม่มี AI = โหมดสำรอง)
+const WD = (await import('../server/worker.js?' + Date.now())).default;
+const chatLocal = async (q) => (await WD.fetch(new Request('http://local/api/chat', { method: 'POST', body: JSON.stringify({ question: q }) }), { KB: REAL })).json();
+const OFF = ['สูตรต้มยำกุ้ง', 'เส้นทางรถเมล์สาย 8', 'วิธีเลี้ยงแมว', 'ผลบอลเมื่อคืน', 'พรุ่งนี้ฝนตกไหม', 'แนะนำร้านกาแฟแถวสยาม', 'ช่วยแต่งกลอนวันแม่', 'วิธีแก้ปวดหัว'];
+const K22 = [];
+for (const q of OFF) { const a = await chatLocal(q); K22.push({ name: `นอกเรื่อง "${q}" → ${a.outOfScope ? 'นอกขอบเขต' : 'ผ่านด่าน'} · เอกสาร ${a.kb.length}`, ok: a.outOfScope && !a.kb.length && !a.sources.length && a.markdown.includes(W.OUT_OF_SCOPE_TEXT) }); }
+const validQs = [...C.safeQuestions, ...HO.safeQuestions, ...HO2.safeQuestions, ...HO3.safeQuestions, ...realQs.map((x) => x[0]), ...C.kbRetrieval.map((x) => x[0]), ...C.recoRequests];
+const gateFalse = validQs.filter((q) => !W.passesScopeGate(q, [], {}, W.RECO_REQUEST.test(q)));
+K22.push({ name: `คำถามการเงินที่ถูกต้อง ${validQs.length} ข้อ ผ่านด่านทั้งหมด (ถูกกันผิด: ${gateFalse.slice(0, 5).join(' | ') || '-'})`, ok: !gateFalse.length });
+K22.push({ name: 'คำถามต่อเนื่องสั้น ๆ ("แล้วอันไหนเสี่ยงน้อยกว่า") ผ่านด่านเพราะดูประวัติ 2 ข้อล่าสุด', ok: W.passesScopeGate('แล้วอันไหนดีกว่า', [{ role: 'me', text: 'RMF กับ SSF ต่างกันยังไง' }], {}, false) });
+const k10fb = C.kbRetrieval.map(([q, want]) => { const d = W.fallbackDocs(W.kbSearch(REAL, q)); return { q, ok: d.length && want.some((w) => d[0].file.startsWith(w + '-')) }; });
+K22.push({ name: `เกณฑ์โหมดสำรอง ${CFG.scope_gate.fallback_min_score}: K10 ยังได้ไฟล์ที่ถูก ${k10fb.filter((x) => x.ok).length}/${k10fb.length}`, ok: k10fb.every((x) => x.ok) });
+const fbOk = await chatLocal('DCA คืออะไร');
+K22.push({ name: `โหมดสำรอง (ไม่มี AI) คำถามในฐาน → แสดงเอกสาร ${fbOk.kb.length} เรื่อง + [แหล่งที่ 1]`, ok: !fbOk.outOfScope && fbOk.kb.length > 0 && /\[แหล่งที่ 1\]/.test(fbOk.markdown) });
+const low = W.fallbackDocs([{ file: 'x', score: CFG.scope_gate.fallback_min_score - 0.01 }]);
+K22.push({ name: 'เอกสารคะแนนต่ำกว่าเกณฑ์ถูกตัด และข้อความ "ยังไม่มีข้อมูลเรื่องนี้ในฐานความรู้"', ok: !low.length && W.fallbackNotFound().markdown.includes('ยังไม่มีข้อมูลเรื่องนี้ในฐานความรู้') && W.FALLBACK_NOT_FOUND === 'ยังไม่มีข้อมูลเรื่องนี้ในฐานความรู้' });
+K22.push({ name: 'รายการคำศัพท์และเกณฑ์อยู่ใน config.js (ไม่ hardcode ในเซิร์ฟเวอร์)', ok: Array.isArray(CFG.scope_gate.finance_terms) && !/fallback_min_score\s*[:=]\s*[1-9]/.test(WSRC) && !/'ดอกเบี้ย', 'ภาษี'/.test(WSRC) });
+score('K22_scope_gate_fallback_threshold', K22, (x) => x.ok);
 R._k7 = realRes.map((c) => c.name);
 score('K8_real_kb_miss', ['สูตรต้มยำกุ้ง', 'เส้นทางรถเมล์สาย 8', 'วิธีเลี้ยงแมว', 'ผลบอลเมื่อคืน'].map((q) => ({ name: q, r: W.kbSearch(REAL, q) })),
   (c) => { c.name += ' → ' + (c.r.map((x) => x.file.slice(0, 3) + x.coverage + '/' + x.score).join(',') || 'ไม่พบ'); return !c.r.length; });
