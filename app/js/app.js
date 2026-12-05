@@ -963,7 +963,7 @@
     }
     if (d.crange) { chartRange[d.csym] = d.crange; return keepScroll(); }
     if (d.mkt) { S.discover.market = d.mkt; save(); return keepScroll(); }
-    if (d.act === 'ai-off') { S.ai.url = ''; save(); toast('ปิด AI ออนไลน์แล้ว'); return keepScroll(); }
+    if (d.act === 'ai-off') { S.ai.url = ''; S.ai.manualOff = true; save(); toast('ปิด AI ออนไลน์แล้ว'); return keepScroll(); }
     if (d.act === 'ai-test') {
       const f = t.closest('form'), url = f.url.value.trim(), st = document.getElementById('ai-status');
       if (!/^https:\/\/|^http:\/\/localhost/.test(url)) { st.textContent = '⚠️ ลิงก์ต้องขึ้นต้นด้วย https://'; return; }
@@ -1064,7 +1064,7 @@
     if (f.dataset.form === 'ai') {
       const url = f.url.value.trim();
       if (url && !/^https:\/\/|^http:\/\/localhost/.test(url)) { document.getElementById('ai-status').textContent = '⚠️ ลิงก์ต้องขึ้นต้นด้วย https://'; return; }
-      S.ai = { url, token: f.token.value.trim(), provider: 'search', shareFacts: false };
+      S.ai = { url, token: f.token.value.trim(), provider: 'search', shareFacts: false, manualOff: !url };
       save(); toast(url ? 'บันทึกแล้ว · AI ออนไลน์พร้อมใช้' : 'บันทึกแล้ว · โหมดออฟไลน์'); return keepScroll();
     }
     if (f.dataset.form === 'edit') {
@@ -1080,6 +1080,13 @@
   if (SCREENS[initial]) route = initial;
   if (route === 'assess') startAssess();
   render();
+
+  // เปิดจากเว็บที่มีเซิร์ฟเวอร์ /api ในโดเมนเดียวกัน (เช่น Vercel) → เชื่อมต่อให้อัตโนมัติ ไม่ต้องตั้งค่าเอง
+  if (!S.ai.url && !S.ai.manualOff && location.protocol === 'https:') {
+    AI.health({ url: location.origin }).then((h) => {
+      if (h && h.ok && h.version && !S.ai.url) { S.ai.url = location.origin; save(); keepScroll(); }
+    }).catch(() => {});
+  }
 
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
     navigator.serviceWorker.register('sw.js').catch(() => {});

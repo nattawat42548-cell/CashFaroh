@@ -1,6 +1,6 @@
 ﻿/* Service Worker: ทำให้แอปเปิดได้แม้ไม่มีเน็ต (offline) และติดตั้งเป็นแอปได้
  * เมื่อแก้ไฟล์ในแอป ให้เปลี่ยนเลขเวอร์ชันด้านล่าง เพื่อให้มือถือโหลดของใหม่ */
-const CACHE = 'cashfaroh-v11';
+const CACHE = 'cashfaroh-v12';
 const ASSETS = [
   './', './index.html', './manifest.webmanifest', './css/styles.css',
   './js/config.js', './js/engine.js', './js/data.js', './js/coach.js', './js/app.js',
@@ -25,7 +25,7 @@ self.addEventListener('fetch', (e) => {
     })));
     return;
   }
-  if (url.origin !== location.origin) return; // คำขอไปเซิร์ฟเวอร์ไม่ผ่าน cache (ต้องได้ข้อมูลสด)
+  if (url.origin !== location.origin || url.pathname.startsWith('/api/')) return; // คำขอไปเซิร์ฟเวอร์ไม่ผ่าน cache (ต้องได้ข้อมูลสด)
   e.respondWith(fetch(e.request).then((res) => {
     const copy = res.clone(); caches.open(CACHE).then((c) => c.put(e.request, copy)); return res;
   }).catch(() => caches.match(e.request).then((r) => r || caches.match('./index.html'))));
