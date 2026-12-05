@@ -1,5 +1,5 @@
 /* Vercel Function: รันโค้ดเซิร์ฟเวอร์เดียวกับ server/worker.js บน Vercel
- * ทุกคำขอ /api/* (chat, search, news, quote, chart, health, guard) วิ่งเข้าที่นี่ (ผ่าน rewrite ใน vercel.json)
+ * ทุกคำขอ /api/* (chat, guard, health) วิ่งเข้าที่นี่ (ผ่าน rewrite ใน vercel.json)
  *
  * ความลับทั้งหมดอยู่ใน Vercel → Project → Settings → Environment Variables (ไม่มีในโค้ด):
  *   CLOUDFLARE_ACCOUNT_ID   Account ID ของ Cloudflare (ใช้ Workers AI ผ่าน REST API)

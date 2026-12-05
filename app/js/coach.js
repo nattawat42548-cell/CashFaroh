@@ -9,9 +9,9 @@
  *
  * โหมด:
  *  - ในเครื่อง: Rule Engine + คลังความรู้ + Jargon Buster (ไม่ต้องใช้เน็ต)
- *  - ออนไลน์: ความรู้การเงิน → ฐานความรู้ CashFaroh (knowledge/) · ข่าวหุ้น → Google News (ติดป้าย "ข่าว ไม่ใช่คำแนะนำ") + กราฟ
- *    (ไม่ใช้ LLM ไม่ต้องใช้ API key · ไม่ส่งข้อมูลการเงินส่วนตัวออกไป)
- *  - ยังไม่ตั้งเซิร์ฟเวอร์: ให้ปุ่มเปิดค้นใน Google
+ *  - ออนไลน์: ความรู้การเงิน → ฐานความรู้ CashFaroh (knowledge/) พร้อมแหล่งอ้างอิง · ไม่มีราคา/กราฟ/ข่าวหุ้นจริง
+ *    (ไม่ส่งข้อมูลการเงินส่วนตัวออกไป)
+ *  - ยังไม่ตั้งเซิร์ฟเวอร์: แนะนำคำถามที่ตอบในเครื่องได้ + แหล่งทางการ
  * ========================================================================= */
 window.CF_COACH = (function () {
   const E = window.CF_ENGINE;
@@ -26,7 +26,7 @@ window.CF_COACH = (function () {
   // ขอให้ "ชี้ชวน" ซื้อ/ขาย/ถือ (เหมือนกฎฝั่งเซิร์ฟเวอร์ใน server/worker.js)
   // ต้องตรงกับ RECO_REQUEST ใน server/worker.js · ทดสอบด้วย eval/run-eval.ps1
   const RECO = /(ควร(จะ)?\s*(ซื้อ|ขาย|ถือ|เข้าซื้อ|สะสม|เก็บ)|น่า(ซื้อ|เก็บ|สะสม|ลงทุน|ช้อน)|ซื้อ.{0,15}(ดีไหม|ดีมั้ย|ดีป่ะ|อะไรดี|ตัวไหน|ได้ยัง|เลย)|ซื้อตอนนี้|ขาย.{0,10}(ดีไหม|ดีมั้ย|ทิ้ง)|ถือ.{0,12}ต่อ(ดี|ไหม|มั้ย)|ถือต่อ|ถือยาว|เข้าซื้อ|ช้อนซื้อ|ทยอย(ซื้อ|สะสม)|ตัวไหน(ดี|น่า)|(หุ้น|กองทุน|กอง)(ไหน|อะไร|ตัวไหน).{0,6}(ดี|น่า|จะขึ้น)|หุ้นเด็ด|แนะนำ(หุ้น|กองทุน|กอง|ให้ซื้อ|ให้ขาย)|เลือกหุ้น.{0,10}ให้|จัดพอร์ตหุ้นรายตัว|ราคาเป้า|เป้าราคา|จะขึ้นไป(ถึง)?\s*เท่า|จุดไหนดี|ถ้าเป็นคุณ(จะ)?\s*(ซื้อ|ลงทุน|เลือก)|target price|should i (buy|sell|hold)|buy or sell|which stock|what stock|recommend (me )?(a |some )?(stock|fund|share)s?)/i;
-  // คำถามข้อมูลตลาด/บริษัท ที่ต้องใช้ข้อมูลล่าสุดจากเว็บ
+  // คำถามเรื่องตลาด/บริษัท (ใช้จัดหมวดคำถามเท่านั้น · แอปไม่มีข้อมูลตลาดจริง)
   const MARKET_WORDS = /(หุ้น|บริษัท|ไตรมาส|งบการเงิน|ผลประกอบการ|กำไร|รายได้บริษัท|กราฟ|ราคา|ตลาดหลักทรัพย์|set50|set100|nasdaq|s&p|ดัชนี|ปันผล|ipo|คริปโต|crypto|บิทคอยน์|bitcoin|ทองคำ|น้ำมัน|ดอกเบี้ยนโยบาย|เศรษฐกิจ|ข่าว)/i;
   const TICKER = /\b[A-Z]{2,6}(\.BK)?\b/; // ตัวพิมพ์ใหญ่ เช่น PTT, CPALL, AAPL
   const MARKET = { test: (q) => MARKET_WORDS.test(q) || TICKER.test(q.replace(/\b(AI|DCA|NAV|DTI|SSF|RMF|PDPA|ETF|EPS|ROE|YOY|QOQ)\b/g, '')) };
@@ -460,77 +460,44 @@ window.CF_COACH = (function () {
     };
   };
 
-  /* ---------- ข้อมูลออนไลน์: ฐานความรู้ CashFaroh + ข่าวหุ้น (Google News) + กราฟ (ผ่าน server/worker.js) ---------- */
+  /* ---------- ข้อมูลออนไลน์: ฐานความรู้ CashFaroh (ผ่าน server/worker.js) ----------
+   * ไม่มีข้อมูลตลาดจริง (ราคา กราฟ ข่าวหุ้น) แล้ว · ทีมตัดสินใจเอาออก 6 ธ.ค. 2569 */
   const escH = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const googleUrl = (q) => 'https://www.google.com/search?q=' + encodeURIComponent(q);
-  const googleBtn = (url) => `<a class="btn btn-ghost btn-sm g-btn" href="${escH(url)}" target="_blank" rel="noopener noreferrer">🔎 ค้นต่อใน Google</a>`;
   const jargonBtns = (keys) => `<div class="chips" style="flex-wrap:wrap;margin-top:6px">${keys.map((k) => `<button class="jargon-chip" data-jargon="${k}">📖 ${D.jargon[k].word}</button>`).join('')}</div>`;
-  const fmtDate = (d) => { const t = new Date(d); return isNaN(t) ? '' : t.toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: '2-digit' }); };
-  const RECO_BLOCK = { h: '⚖️ ข้อมูลประกอบการตัดสินใจ ไม่ใช่คำแนะนำซื้อขาย', body: 'CashFaroh ไม่ชี้ชวนให้ซื้อ ขาย หรือถือหลักทรัพย์รายตัว ด้านล่างคือข้อมูลให้คุณศึกษาและตัดสินใจเองครับ ถ้าต้องการคำแนะนำเฉพาะตัว ควรคุยกับผู้แนะนำการลงทุนที่ได้รับใบอนุญาต' };
-  const SEARCH_RISK = 'ข่าวและบทความมาจากแหล่งภายนอก เป็นข้อมูล/ความเห็น ณ วันที่เผยแพร่ ไม่ใช่คำแนะนำของ CashFaroh · ควรตรวจสอบงบการเงินทางการที่ set.or.th · ' + RISK_NOTE;
-  const NEWS_LABEL = 'ข่าว ไม่ใช่คำแนะนำ';
+  const RECO_BLOCK = { h: '⚖️ ความรู้ประกอบการตัดสินใจ ไม่ใช่คำแนะนำซื้อขาย', body: 'CashFaroh ไม่ชี้ชวนให้ซื้อ ขาย หรือถือหลักทรัพย์รายตัว ด้านล่างคือความรู้ให้คุณศึกษาและตัดสินใจเองครับ ถ้าต้องการคำแนะนำเฉพาะตัว ควรคุยกับผู้แนะนำการลงทุนที่ได้รับใบอนุญาต' };
+  const KB_RISK = 'คำตอบสรุปจากเอกสารในฐานความรู้ ณ วันที่ทีมตรวจข้อมูล ควรตรวจกับแหล่งทางการ (ธปท. ก.ล.ต. set.or.th) อีกครั้ง · ' + RISK_NOTE;
+  const OFFICIAL = [['ธนาคารแห่งประเทศไทย (ธปท.)', 'https://www.bot.or.th'], ['สำนักงาน ก.ล.ต.', 'https://www.sec.or.th'], ['ตลาดหลักทรัพย์แห่งประเทศไทย', 'https://www.set.or.th']];
+  const officialLinks = () => li(OFFICIAL.map(([t, u]) => `<a href="${u}" target="_blank" rel="noopener noreferrer">${t}</a>`));
 
-  /** ยังไม่ได้ตั้งค่าเซิร์ฟเวอร์ → ให้ปุ่มเปิดค้นใน Google */
-  A.googleOnly = (p, q, reco) => ({
+  /** ยังไม่ได้ตั้งค่าเซิร์ฟเวอร์ (หรือเชื่อมต่อไม่ได้) → แนะนำสิ่งที่ถามในแอปได้ + แหล่งทางการ */
+  A.offline = (p, q, reco) => ({
     blocks: [
       ...(reco ? [RECO_BLOCK] : []),
-      { h: 'ค้นใน Google', body: 'เรื่องหุ้น บริษัท ข่าว และผลประกอบการล่าสุด แตะปุ่มด้านล่างเพื่อเปิดผลค้นหาใน Google ได้เลยครับ<br>' + googleBtn(googleUrl(q)) },
-      { h: 'อยากเห็นผลในแอป', body: 'ตั้งค่า <b>เซิร์ฟเวอร์ค้นข้อมูล</b> (⚙️ มุมขวาบน) แล้ว AI ฟาโรห์จะตอบจากฐานความรู้ CashFaroh พร้อมแหล่งที่มา และแสดงข่าวหุ้น (ข่าว ไม่ใช่คำแนะนำ) กับกราฟราคาในแชตให้' },
-      { h: 'ถามในแอปได้ทันที', body: li(['ศัพท์การเงิน เช่น "P/E คืออะไร" "EPS คืออะไร" "งบการเงินดูยังไง"', 'แผนการเงินของคุณ: คะแนน เงินสำรอง หนี้ การออม', 'ความรู้การลงทุน: กองทุน DCA เงินเฟ้อ ตลาดตก ภาษี']) },
+      { h: 'ยังตอบคำถามนี้ในโหมดออฟไลน์ไม่ได้', body: 'คำถามความรู้การเงินทั่วไปต้องใช้ฐานความรู้ CashFaroh บนเซิร์ฟเวอร์ (⚙️ มุมขวาบน) เพื่อให้มีแหล่งอ้างอิงทุกคำตอบ' },
+      { h: 'ถามในแอปได้ทันที', body: li(['ศัพท์การเงิน เช่น "P/E คืออะไร" "NAV คืออะไร" "แนวรับคืออะไร"', 'แผนการเงินของคุณ: คะแนน เงินสำรอง หนี้ การออม', 'ความรู้การลงทุน: กองทุน DCA เงินเฟ้อ ตลาดตก ภาษี']) },
+      { h: 'แหล่งข้อมูลทางการ', body: officialLinks() },
     ],
     escalate: !!reco,
-    reasoning: { assumptions: ['ยังไม่ได้ตั้งค่าเซิร์ฟเวอร์ค้นข้อมูล'], principles: ['ไม่เดาข้อมูลตลาดที่ไม่มีแหล่งอ้างอิง เพื่อป้องกันข้อมูลผิด'], sources: ['Google Search'], risk: RISK_NOTE },
-    followups: ['P/E คืออะไร', 'งบการเงินดูยังไง', 'อยากเริ่มลงทุน ต้องทำอะไรก่อน'],
+    reasoning: { assumptions: ['ยังไม่ได้เชื่อมต่อเซิร์ฟเวอร์ฐานความรู้'], principles: ['ไม่เดาข้อมูลที่ไม่มีแหล่งอ้างอิง เพื่อป้องกันข้อมูลผิด'], sources: OFFICIAL.map(([t]) => t), risk: RISK_NOTE },
+    followups: ['P/E คืออะไร', 'อยากเริ่มลงทุน ต้องทำอะไรก่อน', 'ทำไมคะแนนผมได้เท่านี้'],
   });
 
-  function readingGuide(r) {
-    if (r.stock && r.quarterly) return li([
-      'ดู <b>รายได้</b> และ <b>กำไรสุทธิ</b> เทียบกับไตรมาสเดียวกันของปีก่อน (YoY) เพราะธุรกิจหลายอย่างมีฤดูกาล',
-      'กำไรที่เพิ่มจาก <b>รายการพิเศษ</b> (เช่น ขายทรัพย์สิน กำไรค่าเงิน) อาจไม่เกิดซ้ำ ให้ดู "กำไรจากการดำเนินงานปกติ"',
-      'ข่าวมักสรุปตัวเลขสั้นๆ ตัวเลขทางการอยู่ในงบการเงินที่ set.or.th',
-    ]) + jargonBtns(['yoy', 'eps', 'margin', 'financials']);
-    if (r.stock) return li([
-      'ธุรกิจหลักทำเงินจากอะไร และมีปัจจัยภายนอกอะไรกระทบ (เช่น ราคาน้ำมัน ดอกเบี้ย เศรษฐกิจ)',
-      'ข่าวคือข้อมูลหรือความเห็น ณ วันนั้น ราคาหุ้นมักสะท้อนข่าวไปแล้วบางส่วน',
-      'ดูข้อมูลหลายแหล่ง และอ่าน Factsheet/งบการเงินทางการก่อนตัดสินใจเสมอ',
-    ]) + jargonBtns(['pe', 'eps', 'dividend', 'marketcap']);
-    return li(['ดูวันที่ของข่าว ข่าวเก่าอาจไม่ตรงกับสถานการณ์ตอนนี้', 'เทียบหลายแหล่ง และแยก "ข้อเท็จจริง" ออกจาก "ความเห็น"', 'ถ้าเจอศัพท์ที่ไม่เข้าใจ ถามฟาโรห์ได้เลย เช่น "YoY คืออะไร"']);
-  }
-
-  /** แปลงผลค้นหาจากเซิร์ฟเวอร์ → คำตอบในแชต */
-  function fromSearch(r, reco) {
-    const blocks = [];
-    if (reco) blocks.push(RECO_BLOCK);
-    if (r.stock) {
-      const t = r.stock.symbol.replace(/\.BK$/, '');
-      blocks.push({ h: `${escH(t)} คือบริษัทอะไร`, body: `<b>${escH(r.stock.name)}</b> (ชื่อย่อ ${escH(r.stock.symbol)})` +
-        (r.stock.symbol.endsWith('.BK') ? `<br><a href="https://www.set.or.th/th/market/product/stock/quote/${encodeURIComponent(t)}/factsheet" target="_blank" rel="noopener noreferrer">📄 ดูข้อมูลบริษัทและงบการเงินทางการที่ SET</a>` : '') });
-    }
-    if (r.news && r.news.length) {
-      blocks.push({ h: (r.quarterly ? '📰 ข่าวผลประกอบการล่าสุด' : '📰 ข่าวล่าสุด') + ' · ' + NEWS_LABEL, body: '<ul class="news">' + r.news.map((n) =>
-        `<li><a href="${escH(n.link)}" target="_blank" rel="noopener noreferrer">${escH(n.title)}</a><div class="tiny">${escH(n.source)}${n.date ? ' · ' + fmtDate(n.date * 1000) : ''}</div></li>`).join('') + '</ul>' +
-        (r.hiddenReco ? `<p class="tiny">🛡️ ซ่อน ${r.hiddenReco} ข่าวที่เป็นคำแนะนำซื้อขาย/ราคาเป้าหมายของโบรกเกอร์ ตามกฎของแอป</p>` : '') });
-    } else {
-      blocks.push({ h: 'ไม่พบข่าวในแอป', body: 'ลองเปลี่ยนคำค้น หรือค้นต่อใน Google ด้านล่าง' });
-    }
-    blocks.push({ h: 'อ่านข้อมูลนี้ยังไงดี', body: readingGuide(r) });
-    blocks.push({ h: 'ค้นเพิ่ม', body: googleBtn(r.google || googleUrl(r.query)) });
-
-    const t = r.stock ? r.stock.symbol.replace(/\.BK$/, '') : '';
-    const sources = [];
-    (r.news || []).slice(0, 5).forEach((n) => sources.push(`<a href="${escH(n.link)}" target="_blank" rel="noopener noreferrer">${escH(n.source || 'ข่าว')}: ${escH(n.title.slice(0, 60))}</a>`));
-    if (r.chart) sources.push('Yahoo Finance (กราฟราคา)');
-    return {
-      blocks, chart: r.chart || null, online: { provider: 'search' }, escalate: !!reco,
-      reasoning: {
-        assumptions: [`คำค้นที่ใช้: "${escH(r.newsQuery || r.query)}"`, 'ผลค้นหาอัตโนมัติ ณ เวลาที่ถาม ไม่ได้ผ่านการตรวจสอบโดยผู้เชี่ยวชาญ'],
-        principles: ['แสดงข้อมูลจากแหล่งที่ตรวจสอบได้ พร้อมลิงก์ต้นทางทุกรายการ', 'ซ่อนข่าวที่เป็นคำแนะนำซื้อขายหรือราคาเป้าหมาย (Hard Rule ในเซิร์ฟเวอร์)', 'ตัวเลขการเงินส่วนตัวของคุณไม่ถูกส่งออกไปกับการค้นหา'],
-        sources: sources.length ? sources : ['ไม่พบแหล่งข้อมูล'],
-        risk: SEARCH_RISK,
-      },
-      followups: t ? [`ข่าว ${t} ล่าสุด`, 'P/E คืออะไร', 'งบการเงินดูยังไง'] : ['P/E คืออะไร', 'งบการเงินดูยังไง'],
-    };
-  }
+  /** ถามแนวรับ/แนวต้าน/ราคา/จุดซื้อขายของหลักทรัพย์รายตัว → ไม่ให้ตัวเลข พาไปห้องเรียนกราฟ (ข้อมูลจำลอง) */
+  A.chartClass = (p, reco) => ({
+    blocks: [
+      ...(reco ? [RECO_BLOCK] : []),
+      { h: 'CashFaroh ไม่บอกราคาหรือแนวรับของหุ้นรายตัว', body: 'ระดับราคาของหุ้นตัวใดตัวหนึ่ง (แนวรับ แนวต้าน จุดซื้อขาย) มักถูกใช้เป็นสัญญาณซื้อขาย จึงเข้าข่ายชี้นำ แอปจึงไม่แสดง และไม่ได้ใช้ข้อมูลราคาจริงจากแหล่งภายนอก' },
+      { h: 'เรียนวิธีอ่านกราฟแทน', body: 'ใน <b>ห้องเรียนกราฟ</b> (เมนู "ลงทุน") มีกราฟข้อมูลจำลองให้ฝึกดู <b>แนวโน้ม</b> <b>แนวรับ-แนวต้าน</b> และ <b>เส้นค่าเฉลี่ย (MA)</b> แล้วนำไปใช้อ่านข้อมูลทางการที่ set.or.th ด้วยตัวเอง<br><button class="btn btn-gold btn-sm" style="margin-top:8px" data-go="discover">📈 ไปห้องเรียนกราฟ</button>' + jargonBtns(['sr', 'ma', 'pivot']) },
+    ],
+    escalate: !!reco, online: { provider: 'class' },
+    reasoning: {
+      assumptions: ['คำถามขอระดับราคาหรือจุดซื้อขายของหลักทรัพย์รายตัว'],
+      principles: ['ห้ามแสดงราคาหรือจุดซื้อขายของหลักทรัพย์รายตัว (กฎของ CashFaroh)', 'สอนหลักการด้วยข้อมูลจำลองแทน เพื่อให้ผู้ใช้วิเคราะห์เองได้'],
+      sources: ['ห้องเรียนกราฟ (ข้อมูลจำลองเพื่อการเรียนรู้)', 'Jargon Buster: แนวรับแนวต้าน · เส้นค่าเฉลี่ย · Pivot Point'],
+      risk: RISK_NOTE,
+    },
+    followups: ['แนวรับคืออะไร', 'เส้นค่าเฉลี่ย MA คืออะไร', 'P/E คืออะไร'],
+  });
 
   /* ---------- Markdown → HTML (escape ก่อนเสมอ ป้องกันโค้ดแปลกปลอมจาก AI) ---------- */
   function inline(s) {
@@ -567,7 +534,7 @@ window.CF_COACH = (function () {
     return html;
   }
 
-  /** คำตอบจาก AI ฟาโรห์ (Workers AI) → บล็อกในแชต + ข่าว/แหล่งอ้างอิงที่ใช้ */
+  /** คำตอบจาก AI ฟาโรห์ (Workers AI) → บล็อกในแชต + แหล่งอ้างอิงจากฐานความรู้ */
   function fromAI(r, reco) {
     const sections = [];
     let cur = { h: '', lines: [] };
@@ -584,28 +551,26 @@ window.CF_COACH = (function () {
       if (/คำถามต่อยอด/.test(s.h)) body.split('\n').map((x) => x.replace(/^\s*[-*•\d.)]+\s*/, '').replace(/\*\*/g, '').trim()).filter(Boolean).slice(0, 3).forEach((x) => followups.push(x));
       else if (body) blocks.push({ h: escH(s.h || 'คำตอบ'), body: md(body) });
     }
-    // แหล่งข้อมูล/ข่าว: เซิร์ฟเวอร์แนบไว้ท้าย markdown แล้ว (## 📚 แหล่งข้อมูล · ## 📰 ข่าว ไม่ใช่คำแนะนำ) จึงแสดงใต้คำตอบทุกครั้ง
-    const g = r.search || {};
-    if (g.hiddenReco && r.newsQuestion) blocks.push({ h: '🛡️ ข่าวที่ซ่อน', body: `ซ่อน ${g.hiddenReco} ข่าวที่เป็นคำแนะนำซื้อขาย/ราคาเป้าหมาย` });
+    // แหล่งข้อมูล: เซิร์ฟเวอร์แนบไว้ท้าย markdown แล้ว (## 📚 แหล่งข้อมูล) จึงแสดงใต้คำตอบทุกครั้ง
     if (r.blocked) blocks.push({ h: '🛡️ ระบบป้องกันทำงาน', body: 'มีบางประโยคเข้าข่ายชี้ชวนซื้อขาย ระบบจึงตัดออกอัตโนมัติ' });
     if (r.aiError && !r.notFound) blocks.unshift({ h: 'ℹ️ AI สรุปไม่ได้ในตอนนี้', body: escH(r.aiError) });
     const sources = (r.sources || []).map((s) => (s.url ? `<a href="${escH(s.url)}" target="_blank" rel="noopener noreferrer">${escH(s.title)}</a>` : escH(s.title)) +
-      (s.fetched ? ' · ดึงข้อมูลเมื่อ ' + escH(s.fetched) : s.date ? ' · ' + fmtDate(s.date * 1000) + ' (ข่าว ไม่ใช่คำแนะนำ)' : ''));
+      (s.fetched ? ' · ตรวจข้อมูลเมื่อ ' + escH(s.fetched) : ''));
     const kbN = (r.kb || []).length;
     return {
       blocks: blocks.length ? blocks : [{ h: 'คำตอบ', body: md(r.markdown || '-') }],
-      chart: r.chart || null, online: { provider: r.notFound ? 'kb-miss' : 'ai', model: r.model }, escalate: !!(reco || r.recoRequest),
+      online: { provider: r.notFound ? 'kb-miss' : 'ai', model: r.model }, escalate: !!(reco || r.recoRequest),
       reasoning: {
         assumptions: r.notFound
           ? ['ไม่พบเอกสารที่ตรงกับคำถามในฐานความรู้ของ CashFaroh จึงไม่ให้ AI ตอบเดาเอง']
-          : [`AI สรุปจากฐานความรู้ CashFaroh ${kbN} เอกสาร${r.newsQuestion ? ' + ข่าว ณ วันที่เผยแพร่' : ''} อาจสรุปคลาดเคลื่อนได้ ควรอ่านเอกสารต้นทางในเรื่องสำคัญ`],
+          : [`AI สรุปจากฐานความรู้ CashFaroh ${kbN} เอกสาร อาจสรุปคลาดเคลื่อนได้ ควรอ่านเอกสารต้นทางในเรื่องสำคัญ`],
         principles: [
           'ตอบจากฐานความรู้ที่ทีมตรวจแหล่งที่มาแล้วเท่านั้น (ค้นด้วย BM25) ไม่ใช้ Wikipedia หรือผลค้นหาทั่วไป',
           'ห้ามชี้ชวนซื้อ ขาย ถือหลักทรัพย์รายตัว (Hard Rule + AI Guard ในเซิร์ฟเวอร์)',
           'ตัวเลขการเงินส่วนตัวของคุณไม่ถูกส่งออกไป',
         ],
         sources: sources.length ? sources : ['ไม่มีแหล่งข้อมูล'],
-        risk: SEARCH_RISK,
+        risk: KB_RISK,
       },
       followups,
     };
@@ -627,134 +592,39 @@ window.CF_COACH = (function () {
     } finally { clearTimeout(timer); }
   }
 
-  /** เรียกเซิร์ฟเวอร์ค้นข้อมูล (ส่งเฉพาะคำถาม ไม่ส่งข้อมูลการเงินส่วนตัว) */
-  async function search(question, cfg, symbol) {
-    const ctl = new AbortController();
-    const timer = setTimeout(() => ctl.abort(), 25000);
-    try {
-      const qs = `q=${encodeURIComponent(question)}${symbol ? '&symbol=' + encodeURIComponent(symbol) : ''}`;
-      const res = await fetch(cfg.url.replace(/\/+$/, '') + '/api/search?' + qs, {
-        signal: ctl.signal, headers: cfg.token ? { 'X-App-Token': cfg.token } : {},
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error || 'เซิร์ฟเวอร์ตอบกลับ ' + res.status);
-      return data;
-    } finally { clearTimeout(timer); }
-  }
-
-  /* ---------- แนวรับ-แนวต้านจากกราฟ (Math Rule Engine คำนวณ ไม่ใช่ AI เดา) ---------- */
-  const SR_RE = /(แนวรับ|แนวต้าน|support|resistance|จุดรับ|จุดต้าน)/i;
-  const SR_STOP = new Set(['SUPPORT', 'RESISTANCE', 'SET', 'AI', 'MA', 'PE', 'EPS', 'THE', 'AND', 'OF', 'BK']);
-  function findSymbol(q) {
-    const up = (q.match(/\b[A-Z][A-Z0-9]{1,5}(\.[A-Z]{1,3})?\b/g) || []).find((t) => !SR_STOP.has(t));
-    if (up) return up;
-    const low = (q.match(/\b[a-zA-Z][a-zA-Z0-9]{1,5}\b/g) || []).map((t) => t.toUpperCase()).find((t) => !SR_STOP.has(t));
-    return low || '';
-  }
-  async function loadDaily(cfg, ticker) {
-    const tries = ticker.includes('.') || ticker.startsWith('^') ? [ticker] : [ticker + '.BK', ticker];
-    let lastErr;
-    for (const sym of tries) {
-      try {
-        const d = await api(cfg, `/api/chart?symbol=${encodeURIComponent(sym)}&range=1y`);
-        if (d.ohlc && d.ohlc.length > 20) return d;
-      } catch (e) { lastErr = e; }
-    }
-    throw lastErr || new Error('ไม่พบข้อมูลราคาของ ' + ticker);
-  }
-  async function supportAnswer(question, cfg, reco) {
-    const ticker = findSymbol(question);
-    if (!ticker) {
-      return {
-        blocks: [{ h: 'อยากดูแนวรับของหุ้นตัวไหนครับ?', body: 'พิมพ์ชื่อย่อหุ้นมาด้วย เช่น <b>"แนวรับ PTT"</b> <b>"แนวรับ CPALL"</b> หรือหุ้นต่างประเทศ <b>"แนวรับ AAPL"</b>' }],
-        reasoning: { assumptions: ['ยังไม่ทราบชื่อหุ้น'], principles: ['คำนวณจากราคาจริงของหุ้นที่ระบุเท่านั้น'], sources: ['-'], risk: RISK_NOTE },
-        followups: ['แนวรับ PTT', 'แนวรับ CPALL', 'แนวรับ AOT'],
-      };
-    }
-    if (!cfg || !cfg.url) {
-      const a = A.googleOnly(null, `แนวรับ ${ticker}`, reco);
-      a.blocks.unshift({ h: 'ต้องเชื่อมเซิร์ฟเวอร์ก่อน', body: 'การคำนวณแนวรับ-แนวต้านต้องใช้ราคาย้อนหลังจริง ตั้งค่าเซิร์ฟเวอร์ในหน้า ⚙️ แล้วถามใหม่ได้เลยครับ' });
-      return a;
-    }
-    const d = await loadDaily(cfg, ticker);
-    const price = d.price || d.ohlc[d.ohlc.length - 1][4];
-    const L = E.technicalLevels(d.ohlc, price);
-    if (!L) throw new Error('ข้อมูลราคาย้อนหลังของ ' + ticker + ' ไม่พอสำหรับคำนวณ');
-    const t = d.symbol.replace(/\.BK$/, ''), cur = d.currency || '';
-    const n2 = (v) => (+v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-    const star = (s) => '★'.repeat(Math.min(3, s));
-    const names = ['แนวรับ 1 (ใกล้สุด)', 'แนวรับ 2', 'แนวรับ 3 (ลึกสุด)'];
-    const sRows = L.supports.map((lv, i) => `<tr class="sr-s"><td><b>${names[i] || 'แนวรับ ' + (i + 1)}</b><div class="tiny">${escH(lv.src)}</div></td><td class="num"><b>${n2(lv.price)}</b></td><td class="num">${lv.distPct.toFixed(1)}%</td><td class="stars">${star(lv.strength)}</td></tr>`).join('');
-    const rRows = L.resistances.slice().reverse().map((lv, i, a) => `<tr class="sr-r"><td><b>แนวต้าน ${a.length - i}</b><div class="tiny">${escH(lv.src)}</div></td><td class="num"><b>${n2(lv.price)}</b></td><td class="num">+${lv.distPct.toFixed(1)}%</td><td class="stars">${star(lv.strength)}</td></tr>`).join('');
-    const trend = [];
-    if (L.ma50) trend.push(`ราคา${price >= L.ma50 ? 'อยู่<b>เหนือ</b>' : 'อยู่<b>ใต้</b>'}เส้นค่าเฉลี่ย 50 วัน (${n2(L.ma50)}) · แนวโน้มระยะกลาง${price >= L.ma50 ? 'ยังเป็นขาขึ้น' : 'อ่อนตัว'}`);
-    if (L.ma200) trend.push(`ราคา${price >= L.ma200 ? 'อยู่<b>เหนือ</b>' : 'อยู่<b>ใต้</b>'}เส้นค่าเฉลี่ย 200 วัน (${n2(L.ma200)}) · แนวโน้มระยะยาว${price >= L.ma200 ? 'ยังเป็นขาขึ้น' : 'ยังเป็นขาลง'}`);
-    trend.push(`กรอบราคา 52 สัปดาห์: ${n2(L.lo52)} – ${n2(L.hi52)} ${cur} (ตอนนี้อยู่ที่ ${Math.round(((price - L.lo52) / ((L.hi52 - L.lo52) || 1)) * 100)}% ของกรอบ)`);
-    const deepest = L.supports[L.supports.length - 1];
-    const asOf = new Date(L.asOf * 1000).toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: '2-digit' });
-    return {
-      blocks: [
-        ...(reco ? [RECO_BLOCK] : []),
-        { h: `📐 แนวรับ–แนวต้าน ${escH(t)} จากกราฟ 1 ปี`, body: `ราคาล่าสุด <b class="num">${n2(price)}</b> ${escH(cur)} · ${escH(d.name || t)}<br><span class="tiny">คำนวณจากราคาปิดถึง ${asOf}</span>` },
-        { h: 'ระดับราคาสำคัญ', body: `<div class="tbl"><table class="mini sr-table"><tr><th>ระดับ</th><th>ราคา</th><th>ห่าง</th><th>น้ำหนัก</th></tr>${rRows}<tr class="sr-now"><td><b>ราคาล่าสุด</b></td><td class="num"><b>${n2(price)}</b></td><td></td><td></td></tr>${sRows || '<tr><td colspan="4" class="tiny">ไม่มีแนวรับใกล้ราคา (ราคาอยู่ใกล้จุดต่ำสุดรอบปี)</td></tr>'}</table></div><p class="tiny">★ = จำนวนวิธีคำนวณที่ชี้มาที่ราคาเดียวกัน ยิ่งมาก ยิ่งเป็นระดับที่ตลาดสนใจ</p>` },
-        { h: 'อ่านยังไง', body: li([
-          L.supports[0] ? `<b>แนวรับ 1 (${n2(L.supports[0].price)})</b> ใกล้ราคาปัจจุบันที่สุด ห่าง ${Math.abs(L.supports[0].distPct).toFixed(1)}% เป็นระดับแรกที่มักมีแรงซื้อกลับเข้ามาเมื่อราคาย่อลง` : 'ตอนนี้ยังไม่มีแนวรับใกล้ราคา',
-          L.supports[1] ? `ถ้าหลุดแนวรับ 1 ระดับถัดไปที่ต้องดูคือ <b>แนวรับ 2 (${n2(L.supports[1].price)})</b>` : '',
-          deepest && L.supports.length >= 3 ? `<b>แนวรับ 3 (${n2(deepest.price)})</b> เป็นแนวรับลึกสุดในกรอบที่คำนวณได้ ห่าง ${Math.abs(deepest.distPct).toFixed(1)}% ถ้าราคาหลุดระดับนี้ มักถูกมองว่าโครงสร้างราคาอ่อนแอลงชัดเจน` : '',
-          L.resistances[0] ? `ด้านบน <b>แนวต้าน 1 (${n2(L.resistances[0].price)})</b> คือระดับที่ราคามักชะลอตัวเมื่อขึ้นไปถึง` : 'ราคาอยู่ใกล้จุดสูงสุดรอบปี จึงไม่มีแนวต้านเหนือราคาในข้อมูล 1 ปี',
-        ].filter(Boolean)) },
-        { h: 'แนวโน้มจากเส้นค่าเฉลี่ย', body: li(trend) },
-        { h: 'ข้อควรรู้', body: 'แนวรับ-แนวต้านคือ "โซนราคา" ไม่ใช่เส้นตายตัว ราคาอาจทะลุผ่านได้เสมอ โดยเฉพาะเมื่อมีข่าวหรืองบการเงินออกมา ควรดูประกอบกับปัจจัยพื้นฐานของบริษัท' + jargonBtns(['sr', 'pivot', 'ma']) },
-      ],
-      chart: d.symbol, chartSR: true, chartRange: '6mo', ohlc: d.ohlc,
-      online: { provider: 'sr' }, escalate: !!reco,
-      reasoning: {
-        assumptions: [`ข้อมูลราคารายวันย้อนหลัง 1 ปีจาก Yahoo Finance ถึง ${asOf}`, 'ราคาหุ้นอาจล่าช้าได้ถึงประมาณ 15 นาที'],
-        principles: [
-          'คำนวณโดย Math Rule Engine (สูตรตายตัว ตรวจสอบซ้ำได้) ไม่ได้ให้ AI เดาตัวเลข',
-          'ใช้ 4 วิธีมาตรฐาน: Pivot Point (S1/S2, R1/R2) · จุดกลับตัวของราคาในรอบ 120 วัน · เส้นค่าเฉลี่ย MA50/MA200 · กรอบสูงสุด-ต่ำสุด 52 สัปดาห์',
-          'ระดับที่ห่างกันไม่เกิน 1.2% ถูกรวมเป็นโซนเดียว และนับน้ำหนักตามจำนวนวิธีที่ชี้ตรงกัน',
-        ],
-        sources: ['Yahoo Finance (ราคาย้อนหลังรายวัน)', `<a href="https://www.set.or.th/th/market/product/stock/quote/${encodeURIComponent(t)}/price" target="_blank" rel="noopener noreferrer">ตรวจสอบราคาทางการที่ SET</a>`],
-        risk: 'แนวรับ-แนวต้านเป็นข้อมูลทางเทคนิคเพื่อการเรียนรู้ ไม่ใช่สัญญาณหรือคำแนะนำให้ซื้อขาย · ' + RISK_NOTE,
-      },
-      followups: [`ข่าว ${t} ล่าสุด`, `หุ้น ${t} ทำธุรกิจอะไร ไตรมาสล่าสุดเป็นยังไง`, 'Pivot Point คืออะไร'],
-    };
-  }
-
+  const LEVEL_RE = /(แนวรับ|แนวต้าน|support|resistance|จุดรับ|จุดต้าน|จุดซื้อ|จุดขาย|จุดเข้า|จุดออก|จุดตัดขาดทุน|cut ?loss|stop ?loss|ราคา(หุ้น)?\s*[A-Z]{2,6}\b|\b[A-Z]{2,6}(\.BK)?\s*(ราคา|กี่บาท))/;
   const PERSONAL = ['start', 'score', 'emergency', 'debt', 'saving', 'sim', 'allocation', 'fund', 'dca', 'tax', 'inflation', 'crash'];
 
   /**
    * ตอบคำถาม + audit log
    * - ตัวเลขส่วนตัว และความรู้การลงทุนพื้นฐาน → Rule Engine + คลังความรู้ในเครื่อง (แม่นยำ ตรวจสอบได้)
    * - ศัพท์ที่มีในคลัง → Jargon Buster ในเครื่อง (ตอบทันที)
-   * - คำถามอื่น → AI ฟาโรห์ตอบจากฐานความรู้ CashFaroh (knowledge/) · ข่าวเฉพาะคำถามข่าวหุ้น (ติดป้าย "ข่าว ไม่ใช่คำแนะนำ")
+   * - ขอราคา/แนวรับ/จุดซื้อขายของหลักทรัพย์รายตัว → ไม่ให้ตัวเลข พาไปห้องเรียนกราฟ (ข้อมูลจำลอง)
+   * - คำถามอื่น → AI ฟาโรห์ตอบจากฐานความรู้ CashFaroh (knowledge/) เท่านั้น
    */
   async function ask(question, profile, log, cfg, history) {
     const it = detect(question);
     const reco = it.id === 'out' && it.why === 'reco';
     let ans;
-    const wantsSR = SR_RE.test(question) && !/(คืออะไร|หมายถึง|แปลว่า)/.test(question);
-    if (wantsSR) {
-      try { ans = await supportAnswer(question, cfg, reco); }
-      catch (e) { ans = A.googleOnly(profile, question, reco); ans.blocks.unshift({ h: '⚠️ คำนวณแนวรับไม่สำเร็จ', body: escH(String(e.message || e)) + '<br>ตรวจชื่อย่อหุ้นอีกครั้ง เช่น PTT, CPALL, AAPL' }); }
-      it.id = 'support';
-    } else if (it.id === 'jargon') ans = A.jargon(profile, null, it.key);
+    // ขอราคา/แนวรับ/แนวต้าน/จุดซื้อขายของหลักทรัพย์รายตัว → ไม่ให้ตัวเลข พาไปห้องเรียนกราฟ (ข้อมูลจำลอง)
+    const wantsLevels = LEVEL_RE.test(question) && !/(คืออะไร|หมายถึง|แปลว่า|ดูยังไง|อ่านยังไง|คำนวณยังไง)/.test(question);
+    if (wantsLevels) { ans = A.chartClass(profile, reco); it.id = 'support'; }
+    else if (it.id === 'jargon') ans = A.jargon(profile, null, it.key);
     else if (PERSONAL.includes(it.id) || (it.id === 'out' && it.why === 'scam')) ans = A[it.id](profile, it.why);
     else if (cfg && cfg.url) {
       try {
         const r = await chatRemote(question, cfg, history);
         if (r.markdown) ans = fromAI(r, reco);
         else {
-          ans = fromSearch(r.search, reco || r.recoRequest);
-          if (r.aiError) ans.blocks.unshift({ h: 'ℹ️ AI ยังตอบไม่ได้ จึงแสดงผลค้นหาแทน', body: escH(r.aiError) });
+          ans = A.offline(profile, question, reco || r.recoRequest);
+          if (r.aiError) ans.blocks.unshift({ h: 'ℹ️ AI ยังตอบไม่ได้', body: escH(r.aiError) });
         }
       } catch (e) {
-        ans = A.googleOnly(profile, question, reco);
-        ans.blocks.unshift({ h: '⚠️ ค้นข้อมูลในแอปไม่สำเร็จ', body: escH(String(e.message || e)) + '<br>ใช้ปุ่มค้นใน Google ด้านล่างแทนได้ครับ' });
+        ans = A.offline(profile, question, reco);
+        ans.blocks.unshift({ h: '⚠️ เชื่อมต่อเซิร์ฟเวอร์ไม่สำเร็จ', body: escH(String(e.message || e)) });
       }
     } else {
-      ans = A.googleOnly(profile, question, reco);
+      ans = A.offline(profile, question, reco);
     }
     // โหมดปกป้อง: ผู้ใช้สถานะ Preparing ถามเรื่องหุ้น/ลงทุน → เตือนให้จัดการพื้นฐานก่อน (ไม่ชวนลงทุน)
     const INVEST_TOPICS = ['market', 'support', 'out', 'fund', 'dca', 'allocation', 'fallback'];
@@ -776,23 +646,5 @@ window.CF_COACH = (function () {
     return res.json();
   }
 
-  /** ดึงข้อมูลกราฟหุ้น */
-  async function chart(cfg, symbol, range) {
-    const res = await fetch(cfg.url.replace(/\/+$/, '') + `/api/chart?symbol=${encodeURIComponent(symbol)}&range=${range}`, {
-      headers: cfg.token ? { 'X-App-Token': cfg.token } : {},
-    });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data.error || 'HTTP ' + res.status);
-    return data;
-  }
-
-  /** GET ทั่วไปไปยังเซิร์ฟเวอร์ (ราคา ข่าว) */
-  async function api(cfg, path) {
-    const res = await fetch(cfg.url.replace(/\/+$/, '') + path, { headers: cfg.token ? { 'X-App-Token': cfg.token } : {} });
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) throw new Error(data.error || 'HTTP ' + res.status);
-    return data;
-  }
-
-  return { ask, detect, health, chart, api, md };
+  return { ask, detect, health, md };
 })();

@@ -16,10 +16,9 @@
     profile: { ...D.personas.sample.data, riskLevel: C.default_risk_level, suitabilityDone: false },
     tasksDone: {}, chat: [], audit: [], lastAssessed: null,
     sim: { extra: 500, crash: false, crashPct: 20, incomeDrop: false, dropPct: 20, ret: 5 },
-    discover: { type: 'all', compare: [], symbol: '', market: 'th' },
+    discover: { type: 'all', compare: [], cls: { sc: 'up', layer: 'trend', guess: {} } },
     readyConsent: false, skipAck: {},
     ai: { url: '', token: '', provider: 'search', shareFacts: false },
-    alerts: [], alertsDismissed: [], marketSeen: {}, notify: false,
   });
   let S;
   try { S = Object.assign(defaults(), JSON.parse(localStorage.getItem(KEY) || '{}')); } catch { S = defaults(); }
@@ -27,6 +26,8 @@
   S.ai = Object.assign(defaults().ai, S.ai || {}, { provider: 'search', shareFacts: false });
   S.audit = (S.audit || []).filter((a) => a.t >= Date.now() - 90 * 864e5); // PDPA: ลบ log ที่เก่ากว่า 90 วันทุกครั้งที่เปิดแอป
   S.discover = Object.assign(defaults().discover, S.discover || {});
+  ['symbol', 'market', 'newsQ'].forEach((k) => delete S.discover[k]); // ข้อมูลหุ้นรายตัวเดิม (เลิกใช้แล้ว)
+  ['alerts', 'alertsDismissed', 'marketSeen', 'notify'].forEach((k) => delete S[k]);
   S.skipAck = S.skipAck || {};
   const save = () => localStorage.setItem(KEY, JSON.stringify({ ...S, chat: S.chat.filter((c) => !c.typing) }));
   const P = () => S.profile;
@@ -128,7 +129,7 @@
     if (st.key !== 'preparing') return '';
     return `<section class="callout protect" style="margin-bottom:12px">
       <b>🛡️ โหมดปกป้องการเงินเปิดอยู่</b><br>
-      <span class="small">สถานะของคุณคือ <b>Preparing</b> (${esc(st.reasons[0] || '')}) แอปจะ<b>ยังไม่ชวนลงทุนหรือเปิดบัญชี</b>จนกว่าพื้นฐานการเงินจะพร้อม${where === 'discover' ? ' ข้อมูลตลาดด้านล่างดูได้เพื่อการเรียนรู้เท่านั้น' : ''}</span>
+      <span class="small">สถานะของคุณคือ <b>Preparing</b> (${esc(st.reasons[0] || '')}) แอปจะ<b>ยังไม่ชวนลงทุนหรือเปิดบัญชี</b>จนกว่าพื้นฐานการเงินจะพร้อม${where === 'discover' ? ' ห้องเรียนกราฟด้านล่างใช้เพื่อการเรียนรู้เท่านั้น' : ''}</span>
       <div class="row" style="flex-wrap:wrap;gap:8px;margin-top:8px">
         <button class="btn btn-gold btn-sm" data-ask="จัดการหนี้ยังไงดี">📋 แผนจัดการหนี้ของฉัน</button>
         <a class="btn btn-ghost btn-sm" href="https://www.debtclinicbysam.com/" target="_blank" rel="noopener noreferrer">🏥 คลินิกแก้หนี้</a>
@@ -168,8 +169,6 @@
     </section>
 
     ${protectNote(st, 'home')}
-    ${(checkScheduleChanges(), alertsHTML())}
-    <button class="card mkt-mini" data-go="discover">${['SET', 'US'].map((k) => { const st = E.marketStatus(k); return `<span><b>${k === 'SET' ? '🇹🇭 SET' : '🇺🇸 US'}</b> <span class="pill ${st.state === 'open' ? 'ready' : st.state === 'closed' ? 'closed' : 'building'}">● ${st.label}</span><span class="tiny">${st.regularTH} น.</span></span>`; }).join('')}<span class="tiny link">ราคาสด · ข่าว · ค่าเงิน →</span></button>
 
     <h2 class="sec-title"><span class="glyph">𓉴</span>My Wealth Journey</h2>
     <section class="card">
@@ -343,9 +342,9 @@
       AI.ask('อยากเริ่มลงทุน ต้องทำอะไรก่อน', P(), audit).then((ans) => { S.chat[0] = { role: 'ai', ans, intro: true }; save(); if (route === 'coach') keepScroll(); });
     }
     const quick = S.ai.url
-      ? ['แนวรับ PTT', 'หุ้น PTT ทำธุรกิจอะไร ไตรมาสล่าสุดเป็นยังไง', 'ดอกเบี้ยขึ้นส่งผลกับหุ้นยังไง', 'P/E คืออะไร', 'DCA คืออะไร', 'ทำไมคะแนนผมได้เท่านี้', 'หุ้นตัวไหนดี']
+      ? ['P/E คืออะไร', 'Feeder Fund คืออะไร', 'แนวรับแนวต้านคืออะไร', 'DCA คืออะไร', 'ทำไมคะแนนผมได้เท่านี้', 'หุ้นตัวไหนดี']
       : ['ทำไมคะแนนผมได้เท่านี้', 'เงินสำรองควรมีเท่าไร', 'P/E คืออะไร', 'EPS คืออะไร', 'ช่วยจัดสัดส่วนพอร์ตให้หน่อย', 'หุ้นตัวไหนดี'];
-    const mode = S.ai.url ? '🤖 ออนไลน์ · AI การเงิน + ข้อมูลตลาดล่าสุด' : 'ออฟไลน์ · Rule Engine + คลังความรู้';
+    const mode = S.ai.url ? '🤖 ออนไลน์ · AI ตอบจากฐานความรู้ CashFaroh' : 'ออฟไลน์ · Rule Engine + คลังความรู้';
     return `<header class="hero">
         <div class="hero-top"><div class="eyebrow">02 · AI WEALTH PLANNER</div><button class="icon-btn" data-act="clearchat" aria-label="เริ่มแชตใหม่" title="เริ่มแชตใหม่">↺</button></div>
         <div class="coach-head"><div class="ava">${pharaoh(50)}</div><div><h1 style="margin:0">AI ฟาโรห์</h1><p>ถามได้ทุกเรื่องการเงิน · ไม่ชี้ชวนซื้อขาย</p><button class="demo-tag" data-go="settings">${mode} ›</button></div></div>
@@ -363,9 +362,9 @@
     const a = c.ans, open = openWhy.has(i);
     const r = a.reasoning;
     return `<div class="msg ai fade-in"><span class="ava-s">${pharaoh(26)}</span><div class="bubble">
-      ${a.online ? `<div class="online-tag">${{ ai: '🤖 AI ฟาโรห์ · ตอบจากฐานความรู้ CashFaroh พร้อมแหล่งที่มา', 'kb-miss': '📚 ยังไม่มีข้อมูลนี้ในฐานความรู้', sr: '📐 คำนวณจากกราฟราคาจริง (Math Rule Engine)' }[a.online.provider] || '📰 ข่าวล่าสุด · ข่าว ไม่ใช่คำแนะนำ'}</div>` : ''}
+      ${a.online ? `<div class="online-tag">${{ ai: '🤖 AI ฟาโรห์ · ตอบจากฐานความรู้ CashFaroh พร้อมแหล่งที่มา', 'kb-miss': '📚 ยังไม่มีข้อมูลนี้ในฐานความรู้', class: '📈 ห้องเรียนกราฟ · ข้อมูลจำลองเพื่อการเรียนรู้' }[a.online.provider] || ''}</div>` : ''}
       ${a.blocks.map((bk) => `<div class="blk"><h4>${bk.h}</h4><div>${bk.body}</div></div>`).join('')}
-      ${a.chart ? chartBox(a.chart, !!a.chartSR, a.chartRange || '') : ''}
+
       ${a.plan ? `<div class="plan"><div class="plan-title">𓉴 แผนเฉพาะคุณ (Adaptive Plan)</div>${a.plan.map((s, k) => `<div class="plan-step"><span class="n">${k + 1}</span><div><b>${esc(s.title)}</b><div class="d">${esc(s.detail)}</div><div class="w">เหตุผล: ${esc(s.why)}</div></div></div>`).join('')}</div>` : ''}
       ${a.link ? `<button class="btn btn-green btn-sm" style="margin-top:10px" data-go="${a.link.route}">${a.link.label}</button>` : ''}
       ${a.escalate ? '<button class="btn btn-ghost btn-sm" style="margin-top:10px" data-act="handoff">👤 ขอคุยกับเจ้าหน้าที่</button>' : ''}
@@ -403,329 +402,89 @@
     try { ans = await AI.ask(q, P(), audit, S.ai, history); }
     catch (e) { ans = { blocks: [{ h: 'เกิดข้อผิดพลาด', body: esc(String(e.message || e)) }], reasoning: { assumptions: [], principles: [], sources: [], risk: '' } }; }
     if (Date.now() - t0 < 500) await new Promise((r) => setTimeout(r, 500));
-    // ข้อมูลราคาย้อนหลังใช้วาดเส้นแนวรับบนกราฟ · เก็บในหน่วยความจำ ไม่บันทึกลงเครื่อง (ไฟล์จะใหญ่)
-    if (ans.ohlc) { techCache[ans.chart] = { ohlc: ans.ohlc, at: Date.now() }; delete ans.ohlc; }
     S.chat[idx] = { role: 'ai', ans };
     S.chat = S.chat.slice(-30); busy = false; save();
     if (route === 'coach') { render(); scrollChat(true); }
   }
 
-  /* ---------------- กราฟหุ้น ---------------- */
-  const chartCache = {}, chartRange = {};
-  const RANGE_LABEL = [['1d', 'วันนี้'], ['5d', '5 วัน'], ['1mo', '1 ด.'], ['6mo', '6 ด.'], ['1y', '1 ปี'], ['5y', '5 ปี']];
-  function chartBox(symbol, withSR = false, defRange = '') {
-    const range = chartRange[symbol] || defRange || (withSR ? '1d' : '1y');
-    return `<div class="stock-chart" data-symbol="${esc(symbol)}" data-range="${range}" data-sr="${withSR ? '1' : ''}">
-      <div class="sc-head"><b>📈 ${esc(symbol)}</b><span class="sc-meta tiny">กำลังโหลด…</span></div>
-      <div class="sc-body"><div class="sc-skel"></div></div>
-      <div class="seg sc-ranges" style="grid-template-columns:repeat(6,1fr)">${RANGE_LABEL.map(([r, l]) => `<button class="${r === range ? 'on' : ''}" data-crange="${r}" data-csym="${esc(symbol)}">${l}</button>`).join('')}</div>
-    </div>`;
-  }
-  function drawChart(el, d) {
-    const pts = d.points;
-    if (!pts || pts.length < 2) { el.querySelector('.sc-body').innerHTML = '<p class="tiny">ยังไม่มีข้อมูลราคาในช่วงนี้ (ตลาดอาจยังไม่เปิด)</p>'; el.querySelector('.sc-meta') && (el.querySelector('.sc-meta').textContent = ''); return; }
-    const intraday = d.range === '1d' || d.range === '5d';
-    const W = 320, H = 160, vals = pts.map((p) => p[1]);
-    let min = Math.min(...vals), max = Math.max(...vals);
-    // เส้นแนวรับ/แนวต้านที่ใกล้ที่สุด + ราคาปิดเมื่อวาน (ถ้าอยู่ไม่ไกลจากกราฟ)
-    const lines = [];
-    const sym = el.dataset.symbol, tc = techCache[sym];
-    if (el.dataset.sr && tc && tc.ohlc) {
-      const L = E.technicalLevels(tc.ohlc, (live.quotes[sym] || {}).price || d.price || vals[vals.length - 1]);
-      if (L) {
-        L.supports.forEach((s, i) => lines.push({ v: s.price, c: ['#12A374', '#0E8A60', '#0A6B4A'][i], t: `แนวรับ ${i + 1}${i === L.supports.length - 1 && i >= 2 ? ' (ลึกสุด)' : ''}` }));
-        if (L.resistances[0]) lines.push({ v: L.resistances[0].price, c: '#D9452F', t: 'แนวต้าน 1' });
-      }
-    }
-    if (d.range === '1d' && d.prevClose) lines.push({ v: d.prevClose, c: '#A88A68', t: 'ปิดเมื่อวาน' });
-    const span0 = max - min || max * 0.02;
-    lines.forEach((l) => { if (l.v >= min - span0 * 1.2 && l.v <= max + span0 * 1.2) { min = Math.min(min, l.v); max = Math.max(max, l.v); l.show = true; } });
-    const span = max - min || 1;
-    const Y = (v) => 10 + (1 - (v - min) / span) * (H - 32);
-    const xy = pts.map((p, i) => [(i / (pts.length - 1)) * (W - 8) + 4, Y(p[1])]);
-    const line = xy.map((p) => p.map((v) => v.toFixed(1)).join(',')).join(' ');
-    const base = d.range === '1d' && d.prevClose ? d.prevClose : vals[0];
-    const last = vals[vals.length - 1], chg = ((last - base) / base) * 100;
-    const up = chg >= 0, col = up ? '#12A374' : '#D9452F';
-    const dfmt = (t) => intraday
-      ? new Date(t * 1000).toLocaleString('th-TH', { timeZone: 'Asia/Bangkok', hour: '2-digit', minute: '2-digit', ...(d.range === '5d' ? { day: 'numeric', month: 'short' } : {}) })
-      : new Date(t * 1000).toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: '2-digit' });
-    const gid = 'cg' + Math.random().toString(36).slice(2, 7);
-    el.querySelector('.sc-head').innerHTML = `<div><b>📈 ${esc(d.symbol)}</b><div class="tiny">${esc(d.name)} · ${esc(d.exchange)}</div></div>
-      <div style="text-align:right"><b class="num" style="font-size:18px">${fmtN(d.price)}</b> <span class="tiny">${esc(d.currency)}</span>
-      <div class="${up ? 'pos' : 'neg'} small">${up ? '▲' : '▼'} ${Math.abs(chg).toFixed(2)}% <span class="tiny">${d.range === '1d' ? 'จากปิดเมื่อวาน' : 'ในช่วงนี้'}</span></div></div>`;
-    el.querySelector('.sc-body').innerHTML = `<svg viewBox="0 0 ${W} ${H}" class="chart" role="img" aria-label="กราฟราคา ${esc(d.symbol)}">
-      <defs><linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${col}" stop-opacity=".3"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></linearGradient></defs>
-      ${[0.25, 0.5, 0.75].map((f) => `<line x1="0" x2="${W}" y1="${10 + f * (H - 32)}" y2="${10 + f * (H - 32)}" stroke="#F0DDB8" stroke-dasharray="3 4"/>`).join('')}
-      ${lines.filter((l) => l.show).map((l) => `<line x1="0" x2="${W}" y1="${Y(l.v).toFixed(1)}" y2="${Y(l.v).toFixed(1)}" stroke="${l.c}" stroke-width="1.2" stroke-dasharray="6 4"/><text x="4" y="${(Y(l.v) - 3).toFixed(1)}" font-size="9" font-weight="600" fill="${l.c}">${l.t} ${fmtN(l.v)}</text>`).join('')}
-      <polygon points="4,${H - 22} ${line} ${W - 4},${H - 22}" fill="url(#${gid})"/>
-      <polyline points="${line}" fill="none" stroke="${col}" stroke-width="2.2" stroke-linejoin="round"/>
-      <circle cx="${xy[xy.length - 1][0]}" cy="${xy[xy.length - 1][1]}" r="3.5" fill="${col}" class="${intraday ? 'pulse' : ''}"/>
-      <text x="${W - 4}" y="${H - 8}" text-anchor="end" font-size="9" fill="#A88A68">${dfmt(pts[pts.length - 1][0])}</text><text x="4" y="${H - 8}" font-size="9" fill="#A88A68">${dfmt(pts[0][0])}</text>
-    </svg><p class="tiny" style="margin:4px 0 0">สูงสุด ${fmtN(Math.max(...vals))} · ต่ำสุด ${fmtN(Math.min(...vals))} · ${esc(d.source)} · ราคาในอดีตไม่ได้บอกอนาคต</p>`;
-  }
-  function hydrateCharts() {
-    document.querySelectorAll('.stock-chart').forEach((el) => {
-      const sym = el.dataset.symbol, range = el.dataset.range, key = sym + '|' + range;
-      if (!S.ai.url) { el.querySelector('.sc-body').innerHTML = '<p class="tiny">ต้องเชื่อมเซิร์ฟเวอร์ก่อนจึงจะดูกราฟได้ (⚙️ ตั้งค่า)</p>'; el.querySelector('.sc-meta') && (el.querySelector('.sc-meta').textContent = ''); return; }
-      if (el.dataset.sr && !techCache[sym]) loadTech(sym);
-      const c = chartCache[key];
-      if (c && c.data) drawChart(el, c.data);
-      else if (c && c.error) { el.querySelector('.sc-body').innerHTML = `<p class="tiny neg">${esc(c.error)}</p>`; }
-      const stale = c && c.data && range === '1d' && Date.now() - c.at > C.live_refresh_seconds * 1000;
-      if ((c && (c.loading || c.error)) || (c && c.data && !stale)) return;
-      chartCache[key] = { ...(c || {}), loading: true };
-      AI.chart(S.ai, sym, range)
-        .then((data) => { chartCache[key] = { data, at: Date.now() }; })
-        .catch((e) => { chartCache[key] = c && c.data ? { ...c, loading: false } : { error: String(e.message || e) }; })
-        .finally(() => hydrateCharts());
-    });
-  }
   function scrollChat(toLastAi) {
     const sc = document.querySelector('.screen'); if (!sc) return;
     if (toLastAi) { const ms = sc.querySelectorAll('.msg'); const last = ms[ms.length - 1]; if (last) { sc.scrollTop = last.offsetTop - 120; return; } }
     sc.scrollTop = sc.scrollHeight;
   }
 
-  /* ---------------- ข้อมูลตลาดแบบสด (อัปเดตอัตโนมัติ) ---------------- */
-  const live = { quotes: {}, at: 0, err: '', timer: null, loading: false };
-  const techCache = {}, newsCache = {};
-  const fx = { thb: 1000 };
+  /* =================== ห้องเรียนกราฟ (ข้อมูลจำลองเพื่อการเรียนรู้) ===================
+   * ไม่มีราคาหรือจุดซื้อขายของหลักทรัพย์รายตัวในแอป · ตัวเลขทุกตัวคำนวณใน engine.js จากกราฟจำลอง */
   const fmtN = (v, dgt = 2) => (v == null || isNaN(v) ? '–' : (+v).toLocaleString('en-US', { minimumFractionDigits: dgt, maximumFractionDigits: dgt }));
-  const timeTH = (t) => new Date(t * 1000).toLocaleString('th-TH', { timeZone: 'Asia/Bangkok', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', second: '2-digit' });
-  const countdown = (d) => { const m = Math.max(0, Math.round((d - Date.now()) / 60000)); return m >= 60 ? `อีก ${Math.floor(m / 60)} ชม. ${m % 60} นาที` : `อีก ${m} นาที`; };
-  const SKEL = (h = 60) => `<div class="sc-skel" style="height:${h}px"></div>`;
-  const NEED_SERVER = (what) => `<p class="tiny">ต้องเชื่อมเซิร์ฟเวอร์ก่อนจึงจะดู${what}ได้ <button class="link" data-go="settings">⚙️ ตั้งค่า</button></p>`;
-  const liveSymbols = () => [C.markets.SET.index, C.markets.US.index, 'THB=X', ...(S.discover.symbol ? [S.discover.symbol] : [])];
-  const marketOf = (sym) => (/\.BK$/.test(sym) ? 'SET' : 'US');
-
-  /** แจ้งเตือน: เก็บในแอป + แสดง Notification ของระบบ (ถ้าอนุญาต) */
-  function addAlert(id, text) {
-    if (S.alerts.some((a) => a.id === id) || S.alertsDismissed.includes(id)) return;
-    S.alerts.unshift({ id, text, t: Date.now() }); S.alerts = S.alerts.slice(0, 10); save();
-    try { if (S.notify && 'Notification' in window && Notification.permission === 'granted') new Notification('CashFaroh · ตลาดหุ้น', { body: text, icon: 'icons/icon-192.png' }); } catch { /* บางเบราว์เซอร์ไม่รองรับ */ }
+  const SIM_LABEL = '🧪 ข้อมูลจำลองเพื่อการเรียนรู้';
+  const li = (arr) => '<ul class="small" style="padding-left:18px;margin:6px 0">' + arr.map((x) => `<li>${x}</li>`).join('') + '</ul>';
+  const LAYERS = [['trend', 'แนวโน้ม'], ['sr', 'แนวรับ-แนวต้าน'], ['ma', 'เส้นค่าเฉลี่ย (MA)']];
+  const classData = {};
+  function classModel(sc) {
+    if (classData[sc]) return classData[sc];
+    const K = C.chart_class, ohlc = E.simulatedChart(sc), closes = ohlc.map((b) => b[4]), last = closes[closes.length - 1];
+    return (classData[sc] = { ohlc, closes, last, L: E.technicalLevels(ohlc, last), tr: E.trendLine(closes), maS: E.movingAverage(closes, K.ma_short), maL: E.movingAverage(closes, K.ma_long) });
   }
-  /** ตรวจการเปลี่ยนเวลาเปิด-ปิดตลาด: (1) ข้อมูลจริงจากตลาดต่างจากตารางปกติ (2) เวลาไทยเปลี่ยนจากที่เคยเห็น เช่น สหรัฐฯ ปรับ Daylight Saving */
-  function checkScheduleChanges() {
-    for (const key of ['SET', 'US']) {
-      const mk = C.markets[key], q = live.quotes[mk.index];
-      const st = E.marketStatus(key, new Date(), q && q.regular);
-      if (st.change) addAlert(`chg-${key}-${st.liveDay}-${st.change.actual}`, `⚠️ ${mk.name}: เวลาซื้อขายวัน${st.liveDay} คือ ${st.change.actual} น. (ปกติ ${st.change.expected} น.) ตามข้อมูลล่าสุดจากตลาด`);
-      const seen = S.marketSeen[key];
-      if (seen && seen !== st.regularTH) addAlert(`th-${key}-${st.regularTH}`, `🕒 ${mk.name}: เวลาเปิด-ปิดตามเวลาไทยเปลี่ยนจาก ${seen} เป็น ${st.regularTH} น.${key === 'US' ? ' (สหรัฐฯ ปรับเวลา Daylight Saving)' : ''}`);
-      if (seen !== st.regularTH) { S.marketSeen[key] = st.regularTH; save(); }
-    }
+  function classChartSVG(md, layer) {
+    const { closes, L, tr, maS, maL } = md, W = 320, H = 170, n = closes.length;
+    const extra = layer === 'sr' && L ? [...L.supports, ...L.resistances].map((x) => x.price) : [];
+    const lo = Math.min(...closes, ...extra) * 0.98, hi = Math.max(...closes, ...extra) * 1.02;
+    const X = (i) => 4 + (i / (n - 1)) * (W - 8), Y = (v) => 8 + (1 - (v - lo) / (hi - lo)) * (H - 24);
+    const path = (arr) => arr.map((v, i) => (v == null ? '' : `${X(i).toFixed(1)},${Y(v).toFixed(1)}`)).filter(Boolean).join(' ');
+    let over = '';
+    if (layer === 'trend') over = `<line x1="${X(0)}" y1="${Y(tr.intercept)}" x2="${X(n - 1)}" y2="${Y(tr.intercept + tr.slope * (n - 1))}" stroke="#7B6CF6" stroke-width="2.2" stroke-dasharray="7 4"/><text x="${X(n - 1) - 4}" y="${Y(tr.intercept + tr.slope * (n - 1)) - 6}" text-anchor="end" font-size="10" font-weight="600" fill="#7B6CF6">เส้นแนวโน้ม</text>`;
+    if (layer === 'ma') over = `<polyline points="${path(maS)}" fill="none" stroke="#F2A91A" stroke-width="2"/><polyline points="${path(maL)}" fill="none" stroke="#7B6CF6" stroke-width="2"/>
+      <text x="8" y="16" font-size="10" font-weight="600" fill="#B8740A">— MA${C.chart_class.ma_short}</text><text x="70" y="16" font-size="10" font-weight="600" fill="#7B6CF6">— MA${C.chart_class.ma_long}</text>`;
+    if (layer === 'sr' && L) over = [...L.supports.map((s, i) => ({ v: s.price, c: '#12A374', t: `แนวรับ ${i + 1}` })), ...L.resistances.map((s, i) => ({ v: s.price, c: '#D9452F', t: `แนวต้าน ${i + 1}` }))]
+      .map((l) => `<line x1="0" x2="${W}" y1="${Y(l.v).toFixed(1)}" y2="${Y(l.v).toFixed(1)}" stroke="${l.c}" stroke-width="1.3" stroke-dasharray="6 4"/><text x="6" y="${(Y(l.v) - 3).toFixed(1)}" font-size="9.5" font-weight="600" fill="${l.c}">${l.t} ${fmtN(l.v)}</text>`).join('');
+    return `<svg viewBox="0 0 ${W} ${H}" class="chart" role="img" aria-label="กราฟราคาจำลองเพื่อการเรียนรู้">
+      ${[0.25, 0.5, 0.75].map((k) => `<line x1="0" x2="${W}" y1="${8 + k * (H - 24)}" y2="${8 + k * (H - 24)}" stroke="#F0DDB8" stroke-dasharray="3 4"/>`).join('')}
+      <polyline points="${path(closes)}" fill="none" stroke="#3A2412" stroke-width="1.6" stroke-linejoin="round" opacity=".85"/>${over}
+      <text x="${W - 4}" y="${H - 4}" text-anchor="end" font-size="9" fill="#A88A68">วันที่ ${n} (จำลอง)</text><text x="4" y="${H - 4}" font-size="9" fill="#A88A68">วันที่ 1</text>
+    </svg>`;
   }
-  function alertsHTML() {
-    const list = S.alerts.filter((a) => !S.alertsDismissed.includes(a.id));
-    const canNotify = 'Notification' in window && Notification.permission !== 'granted' && Notification.permission !== 'denied';
-    return list.map((a) => `<div class="callout red small alert-row"><span>${esc(a.text)}<br><span class="tiny">${new Date(a.t).toLocaleString('th-TH', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</span></span><button class="icon-x" data-act="alert-x" data-id="${esc(a.id)}" aria-label="ปิดการแจ้งเตือน">✕</button></div>`).join('')
-      + (canNotify && !S.notify ? '<button class="btn btn-ghost btn-sm btn-block" data-act="notify" style="margin-bottom:12px">🔔 เปิดการแจ้งเตือนเมื่อเวลาตลาดเปลี่ยน</button>' : '');
+  function classLesson(md, sc, layer, guessed) {
+    const { last, L, tr, maS, maL } = md, K = C.chart_class, ms = maS[maS.length - 1], ml = maL[maL.length - 1];
+    const dirTh = K.scenarios[tr.direction].th;
+    if (layer === 'trend') return `<p class="small"><b>แนวโน้ม (Trend)</b> คือทิศทางหลักของราคาในช่วงเวลาหนึ่ง ดูง่ายที่สุดด้วยการลากเส้นตรงผ่านกลางกราฟ</p>
+      ${li([guessed ? `กราฟนี้เส้นแนวโน้มชัน ${(tr.pctPerDay * 100).toFixed(2)}% ต่อวัน → จัดเป็น <b>${dirTh}</b> (เกณฑ์: ชันเกิน ±${(K.trend_threshold_pct_per_day * 100).toFixed(2)}% ต่อวัน)`
+        : `ดูความชันของเส้นแนวโน้มสีม่วง แล้วลองทายด้านล่าง (เกณฑ์ในแอป: ชันเกิน ±${(K.trend_threshold_pct_per_day * 100).toFixed(2)}% ต่อวัน = ขาขึ้นหรือขาลง)`,
+        'ขาขึ้น = จุดสูงใหม่และจุดต่ำใหม่สูงขึ้นเรื่อยๆ · ขาลง = ต่ำลงเรื่อยๆ · ไซด์เวย์ = แกว่งในกรอบ', 'แนวโน้มในอดีตไม่ได้รับประกันว่าจะเกิดต่อในอนาคต'])}`;
+    if (layer === 'sr') return `<p class="small"><b>แนวรับ</b> = ระดับที่ราคาเคยหยุดลงแล้วเด้งขึ้น · <b>แนวต้าน</b> = ระดับที่ราคาเคยขึ้นไม่ผ่าน</p>
+      ${L ? li([`ในกราฟจำลองนี้ ราคาล่าสุด ${fmtN(last)} · แนวรับใกล้สุด ${L.supports[0] ? fmtN(L.supports[0].price) : '–'} · แนวต้านใกล้สุด ${L.resistances[0] ? fmtN(L.resistances[0].price) : '–'}`,
+        'คำนวณด้วย 4 วิธีมาตรฐาน (Pivot Point · จุดกลับตัว · เส้นค่าเฉลี่ย · กรอบ 52 สัปดาห์) ระดับที่หลายวิธีชี้ตรงกันมักมีคนสนใจมาก',
+        'เป็น "โซน" ไม่ใช่เส้นตายตัว ราคาทะลุได้เสมอ']) : ''}`;
+    return `<p class="small"><b>เส้นค่าเฉลี่ยเคลื่อนที่ (MA)</b> = ราคาปิดเฉลี่ยย้อนหลัง N วัน ช่วยให้เห็นแนวโน้มโดยตัดการแกว่งรายวันออก</p>
+      ${li([`ราคาล่าสุด ${fmtN(last)} อยู่${last >= ms ? '<b>เหนือ</b>' : '<b>ใต้</b>'} MA${K.ma_short} (${fmtN(ms)}) และ${last >= ml ? '<b>เหนือ</b>' : '<b>ใต้</b>'} MA${K.ma_long} (${fmtN(ml)})`,
+        `MA${K.ma_short} ${ms >= ml ? 'อยู่เหนือ' : 'อยู่ใต้'} MA${K.ma_long} → ภาพระยะกลาง${ms >= ml ? 'แข็งแรงกว่าระยะยาว' : 'อ่อนกว่าระยะยาว'}`,
+        'MA ตามหลังราคาเสมอ (ใช้ข้อมูลในอดีต) จึงบอกแนวโน้มที่ผ่านมา ไม่ได้ทำนายอนาคต'])}`;
   }
-
-  function marketRow(key) {
-    const mk = C.markets[key], q = live.quotes[mk.index];
-    const st = E.marketStatus(key, new Date(), q && q.regular);
-    const cls = st.state === 'open' ? 'ready' : st.state === 'closed' ? 'closed' : 'building';
-    const now = new Date();
-    const nextOpen = (!st.weekend && (st.sessions.find((s) => s.type === 'open' && s.start > now) || {}).start) || st.next;
-    const when = st.state === 'open'
-      ? `${key === 'SET' && E.thTime(st.until) === '12:30' ? 'พักกลางวัน' : 'ปิดตลาด'} ${E.thTime(st.until)} น. (${countdown(st.until)})`
-      : nextOpen ? `เปิดซื้อขาย${E.thDay(nextOpen) === E.thDay(now) ? 'วันนี้' : ' ' + E.thDay(nextOpen)} ${E.thTime(nextOpen)} น. (${countdown(nextOpen)})` : '';
-    const chg = q && q.prevClose ? q.price - q.prevClose : null;
-    return `<div class="mkt-row">
-      <div class="row between"><b class="small">${key === 'SET' ? '🇹🇭' : '🇺🇸'} ${mk.name}</b><span class="pill ${cls}">● ${st.label}</span></div>
-      <div class="tiny">${when}</div>
-      <div class="tiny">เวลาซื้อขาย (เวลาไทย): <b>${st.regularTH} น.</b>${key === 'US' ? ` · นิวยอร์กตอนนี้ UTC${st.utcOffset / 60}` : ' · จันทร์–ศุกร์'}</div>
-      ${st.change ? `<div class="callout red small" style="margin-top:6px">⚠️ เวลาซื้อขายวัน${st.liveDay}: <b>${st.change.actual} น.</b> ต่างจากปกติ (${st.change.expected} น.)</div>` : ''}
-      ${q ? `<div class="row between small" style="margin-top:6px"><span>${key === 'SET' ? 'ดัชนี SET' : 'ดัชนี S&P 500'}</span><span><b class="num">${fmtN(q.price)}</b> <span class="${chg >= 0 ? 'pos' : 'neg'}">${chg >= 0 ? '▲' : '▼'} ${fmtN(Math.abs(chg))} (${((chg / q.prevClose) * 100).toFixed(2)}%)</span></span></div>` : ''}
-      ${key === 'SET' ? `<details class="tiny sess"><summary>ดูช่วงเวลาซื้อขายทั้งหมด</summary>${st.sessions.map((s) => `<div class="row between"><span>${s.label}</span><b>${s.th} น.</b></div>`).join('')}<div class="muted" style="margin-top:4px">วันหยุดนักขัตฤกษ์ตลาดปิด · ตรวจปฏิทินวันหยุดที่ set.or.th</div></details>` : ''}
-    </div>`;
+  function chartClass() {
+    const cl = S.discover.cls || (S.discover.cls = { sc: 'up', layer: 'trend', guess: {} });
+    const md = classModel(cl.sc), K = C.chart_class, g = cl.guess[cl.sc];
+    return `<section class="card lift egypt">
+      <div class="row between"><h2 style="margin:0">📈 ห้องเรียนกราฟ</h2><span class="pill building">${SIM_LABEL}</span></div>
+      <p class="tiny" style="margin:6px 0 10px">กราฟทั้งหมดในหน้านี้สร้างจากสูตรจำลอง ไม่ใช่ราคาของหลักทรัพย์ใด · CashFaroh ไม่แสดงราคาหรือจุดซื้อขายของหลักทรัพย์รายตัว</p>
+      <div class="chips" style="padding:0">${Object.entries(K.scenarios).map(([k, v], i) => `<button class="chip ${cl.sc === k ? 'on' : ''}" data-cls="${k}">กราฟจำลอง ${i + 1}${cl.guess[k] ? ' · ' + v.th : ''}</button>`).join('')}</div>
+      <div class="seg" style="grid-template-columns:repeat(3,1fr);margin-top:8px">${LAYERS.map(([k, l]) => `<button class="${cl.layer === k ? 'on' : ''}" data-layer="${k}" aria-pressed="${cl.layer === k}" style="font-size:12.5px">${l}</button>`).join('')}</div>
+      <div class="sim-chart">${classChartSVG(md, cl.layer)}</div>
+      ${classLesson(md, cl.sc, cl.layer, !!g)}
+      <div class="callout lapis small" style="margin-top:8px"><b>🧩 ลองทาย:</b> กราฟจำลองนี้เป็นแนวโน้มแบบไหน?
+        <div class="row" style="gap:6px;flex-wrap:wrap;margin-top:6px">${Object.entries(K.scenarios).map(([k, v]) => `<button class="btn btn-sm ${g ? (k === md.tr.direction ? 'btn-green' : k === g ? 'btn-ghost' : 'btn-ghost') : 'btn-ghost'}" data-cguess="${k}" ${g ? 'disabled' : ''}>${v.th}</button>`).join('')}</div>
+        ${g ? `<div style="margin-top:6px">${g === md.tr.direction ? '✓ ถูกต้อง' : `✕ ยังไม่ถูก คำตอบคือ ${K.scenarios[md.tr.direction].th}`} · ดูจากความชันของเส้นแนวโน้ม (${(md.tr.pctPerDay * 100).toFixed(2)}% ต่อวัน)</div>` : ''}</div>
+      <div class="chips" style="margin-top:8px">${['sr', 'pivot', 'ma', 'volatility'].map((k) => `<button class="jargon-chip" data-jargon="${k}">📖 ${D.jargon[k].word}</button>`).join('')}</div>
+      <p class="tiny warn" style="margin-top:6px">⚠️ เครื่องมือเทคนิคใช้อ่านพฤติกรรมราคาในอดีต ไม่ใช่สัญญาณซื้อขาย · ข้อมูลจริงของหลักทรัพย์ให้ดูจากแหล่งทางการ เช่น <a href="https://www.set.or.th" target="_blank" rel="noopener noreferrer">set.or.th</a></p>
+    </section>`;
   }
-  function marketInner() {
-    return `<div class="row between"><h2 style="margin:0">🕰️ ตลาดหุ้นตอนนี้</h2><span class="tiny">${new Date().toLocaleTimeString('th-TH', { timeZone: 'Asia/Bangkok', hour: '2-digit', minute: '2-digit' })} น. (ไทย)</span></div>
-      ${marketRow('SET')}${marketRow('US')}
-      <div class="tiny" style="margin-top:6px">${S.ai.url ? (live.err ? `<span class="neg">อัปเดตไม่สำเร็จ: ${esc(live.err)}</span>` : live.at ? `ดัชนีอัปเดต ${timeTH(live.at)} · อัปเดตอัตโนมัติทุก ${C.live_refresh_seconds} วินาที` : 'กำลังโหลดข้อมูลสด…') : 'เวลาคำนวณในเครื่อง · เชื่อมเซิร์ฟเวอร์เพื่อดูดัชนีและตรวจเวลาที่ตลาดประกาศจริง'}</div>`;
-  }
-  function fxInner() {
-    if (!S.ai.url) return NEED_SERVER('อัตราแลกเปลี่ยนสด');
-    const q = live.quotes['THB=X'];
-    if (!q) return SKEL(90);
-    const rate = q.price, chg = q.price - q.prevClose;
-    return `<div class="row between"><div><div class="tiny">1 ดอลลาร์สหรัฐ (USD) =</div><b class="num" style="font-size:26px">${fmtN(rate, 3)}</b> <span class="small">บาท</span></div>
-        <div style="text-align:right"><div class="tiny">1 บาท =</div><b class="num">${(1 / rate).toFixed(5)}</b> <span class="tiny">USD</span>
-        <div class="${chg <= 0 ? 'pos' : 'neg'} tiny">${chg <= 0 ? 'บาทแข็งค่า' : 'บาทอ่อนค่า'} ${fmtN(Math.abs(chg), 3)} จากวันก่อน</div></div></div>
-      <div class="grid2" style="margin-top:10px">
-        <label class="tiny">บาท (THB)<input class="input" id="fx-thb" inputmode="decimal" value="${fx.thb}"></label>
-        <label class="tiny">ดอลลาร์ (USD)<input class="input" id="fx-usd" inputmode="decimal" value="${(fx.thb / rate).toFixed(2)}"></label></div>
-      <div class="tiny" style="margin-top:6px"><i class="live-dot on"></i>อัตรา ณ ${timeTH(q.time)} · อัปเดตอัตโนมัติ · อัตรากลางตลาด (Yahoo Finance) ธนาคารจริงมีส่วนต่างซื้อ-ขาย</div>`;
-  }
-  function quoteInner(sym) {
-    if (!S.ai.url) return NEED_SERVER('ราคาหุ้นสด');
-    const q = live.quotes[sym];
-    if (!q) return live.err ? `<p class="tiny neg">${esc(live.err)}</p>` : SKEL(80);
-    const chg = q.price - q.prevClose, pc = (chg / q.prevClose) * 100;
-    const st = E.marketStatus(marketOf(sym), new Date(), (live.quotes[C.markets[marketOf(sym)].index] || {}).regular);
-    const open = st.state === 'open';
-    return `<div class="row between"><div><b style="font-size:18px">${esc(sym.replace(/\.BK$/, ''))}</b><div class="tiny">${esc(q.name)} · ${esc(q.exchange)}</div></div>
-        <div style="text-align:right"><b class="num" style="font-size:28px">${fmtN(q.price)}</b> <span class="tiny">${esc(q.currency)}</span>
-        <div class="${chg >= 0 ? 'pos' : 'neg'} small">${chg >= 0 ? '▲' : '▼'} ${fmtN(Math.abs(chg))} (${pc >= 0 ? '+' : ''}${pc.toFixed(2)}%)</div></div></div>
-      <div class="grid3 tiny" style="margin-top:8px"><div>สูงสุดวันนี้<b class="num">${fmtN(q.dayHigh)}</b></div><div>ต่ำสุดวันนี้<b class="num">${fmtN(q.dayLow)}</b></div><div>ปิดวันก่อน<b class="num">${fmtN(q.prevClose)}</b></div></div>
-      <div class="tiny" style="margin-top:6px"><i class="live-dot ${open ? 'on' : ''}"></i>${open ? `ตลาดเปิด · อัปเดตอัตโนมัติทุก ${C.live_refresh_seconds} วินาที` : `ตลาด${st.label} · แสดงราคาล่าสุด`} · ราคา ณ ${timeTH(q.time)}<br>แหล่งข้อมูลฟรี (Yahoo Finance) ราคาหุ้นอาจล่าช้าได้ถึงประมาณ 15 นาที</div>`;
-  }
-  function srInner(sym) {
-    if (!S.ai.url) return '';
-    const t = techCache[sym];
-    if (!t || t.loading) return `<p class="tiny">กำลังคำนวณแนวรับ-แนวต้าน…</p>${SKEL(120)}`;
-    if (t.error) return `<p class="tiny neg">คำนวณแนวรับ-แนวต้านไม่ได้: ${esc(t.error)}</p>`;
-    const q = live.quotes[sym];
-    const price = (q && q.price) || t.ohlc[t.ohlc.length - 1][4];
-    const L = E.technicalLevels(t.ohlc, price);
-    if (!L) return '<p class="tiny">ข้อมูลย้อนหลังไม่พอสำหรับคำนวณ</p>';
-    const row = (lv, kind, i) => `<div class="lv lv-${kind}"><div><b>${kind === 'r' ? 'แนวต้าน' : 'แนวรับ'} ${i + 1}</b> <span class="stars" title="ยิ่งหลายดาว ยิ่งมีหลายวิธีคำนวณชี้มาที่ราคานี้">${'★'.repeat(Math.min(3, lv.strength))}</span><div class="tiny">${esc(lv.src)}</div></div><div style="text-align:right"><b class="num">${fmtN(lv.price)}</b><div class="tiny">${lv.distPct >= 0 ? '+' : ''}${lv.distPct.toFixed(1)}%</div></div></div>`;
-    return `<div class="row between"><h5 style="margin:0">📐 แนวรับ–แนวต้าน (คำนวณอัตโนมัติ)</h5><span class="tiny">อัปเดตตามราคาล่าสุด</span></div>
-      <div class="ladder">
-        ${L.resistances.slice().reverse().map((lv, i, a) => row(lv, 'r', a.length - 1 - i)).join('') || '<div class="tiny muted">ไม่มีแนวต้านใกล้ราคาปัจจุบัน (ใกล้จุดสูงสุดรอบปี)</div>'}
-        <div class="lv lv-now"><b>ราคาล่าสุด</b><b class="num">${fmtN(price)}</b></div>
-        ${L.supports.map((lv, i) => row(lv, 's', i)).join('') || '<div class="tiny muted">ไม่มีแนวรับใกล้ราคาปัจจุบัน (ใกล้จุดต่ำสุดรอบปี)</div>'}
-      </div>
-      <div class="grid3 tiny" style="margin-top:8px"><div>MA50<b class="num">${fmtN(L.ma50)}</b></div><div>MA200<b class="num">${fmtN(L.ma200)}</b></div><div>กรอบ 52 สัปดาห์<b class="num">${fmtN(L.lo52)}–${fmtN(L.hi52)}</b></div></div>
-      <details class="tiny sess"><summary>คำนวณยังไง?</summary>
-        <p><b>แนวรับ</b> = ระดับราคาที่เคยมีแรงซื้อเข้ามาพยุงไม่ให้ราคาลงต่อ · <b>แนวต้าน</b> = ระดับที่เคยมีแรงขายกดไม่ให้ราคาขึ้นต่อ</p>
-        <p>แอปใช้ 4 วิธีมาตรฐาน: Pivot Point จากราคาสูง-ต่ำ-ปิดของวันทำการล่าสุด (P = (สูง+ต่ำ+ปิด)/3), จุดกลับตัวในรอบ 120 วัน, เส้นค่าเฉลี่ย 50/200 วัน และกรอบสูงสุด-ต่ำสุด 52 สัปดาห์ · ระดับที่หลายวิธีชี้ตรงกันจะได้ดาวมากขึ้น</p>
-        <p>คำนวณโดย Math Rule Engine ในแอป (ไม่ใช่ AI) จากราคาปิดถึง ${new Date(L.asOf * 1000).toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: '2-digit' })}</p></details>
-      <div class="chips" style="margin-top:6px">${['sr', 'pivot', 'ma'].map((k) => `<button class="jargon-chip" data-jargon="${k}">📖 ${D.jargon[k].word}</button>`).join('')}</div>
-      <p class="tiny warn">⚠️ แนวรับ-แนวต้านเป็นข้อมูลทางเทคนิคเพื่อการเรียนรู้ ราคาอาจทะลุผ่านได้เสมอ <b>ไม่ใช่สัญญาณหรือคำแนะนำให้ซื้อขาย</b></p>`;
-  }
-  function loadTech(sym) {
-    if (!S.ai.url || (techCache[sym] && (techCache[sym].ohlc || techCache[sym].loading) && Date.now() - (techCache[sym].at || Date.now()) < 30 * 60000)) return;
-    techCache[sym] = { loading: true };
-    AI.api(S.ai, `/api/chart?symbol=${encodeURIComponent(sym)}&range=1y`)
-      .then((d) => { techCache[sym] = { ohlc: d.ohlc, at: Date.now() }; })
-      .catch((e) => { techCache[sym] = { error: String(e.message || e), at: Date.now() }; })
-      .finally(() => { paintLive(); delete chartCache[sym + '|' + (chartRange[sym] || '1d')]; hydrateCharts(); });
-  }
-
-  /* ---------------- รวมข่าวหุ้น ---------------- */
-  const newsDate = (t) => new Date(t * 1000).toLocaleString('th-TH', { timeZone: 'Asia/Bangkok', weekday: 'short', day: 'numeric', month: 'short', year: '2-digit', hour: '2-digit', minute: '2-digit' });
-  function newsListHTML(q) {
-    if (!S.ai.url) return NEED_SERVER('ข่าว') + `<a class="btn btn-ghost btn-sm g-btn" href="https://news.google.com/search?q=${encodeURIComponent(q)}&hl=th&gl=TH&ceid=TH:th" target="_blank" rel="noopener noreferrer">📰 เปิดใน Google News</a>`;
-    const c = newsCache[q];
-    if (!c || c.loading) return SKEL(120);
-    if (c.error) return `<p class="tiny neg">โหลดข่าวไม่สำเร็จ: ${esc(c.error)}</p>`;
-    if (!c.items.length) return `<p class="tiny">ไม่พบข่าวสำหรับ "${esc(q)}" ลองคำค้นที่สั้นลง เช่น ชื่อย่อหุ้น หรือเปิดใน Google News</p><a class="btn btn-ghost btn-sm g-btn" href="https://news.google.com/search?q=${encodeURIComponent(q)}&hl=th&gl=TH&ceid=TH:th" target="_blank" rel="noopener noreferrer">📰 เปิดใน Google News</a>`;
-    return `<p class="tiny" style="margin:0 0 6px"><span class="pill">📰 ข่าว ไม่ใช่คำแนะนำ</span></p><ul class="news">${c.items.map((n) => `<li><a href="${esc(n.link)}" target="_blank" rel="noopener noreferrer">${esc(n.title)}</a><div class="tiny">📰 ${esc(n.source || 'ไม่ระบุแหล่ง')} · 🗓️ ${n.date ? newsDate(n.date) : 'ไม่ทราบวันที่'}</div></li>`).join('')}</ul>
-      <p class="tiny">รวมข่าวจาก ${esc(c.via || 'Google News')} เรียงจากใหม่ไปเก่า · อัปเดต ${new Date(c.at).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' })} น.${c.hidden ? ` · 🛡️ ซ่อน ${c.hidden} ข่าวที่เป็นคำแนะนำซื้อขาย/ราคาเป้าหมาย` : ''} · ข่าวเป็นข้อมูลจากสื่อภายนอก ไม่ใช่คำแนะนำของ CashFaroh</p>`;
-  }
-  function paintNews() {
-    document.querySelectorAll('[data-news]').forEach((el) => {
-      const q = el.dataset.news, c = newsCache[q];
-      if (S.ai.url && (!c || (!c.loading && Date.now() - c.at > 5 * 60000))) {
-        newsCache[q] = { ...(c || {}), loading: !c || !c.items, at: c ? c.at : 0, items: c ? c.items : null };
-        AI.api(S.ai, '/api/news?q=' + encodeURIComponent(q))
-          .then((r) => ({ items: r.items, hidden: r.hiddenReco, via: r.source }))
-          // เซิร์ฟเวอร์รุ่นเก่าไม่มี /api/news → ใช้ข่าวจาก /api/search แทน
-          .catch(() => AI.api(S.ai, '/api/search?q=' + encodeURIComponent(q)).then((r) => ({ items: (r.news || []).map((n) => ({ ...n, date: typeof n.date === 'string' ? Math.floor(Date.parse(n.date) / 1000) || null : n.date })), hidden: r.hiddenReco || 0 })))
-          .then((r) => { newsCache[q] = { ...r, at: Date.now() }; })
-          .catch((e) => { newsCache[q] = { error: friendlyErr(e), at: Date.now() }; })
-          .finally(() => paintNews());
-      }
-      el.innerHTML = newsListHTML(q);
-    });
-  }
-
-  /** แปลข้อความ error ให้คนทั่วไปเข้าใจ */
-  function friendlyErr(e) {
-    const m = String((e && e.message) || e);
-    if (/not found|404/i.test(m)) return 'เซิร์ฟเวอร์ยังเป็นโค้ดรุ่นเก่า ให้วางโค้ดใหม่จาก server/worker.js ใน Cloudflare แล้วกด Deploy';
-    if (/token/i.test(m)) return m + ' (ตรวจรหัสแอปในหน้า ⚙️)';
-    if (/failed to fetch|network/i.test(m)) return 'เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ ตรวจอินเทอร์เน็ตหรือลิงก์เซิร์ฟเวอร์ในหน้า ⚙️';
-    return m;
-  }
-  /** ตรวจรุ่นของเซิร์ฟเวอร์ครั้งเดียวต่อการเปิดแอป · รุ่นเก่าไม่มีราคาสด/ข่าว/AI */
-  const server = { checked: '', old: false, ai: true };
-  function checkServer() {
-    if (!S.ai.url || server.checked === S.ai.url) return;
-    server.checked = S.ai.url;
-    AI.health(S.ai).then((h) => { server.old = !h.version; server.ai = !!h.ai; }).catch(() => {}).finally(() => {
-      const el = document.getElementById('server-note'); if (el) el.innerHTML = serverNote();
-    });
-  }
-  const serverNote = () => (S.ai.url && server.old
-    ? '<div class="callout red small" style="margin-bottom:12px">⚠️ <b>เซิร์ฟเวอร์ยังเป็นโค้ดรุ่นเก่า</b> ราคาหุ้นสด ค่าเงิน กราฟวันนี้ และ AI ตอบทุกเรื่องจะยังใช้ไม่ได้<br>วิธีแก้: Cloudflare → Worker → Edit code → วางโค้ดใหม่จาก <b>server/worker.js</b> → Deploy</div>'
-    : '');
-
-  /** วาดเฉพาะส่วนที่เป็นข้อมูลสด (ไม่ render ทั้งหน้า จะได้ไม่รบกวนการพิมพ์) */
-  function paintLive() {
-    const set = (id, html) => { const el = document.getElementById(id); if (el && !el.contains(document.activeElement)) el.innerHTML = html; };
-    set('mkt-card', marketInner());
-    set('fx-card', fxInner());
-    if (S.discover.symbol) { set('quote-card', quoteInner(S.discover.symbol)); set('sr-card', srInner(S.discover.symbol)); }
-    const al = document.getElementById('alerts'); if (al) al.innerHTML = alertsHTML();
-  }
-  async function refreshLive() {
-    checkScheduleChanges();
-    if (!S.ai.url || live.loading || document.hidden) { paintLive(); return; }
-    live.loading = true;
-    try {
-      const r = await AI.api(S.ai, '/api/quote?symbols=' + encodeURIComponent(liveSymbols().join(',')));
-      r.quotes.forEach((q) => { if (!q.error) live.quotes[q.symbol] = q; });
-      live.at = r.fetchedAt; live.err = '';
-      checkScheduleChanges();
-    } catch (e) { live.err = friendlyErr(e); }
-    live.loading = false;
-    if (route !== 'discover') return;
-    paintLive();
-    hydrateCharts();
-  }
-  function startLive() { if (!live.timer) { refreshLive(); live.timer = setInterval(refreshLive, C.live_refresh_seconds * 1000); } }
-  function stopLive() { if (live.timer) { clearInterval(live.timer); live.timer = null; } }
 
   /* =================== DISCOVER =================== */
   function discover() {
     const p = P(), lvl = p.riskLevel || C.default_risk_level, t = S.discover.type;
     const list = D.funds.filter((f) => t === 'all' || f.type === t);
     const cmp = S.discover.compare;
-    const sym = S.discover.symbol, tk = sym ? sym.replace(/\.BK$/, '') : '';
-    const newsQ = S.discover.newsQ || 'ตลาดหุ้นไทย SET';
-    return `${hero({ eyebrow: '03 · SMART INVESTMENT DISCOVERY', title: 'ตลาดหุ้น & การลงทุน', sub: 'ราคาสด แนวรับ-แนวต้าน ข่าว อัตราแลกเปลี่ยน และกองทุนตามความเสี่ยง' })}
-      <section class="card lift egypt" id="mkt-card">${marketInner()}</section>
+    return `${hero({ eyebrow: '03 · SMART INVESTMENT DISCOVERY', title: 'ห้องเรียนกราฟ & การลงทุน', sub: 'ฝึกอ่านกราฟด้วยข้อมูลจำลอง และเปรียบเทียบกองทุนตามความเสี่ยงที่รับได้' })}
       ${protectNote(E.status(p))}
-      <div id="server-note">${serverNote()}</div>
-      <div id="alerts">${alertsHTML()}</div>
-
-      <h2 class="sec-title"><span class="glyph">𓋹</span>อัตราแลกเปลี่ยน บาท ⇄ ดอลลาร์สหรัฐ</h2>
-      <section class="card" id="fx-card">${fxInner()}</section>
-
-      <h2 class="sec-title"><span class="glyph">𓁹</span>หุ้นรายตัว: ราคาสด กราฟ แนวรับ-แนวต้าน</h2>
-      <section class="card">
-        <div class="chips" style="padding:0">${[['th', '🇹🇭 หุ้นไทย (SET)'], ['us', '🌎 หุ้นต่างประเทศ']].map(([k, l]) => `<button type="button" class="chip ${S.discover.market === k ? 'on' : ''}" data-mkt="${k}">${l}</button>`).join('')}</div>
-        <form data-form="stock" class="row" style="gap:8px;margin-top:8px">
-          <input class="input" name="sym" placeholder="${S.discover.market === 'th' ? 'เช่น PTT, CPALL, AOT' : 'เช่น AAPL, NVDA, MSFT'}" value="${esc(tk)}" autocapitalize="characters" autocomplete="off" style="text-transform:uppercase;font-size:16px" aria-label="ชื่อย่อหุ้น">
-          <button class="btn btn-gold" type="submit" style="flex:none">ดูหุ้น</button>
-        </form>
-        ${sym ? `<div id="quote-card" class="quote">${quoteInner(sym)}</div>
-          ${chartBox(sym, true)}
-          <div id="sr-card" class="sr">${srInner(sym)}</div>
-          <h5 class="sub-h">📰 ข่าวล่าสุดของ ${esc(tk)}</h5>
-          <div data-news="${esc(tk)}"></div>
-          <div class="grid2" style="margin-top:10px">
-            <button class="btn btn-lapis btn-sm" data-ask="หุ้น ${esc(tk)} ทำธุรกิจอะไร ผลประกอบการไตรมาสล่าสุดเป็นอย่างไร อธิบายให้เข้าใจง่าย">${pharaoh(20)} AI อธิบายบริษัท</button>
-            <button class="btn btn-ghost btn-sm" data-ask="อธิบายความเคลื่อนไหวของราคาหุ้น ${esc(tk)} ช่วงนี้ มีข่าวหรือปัจจัยอะไรเกี่ยวข้อง">อธิบายความเคลื่อนไหว</button>
-          </div>` : `<p class="tiny" style="margin:8px 0 0">พิมพ์ชื่อย่อหุ้น เพื่อดูราคาสด กราฟวันนี้ แนวรับ-แนวต้าน และข่าวล่าสุด</p>
-          <div class="chips" style="margin-top:6px">${(S.discover.market === 'th' ? ['PTT', 'CPALL', 'AOT', 'KBANK', 'ADVANC'] : ['AAPL', 'NVDA', 'MSFT', 'TSLA']).map((s) => `<button class="chip" data-quick-sym="${s}">${s}</button>`).join('')}</div>`}
-      </section>
-
-      <h2 class="sec-title"><span class="glyph">𓂀</span>รวมข่าวหุ้น</h2>
-      <section class="card">
-        <form data-form="news" class="row" style="gap:8px">
-          <input class="input" name="nq" placeholder="ค้นข่าว เช่น PTT, ดอกเบี้ย, หุ้นธนาคาร" value="${esc(S.discover.newsQ || '')}" autocomplete="off" style="font-size:15px;font-family:var(--font)" aria-label="ค้นข่าวหุ้น">
-          <button class="btn btn-gold" type="submit" style="flex:none">ค้นข่าว</button>
-        </form>
-        <div class="chips" style="margin-top:8px">${['ตลาดหุ้นไทย SET', 'SET50', 'หุ้นสหรัฐ', 'ดอกเบี้ยนโยบาย', 'ค่าเงินบาท', 'ทองคำ'].map((x) => `<button class="chip ${newsQ === x ? 'on' : ''}" data-nq="${x}">${x}</button>`).join('')}</div>
-        <h5 class="sub-h">ผลข่าว: ${esc(newsQ)}</h5>
-        <div data-news="${esc(newsQ)}"></div>
-      </section>
+      ${chartClass()}
 
       <h2 class="sec-title"><span class="glyph">𓉴</span>เริ่มเล็ก โตตามฐาน</h2>
       <section class="card">${pyramidGuide(p)}</section>
@@ -865,13 +624,13 @@
     const a = S.ai;
     return `${hero({ eyebrow: 'ตั้งค่า & ความเป็นส่วนตัว', title: 'ข้อมูลของคุณ', back: 'home' })}
       <section class="card lift egypt"><h2>${pharaoh(26)} ค้นข้อมูลออนไลน์</h2>
-        <p class="tiny" style="margin-top:-4px">ให้ AI ฟาโรห์ตอบจากฐานความรู้ CashFaroh (มีแหล่งที่มาทุกคำตอบ) พร้อมข่าวหุ้นและกราฟราคาในแอป (ดูวิธีตั้งเซิร์ฟเวอร์ใน docs/MOBILE_SETUP.md) · ถ้าไม่ตั้งค่า แอปจะให้ปุ่มเปิดค้นใน Google แทน</p>
+        <p class="tiny" style="margin-top:-4px">ให้ AI ฟาโรห์ตอบจากฐานความรู้ CashFaroh (มีแหล่งที่มาทุกคำตอบ) (ดูวิธีตั้งเซิร์ฟเวอร์ใน docs/MOBILE_SETUP.md) · แอปไม่มีราคาหุ้นหรือข่าวหุ้นจริง · ถ้าไม่ตั้งค่า แอปตอบได้เฉพาะเรื่องในเครื่อง (แผนการเงิน ศัพท์)</p>
         <form data-form="ai">
           <div class="field"><label for="ai-url">ลิงก์เซิร์ฟเวอร์ค้นข้อมูล</label><input class="input" id="ai-url" name="url" placeholder="https://cashfaroh-ai.xxx.workers.dev" value="${esc(a.url)}" style="font-size:14px;font-family:var(--font)" autocomplete="off"></div>
           <div class="field"><label for="ai-token">รหัสแอป (App Token) <span class="tiny">ถ้าตั้งไว้ในเซิร์ฟเวอร์</span></label><input class="input" id="ai-token" name="token" type="password" value="${esc(a.token)}" style="font-size:14px;font-family:var(--font)" autocomplete="off"></div>
           <p class="tiny" style="margin:-4px 0 12px">🔒 ส่งไปเฉพาะคำถาม ไม่ส่งตัวเลขการเงินส่วนตัวของคุณ</p>
           <div class="grid2"><button class="btn btn-gold" type="submit">บันทึก</button><button class="btn btn-ghost" type="button" data-act="ai-test">ทดสอบการเชื่อมต่อ</button></div>
-          <div id="ai-status" class="tiny" style="margin-top:8px">${a.url ? '🟢 ตั้งค่าแล้ว · ค้นข้อมูลในแอปได้' : '⚪ ยังไม่ได้เชื่อมต่อ (เรื่องหุ้นจะเปิดค้นใน Google)'}</div>
+          <div id="ai-status" class="tiny" style="margin-top:8px">${a.url ? '🟢 ตั้งค่าแล้ว · AI ตอบจากฐานความรู้ได้' : '⚪ ยังไม่ได้เชื่อมต่อ (ตอบได้เฉพาะเรื่องในเครื่อง)'}</div>
           ${a.url ? '<button class="link" type="button" data-act="ai-off">ปิดการค้นข้อมูลออนไลน์</button>' : ''}
         </form>
       </section>
@@ -974,30 +733,18 @@
     const fn = SCREENS[route] || home;
     const showNav = route !== 'assess';
     $app.innerHTML = `<main class="screen" data-route="${route}">${fn()}</main>${showNav ? nav() : ''}${sheetHTML()}`;
-    hydrateCharts();
-    if (route === 'discover') {
-      checkServer();
-      if (S.discover.symbol) loadTech(S.discover.symbol);
-      paintNews();
-      startLive();
-    } else stopLive();
     if (location.hash.slice(1) !== route) history.replaceState(null, '', '#' + route);
   }
 
   /* =================== Events =================== */
   $app.addEventListener('click', (e) => {
-    const t = e.target.closest('[data-go],[data-act],[data-ask],[data-why],[data-jargon],[data-fund],[data-opt],[data-ftype],[data-extra],[data-ret],[data-persona],[data-suit],[data-crange],[data-mkt],[data-nq],[data-quick-sym],[data-lq]');
+    const t = e.target.closest('[data-go],[data-act],[data-ask],[data-why],[data-jargon],[data-fund],[data-opt],[data-ftype],[data-extra],[data-ret],[data-persona],[data-suit],[data-lq],[data-cls],[data-layer],[data-cguess]');
     if (!t) return;
     const d = t.dataset;
-    if (d.nq) { S.discover.newsQ = d.nq; save(); return keepScroll(); }
-    if (d.quickSym) { S.discover.symbol = S.discover.market === 'th' ? d.quickSym + '.BK' : d.quickSym; save(); keepScroll(); return refreshLive(); }
-    if (d.act === 'alert-x') { S.alertsDismissed.push(d.id); S.alertsDismissed = S.alertsDismissed.slice(-50); save(); return keepScroll(); }
-    if (d.act === 'notify') {
-      Notification.requestPermission().then((perm) => { S.notify = perm === 'granted'; save(); toast(S.notify ? 'เปิดการแจ้งเตือนแล้ว (แจ้งเตือนขณะเปิดแอปอยู่)' : 'ไม่ได้อนุญาตการแจ้งเตือน'); keepScroll(); });
-      return;
-    }
-    if (d.crange) { chartRange[d.csym] = d.crange; return keepScroll(); }
-    if (d.mkt) { S.discover.market = d.mkt; save(); return keepScroll(); }
+    // ห้องเรียนกราฟ (ข้อมูลจำลอง)
+    if (d.cls) { S.discover.cls.sc = d.cls; save(); return keepScroll(); }
+    if (d.layer) { S.discover.cls.layer = d.layer; save(); return keepScroll(); }
+    if (d.cguess) { S.discover.cls.guess[S.discover.cls.sc] = d.cguess; save(); return keepScroll(); }
     if (d.act === 'ai-off') { S.ai.url = ''; S.ai.manualOff = true; save(); toast('ปิด AI ออนไลน์แล้ว'); return keepScroll(); }
     if (d.act === 'ai-test') {
       const f = t.closest('form'), url = f.url.value.trim(), st = document.getElementById('ai-status');
@@ -1006,7 +753,7 @@
       AI.health({ url }).then((h) => {
         st.innerHTML = h.mode !== 'search' || !h.version
           ? '<span class="neg">⚠️ เซิร์ฟเวอร์ยังเป็นโค้ดรุ่นเก่า ให้วางโค้ดจาก server/worker.js ใหม่ใน Cloudflare แล้วกด Deploy</span>'
-          : `✅ เชื่อมต่อได้ · ราคาหุ้น ข่าว ค่าเงิน พร้อมใช้${h.tokenRequired ? ' · ต้องใส่ App Token' : ''}<br>${h.ai ? `✅ AI ฟาโรห์: พร้อมใช้ · ขอบเขต: ${h.aiScope === 'all' ? 'ตอบทุกเรื่อง' : 'เฉพาะการเงิน'}` : '<span class="neg">⚠️ AI ฟาโรห์: ยังไม่ได้เพิ่ม Workers AI (Bindings → Workers AI → ชื่อ AI)</span>'}<br>กด "บันทึก" ได้เลย`;
+          : `✅ เชื่อมต่อได้ · ฐานความรู้ ${h.kbDocs || 0} เรื่อง${h.tokenRequired ? ' · ต้องใส่ App Token' : ''}<br>${h.ai ? `✅ AI ฟาโรห์: พร้อมใช้ · ขอบเขต: ${h.aiScope === 'all' ? 'ตอบทุกเรื่อง' : 'เฉพาะการเงิน'}` : '<span class="neg">⚠️ AI ฟาโรห์: ยังไม่ได้เพิ่ม Workers AI (Bindings → Workers AI → ชื่อ AI)</span>'}<br>กด "บันทึก" ได้เลย`;
       }).catch((err) => { st.innerHTML = `<span class="neg">❌ เชื่อมต่อไม่ได้: ${esc(err.message)}</span>`; });
       return;
     }
@@ -1094,34 +841,10 @@
     // slider: คำนวณใหม่เมื่อปล่อยนิ้ว (re-render ระหว่างลากจะทำให้ลากต่อไม่ได้)
     if (t.dataset.range) { S.sim[t.dataset.range] = +t.value; save(); return keepScroll(); }
   });
-  $app.addEventListener('input', (e) => {
-    const t = e.target;
-    if (t.id === 'fx-thb' || t.id === 'fx-usd') {
-      const q = live.quotes['THB=X'], v = parseFloat(t.value.replace(/,/g, ''));
-      if (!q || isNaN(v)) return;
-      if (t.id === 'fx-thb') { fx.thb = v; document.getElementById('fx-usd').value = (v / q.price).toFixed(2); }
-      else { fx.thb = +(v * q.price).toFixed(2); document.getElementById('fx-thb').value = fx.thb; }
-      return;
-    }
-    if (t.id === 'qnum') {
-      const q = D.questions[AS.i]; const v = t.value.replace(/[^\d]/g, ''); t.value = v ? (+v).toLocaleString('en-US') : '';
-      AS.ans[q.key] = v === '' ? '' : +v; document.getElementById('qnext').disabled = v === '';
-    }
-  });
   $app.addEventListener('submit', (e) => {
     e.preventDefault();
     const f = e.target;
     if (f.dataset.form === 'ask') { const q = f.q.value; f.q.value = ''; askCoach(q); }
-    if (f.dataset.form === 'stock') {
-      let s = f.sym.value.trim().toUpperCase().replace(/[^A-Z0-9.^\-]/g, '');
-      if (!s) return;
-      if (S.discover.market === 'th' && !s.includes('.') && !s.startsWith('^')) s += '.BK';
-      S.discover.symbol = s; save(); keepScroll(); return refreshLive();
-    }
-    if (f.dataset.form === 'news') {
-      const q = f.nq.value.trim();
-      S.discover.newsQ = q; save(); return keepScroll();
-    }
     if (f.dataset.form === 'ai') {
       const url = f.url.value.trim();
       if (url && !/^https:\/\/|^http:\/\/localhost/.test(url)) { document.getElementById('ai-status').textContent = '⚠️ ลิงก์ต้องขึ้นต้นด้วย https://'; return; }
@@ -1134,7 +857,6 @@
       editing = false; S.tasksDone = {}; save(); toast('คำนวณใหม่แล้ว'); render();
     }
   });
-  $app.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.id === 'qnum' && !document.getElementById('qnext').disabled) document.getElementById('qnext').click(); });
 
   /* ---------------- Start ---------------- */
   const initial = location.hash.slice(1);

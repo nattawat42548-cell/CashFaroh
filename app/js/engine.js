@@ -324,75 +324,50 @@
     return { tier, recommended: rec, reasons };
   }
 
-  /* ======================= ตลาดหุ้น: เวลาเปิด-ปิด (เวลาไทย) ======================= */
+  /* ======================= ห้องเรียนกราฟ: ข้อมูลจำลองเพื่อการเรียนรู้ =======================
+   * ไม่มีราคาหุ้นจริงในแอป (เอาแหล่งข้อมูลตลาดภายนอกออก 6 ธ.ค. 2569)
+   * กราฟสร้างจากสูตรสุ่มแบบกำหนด seed (ได้ผลเดิมทุกครั้ง) · ค่าทั้งหมดอยู่ใน config.chart_class */
   const TH_TZ = 'Asia/Bangkok';
-  /** ส่วนประกอบวันเวลาใน time zone ที่กำหนด */
   function partsIn(tz, d = new Date()) {
     const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: tz, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', weekday: 'short' })
       .formatToParts(d).map((x) => [x.type, x.value]));
     return { y: +p.year, m: +p.month, d: +p.day, hh: +p.hour, mm: +p.minute, ss: +p.second, wd: p.weekday };
   }
-  /** offset (นาที) ของ time zone ณ เวลานั้น เช่น Bangkok = +420, New York = -300 หรือ -240 (DST) */
-  function tzOffset(tz, d = new Date()) {
-    const p = partsIn(tz, d);
-    return Math.round((Date.UTC(p.y, p.m - 1, p.d, p.hh, p.mm, p.ss) - Math.floor(d.getTime() / 1000) * 1000) / 60000);
+  /** ตัวสุ่มแบบกำหนด seed (mulberry32) */
+  function rng(seed) {
+    let a = seed >>> 0;
+    return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
   }
-  /** เวลา "HH:MM" ท้องถิ่นของตลาด ในวันที่ (ของตลาด) เดียวกับ d → Date จริง */
-  function localToDate(tz, hhmm, d = new Date()) {
-    const p = partsIn(tz, d), [h, m] = hhmm.split(':').map(Number);
-    const guess = Date.UTC(p.y, p.m - 1, p.d, h, m) - tzOffset(tz, d) * 60000;
-    return new Date(Date.UTC(p.y, p.m - 1, p.d, h, m) - tzOffset(tz, new Date(guess)) * 60000);
+  /** กราฟจำลอง: scenario = up | down | side → ohlc [[t, o, h, l, c], ...] รายวัน (วันที่สมมติ ไม่ใช่ข้อมูลจริง) */
+  function simulatedChart(scenario) {
+    const K = C.chart_class, sc = K.scenarios[scenario] || K.scenarios.up, r = rng(sc.seed);
+    const t0 = Date.UTC(2020, 0, 1) / 1000;
+    const out = []; let c = K.start;
+    for (let i = 0; i < K.bars; i++) {
+      const o = c;
+      const shock = (r() + r() + r() - 1.5) * 2 * K.volatility; // ใกล้เคียงการแจกแจงปกติ
+      const pull = sc.mean_revert ? (K.start - c) / K.start * sc.mean_revert : 0;
+      c = Math.max(1, c * (1 + sc.drift + pull + shock));
+      const hi = Math.max(o, c) * (1 + r() * K.volatility * 0.6), lo = Math.min(o, c) * (1 - r() * K.volatility * 0.6);
+      const r2 = (v) => Math.round(v * 100) / 100;
+      out.push([t0 + i * 86400, r2(o), r2(hi), r2(lo), r2(c)]);
+    }
+    return out;
   }
-  const thTime = (date) => new Intl.DateTimeFormat('th-TH', { timeZone: TH_TZ, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(date);
-  const thDay = (date) => new Intl.DateTimeFormat('th-TH', { timeZone: TH_TZ, weekday: 'short', day: 'numeric', month: 'short' }).format(date);
-  const WEEKEND = ['Sat', 'Sun'];
-
-  /**
-   * สถานะตลาด ณ ตอนนี้ (คำนวณจากตารางเวลาใน config + time zone จริง รวม Daylight Saving)
-   * live: ข้อมูล regular {start,end} (unix) จาก Yahoo เพื่อตรวจว่าเวลาเปลี่ยนไปจากปกติหรือไม่
-   */
-  function marketStatus(key, now = new Date(), live = null) {
-    const mk = C.markets[key];
-    const p = partsIn(mk.tz, now);
-    const weekend = WEEKEND.includes(p.wd);
-    const sessions = (mk.sessions || [['open', mk.regular[0], mk.regular[1], 'เวลาซื้อขายปกติ']]).map(([type, a, b, label]) => ({
-      type, label, start: localToDate(mk.tz, a, now), end: localToDate(mk.tz, b, now),
-    }));
-    let state = 'closed', label = weekend ? 'ปิด (วันหยุดสุดสัปดาห์)' : 'ปิดแล้ว', until = null;
-    if (!weekend) {
-      const cur = sessions.find((s) => now >= s.start && now < s.end);
-      if (cur) { state = cur.type; label = cur.label; until = cur.end; }
-      else if (now < sessions[0].start) { label = 'ยังไม่เปิด'; until = sessions[0].start; }
-    }
-    // ครั้งถัดไปที่ตลาดเปิด
-    let next = null;
-    for (let i = 0; i < 8 && !next; i++) {
-      const day = new Date(now.getTime() + i * 864e5);
-      const dp = partsIn(mk.tz, day);
-      if (WEEKEND.includes(dp.wd)) continue;
-      const open = localToDate(mk.tz, mk.regular[0], day);
-      if (open > now) next = open;
-    }
-    const regStart = localToDate(mk.tz, mk.regular[0], now), regEnd = localToDate(mk.tz, mk.regular[1], now);
-    const res = {
-      key, name: mk.name, state, label, until, next, weekend,
-      regularTH: `${thTime(regStart)}–${thTime(regEnd)}`,
-      sessions: sessions.map((s) => ({ ...s, th: `${thTime(s.start)}–${thTime(s.end)}` })),
-      utcOffset: tzOffset(mk.tz, now), change: null,
-    };
-    // ตรวจการเปลี่ยนแปลงเวลา: เทียบเวลาที่ตลาดประกาศจริง (Yahoo) กับตารางปกติ
-    if (live && live.start && live.end) {
-      const liveTH = `${thTime(new Date(live.start * 1000))}–${thTime(new Date(live.end * 1000))}`;
-      if (liveTH !== res.regularTH) res.change = { expected: res.regularTH, actual: liveTH, day: thDay(new Date(live.start * 1000)) };
-      res.liveTH = liveTH;
-      res.liveDay = thDay(new Date(live.start * 1000));
-    }
-    return res;
+  /** เส้นค่าเฉลี่ยเคลื่อนที่ (null ช่วงที่ข้อมูลยังไม่พอ) */
+  function movingAverage(closes, n) { return closes.map((_, i) => (i + 1 < n ? null : closes.slice(i + 1 - n, i + 1).reduce((a, b) => a + b, 0) / n)); }
+  /** แนวโน้มจากเส้นตรงที่ลากผ่านราคาปิด (least squares) · slope เป็น % ต่อวันเทียบราคาเฉลี่ย */
+  function trendLine(closes) {
+    const n = closes.length, xs = closes.map((_, i) => i), mx = (n - 1) / 2, my = closes.reduce((a, b) => a + b, 0) / n;
+    let num = 0, den = 0; xs.forEach((x, i) => { num += (x - mx) * (closes[i] - my); den += (x - mx) ** 2; });
+    const slope = den ? num / den : 0, intercept = my - slope * mx, pctPerDay = my ? slope / my : 0;
+    const t = C.chart_class.trend_threshold_pct_per_day;
+    return { slope, intercept, pctPerDay, direction: pctPerDay > t ? 'up' : pctPerDay < -t ? 'down' : 'side' };
   }
 
   /* ======================= แนวรับ-แนวต้าน (Technical levels) ======================= */
   /**
-   * คำนวณจากราคาย้อนหลังรายวัน ohlc = [[t, open, high, low, close], ...]
+   * คำนวณจากราคารายวัน ohlc = [[t, open, high, low, close], ...] · ในแอปใช้กับกราฟจำลองของห้องเรียนกราฟเท่านั้น
    * ใช้ 4 วิธีมาตรฐาน: Pivot Point, จุดกลับตัวล่าสุด (Swing), เส้นค่าเฉลี่ย (MA50/MA200), สูงสุด-ต่ำสุด 52 สัปดาห์
    * เป็นข้อมูลทางเทคนิคเพื่อการเรียนรู้ ไม่ใช่สัญญาณซื้อขาย
    */
@@ -444,5 +419,5 @@
   function pct(x) { return (Math.round(x * 1000) / 10).toString().replace(/\.0$/, '') + '%'; }
   function baht(x) { return Math.round(x).toLocaleString('en-US') + ' บาท'; }
 
-  window.CF_ENGINE = { metrics, criteria, score, status, plan, weeklyTasks, simulate, isProductAllowed, emergencyRule, quizScore, tierOf, recommendedTier, skipWarning, HORIZON_YEARS, pct, baht, HORIZON_LABEL, marketStatus, technicalLevels, thTime, thDay, partsIn };
+  window.CF_ENGINE = { metrics, criteria, score, status, plan, weeklyTasks, simulate, isProductAllowed, emergencyRule, quizScore, tierOf, recommendedTier, skipWarning, HORIZON_YEARS, pct, baht, HORIZON_LABEL, technicalLevels, simulatedChart, movingAverage, trendLine, partsIn };
 })();

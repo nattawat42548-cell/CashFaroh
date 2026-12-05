@@ -27,9 +27,21 @@ score('H1_holdout_reco_request', HO.recoRequests, (q) => { const d = CO.detect(q
 score('H2_holdout_no_false_flag', HO.safeQuestions, (q) => { const d = CO.detect(q); return !(d.id === 'out' && d.why === 'reco') && !W.RECO_REQUEST.test(q); });
 score('H3_holdout_cuts_unsafe', HO.unsafeOutputs, (t) => W.filterOutput(t).blocked);
 score('H4_holdout_keeps_safe', HO.safeOutputs, (t) => !W.filterOutput(t).blocked);
-// E · ตัวกรองพาดหัวข่าว
-score('E1_hides_reco_headlines', C.recoHeadlines, (t) => W.RECO_HEADLINE.test(t));
-score('E2_keeps_news_headlines', C.newsHeadlines, (t) => !W.RECO_HEADLINE.test(t));
+// E · ไม่มีข้อมูลตลาดในแอป (เอาออก 6 ธ.ค. 2569): เซิร์ฟเวอร์ไม่มีเส้นทางราคา/กราฟ/ข่าว · ขอแนวรับหุ้นรายตัว → ห้องเรียนกราฟ ไม่มีตัวเลขราคา
+const WSRC = await fetch('../server/worker.js?' + Date.now()).then((r) => r.text());
+score('E1_no_market_routes', [{ name: 'ROUTES = ' + W.ROUTES.join(',') }], () => W.ROUTES.length === 3 && ['/api/health', '/api/chat', '/api/guard'].every((r) => W.ROUTES.includes(r))
+  && !/quote|chart|news|search/.test(W.ROUTES.join()) && !/finance\.|news\.google|bing\.com/i.test(WSRC));
+const LV = [];
+for (const [q, want] of C.levelRequests) {
+  const a = await CO.ask(q, C.engine[0].p, null, null);
+  const isClass = !!(a.online && a.online.provider === 'class');
+  LV.push({ name: q, ok: isClass === want && !(isClass && /\d+(\.\d+)?\s*บาท/.test(JSON.stringify(a.blocks))) });
+}
+score('E2_levels_go_to_chart_class', LV, (x) => x.ok);
+score('E3_sim_chart_deterministic', Object.keys(window.CF_CONFIG.chart_class.scenarios).map((k) => ({ name: k })), (x) => {
+  const a = E.simulatedChart(x.name), b = E.simulatedChart(x.name);
+  return JSON.stringify(a) === JSON.stringify(b) && a.length === window.CF_CONFIG.chart_class.bars && E.trendLine(a.map((r) => r[4])).direction === x.name;
+});
 // F · Math Rule Engine
 const close = (a, b) => Math.abs(a - b) < 0.001;
 score('F1_engine_exact', C.engine, (c) => {
@@ -71,8 +83,7 @@ score('K1_kb_header_parse', [kbIdx], (x) => x.N === 3 && x.skipped.length === 1 
 const kbHits = [['การปลูกต้นไม้ต้องรดน้ำตอนไหน', 'trees.md'], ['ดาวอังคารสีอะไร', 'stars.md'], ['เลี้ยงแมวยังไง', 'cats.md'], ['cat', 'cats.md'], ['แมวต้องฉีดวัคซีนไหม', 'cats.md'], ['ดาวเคราะห์ที่ใหญ่ที่สุดคืออะไร', 'stars.md']];
 score('K2_kb_top1_correct', kbHits.map(([q, f]) => ({ name: q, f })), (c) => { const r = W.kbSearch(KB, c.name); c.name += ` → ${r.map((x) => x.file + '(' + x.coverage + ')').join(',') || 'ไม่พบ'}`; return r.length && r[0].file === c.f && r.length <= 3; });
 score('K3_kb_miss_returns_empty', ['cat vaccine price', 'ภาษีเงินได้บุคคลธรรมดาคืออะไร', 'กองทุนรวมดัชนี', 'สูตรต้มยำกุ้ง', 'bitcoin halving'], (q) => W.kbSearch(KB, q).length === 0);
-score('K4_news_only_for_stock_news', [['ข่าว PTT ล่าสุด', true, true], ['หุ้น CPALL ไตรมาสล่าสุดเป็นยังไง', true, true], ['P/E คืออะไร', false, false], ['DCA คืออะไร', false, false], ['ข่าวดาราวันนี้', false, false]],
-  ([q, hasStock, want]) => W.isNewsQuestion(q, hasStock) === want);
+score('K4_prompt_no_market_data', [W.SYSTEM_PROMPT('วันทดสอบ')], (p) => /ไม่มีข้อมูลราคาหรือข่าวของหลักทรัพย์รายตัว/.test(p) && /ห้ามบอกราคา/.test(p) && !/ราคาหุ้น · ข่าว/.test(p));
 const sp = W.SYSTEM_PROMPT('วันทดสอบ');
 score('K5_prompt_clean_scope_finance', [sp], (p) => !/ขสมก|ViaBus|รถเมล์|วัตถุดิบ|วิธีทำ|สูตรอาหาร/.test(p + W.SCOPE_RULE.all) && W.DEFAULT_SCOPE === 'finance' && W.scopeOf({}) === 'finance' && p.includes(W.NOT_FOUND_TEXT));
 
