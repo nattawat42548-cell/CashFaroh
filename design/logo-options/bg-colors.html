@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="th"><head><meta charset="utf-8"><title>CashFaroh · โลโก้แบบ 2 หลายสีพื้นหลัง</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;600;700&family=Outfit:wght@700;800&display=swap" rel="stylesheet">
+<style>
+  body{margin:0;padding:26px 30px;background:#FFF6E3;font-family:'IBM Plex Sans Thai',sans-serif;color:#3A2412}
+  h1{margin:0 0 4px;font-size:25px} .lead{margin:0 0 18px;color:#7A5B3C}
+  .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+  .card{background:#fff;border:1px solid #EFD9B2;border-radius:18px;padding:14px;box-shadow:0 6px 16px rgba(150,90,10,.10);display:flex;flex-direction:column;align-items:center;gap:10px}
+  .card h3{margin:0;font-size:16px;align-self:flex-start} .card h3 span{color:#EE6F1E;font-family:Outfit;margin-right:6px}
+  .hdr{display:flex;align-items:center;gap:8px;padding:9px 10px;border-radius:12px;background:linear-gradient(160deg,#FFB927,#F68B1F 55%,#E5601A);width:100%;box-sizing:border-box}
+  .hdr b{font-family:Outfit;font-size:16px;font-weight:800;color:#3A1E05} .hdr b span{color:#FFF3D1}
+  .minis{display:flex;align-items:center;gap:10px}
+  .appicon{width:60px;height:60px;border-radius:15px;display:grid;place-items:center;background:radial-gradient(circle at 30% 25%,#FFD067,#F5A623 45%,#E0651A);box-shadow:0 3px 8px rgba(0,0,0,.2)}
+  .dark{width:60px;height:60px;border-radius:15px;display:grid;place-items:center;background:#1E1E1E}
+  .note{font-size:12px;color:#7A5B3C;align-self:flex-start;line-height:1.5}
+</style></head><body>
+<h1>โลโก้แบบ 2 · เลือกสีพื้นหลัง</h1>
+<p class="lead">ตัวพีระมิดแท่งเทียนเหมือนเดิม เปลี่ยนเฉพาะสีพื้นวงกลม · แต่ละช่องแสดงขนาดใหญ่ ในหัวแอป ไอคอนมือถือ (พื้นส้ม/พื้นมืด) และขนาดเล็ก</p>
+<div class="grid" id="g"></div>
+<script>
+// [ชื่อ, สีกลาง, สีขอบ, คำอธิบาย, สีศิลายอด/เส้นกราฟ (ถ้าพื้นเป็นสีเขียว)]
+const V = [
+  ['น้ำตาลเข้ม (ปัจจุบัน)', '#3A2410', '#140B04', 'อบอุ่น หรูแบบทองโบราณ'],
+  ['น้ำเงินลาพิส', '#2B4CB3', '#0E1A4A', 'สีหินลาพิสของฟาโรห์ ดูน่าเชื่อถือแบบธนาคาร'],
+  ['กรมท่าเข้ม', '#1D3557', '#08111F', 'สุขุม มืออาชีพ แบบแอปการเงิน'],
+  ['เขียวมรกต', '#0F6B4F', '#042419', 'เงิน ความมั่งคั่ง ตลาดขาขึ้น', 'gold'],
+  ['ม่วงราชวงศ์', '#4B2A8C', '#160A33', 'หรูหรา แบบราชวงศ์'],
+  ['ดำด้าน', '#2A2A2A', '#050505', 'พรีเมียม ทองเด่นที่สุด'],
+  ['แดงเลือดหมู', '#7A1F1F', '#2A0606', 'ทรงพลัง แบบตลาดหุ้นเอเชีย'],
+  ['เทอร์ควอยซ์อียิปต์', '#0E7C86', '#03343A', 'สีเครื่องประดับอียิปต์ สดใสทันสมัย', 'gold'],
+];
+const svg = (mid, edge, i, alt) => {
+  const m1 = alt ? '#C97412' : '#12A374', m2 = alt ? '#FFE08A' : '#6BF5C8';
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <radialGradient id="b${i}" cx=".5" cy=".25" r=".9"><stop offset="0" stop-color="${mid}"/><stop offset="1" stop-color="${edge}"/></radialGradient>
+    <linearGradient id="g${i}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE08A"/><stop offset=".6" stop-color="#F5B323"/><stop offset="1" stop-color="#C97412"/></linearGradient>
+    <linearGradient id="m${i}" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="${m1}"/><stop offset="1" stop-color="${m2}"/></linearGradient>
+  </defs>
+  <circle cx="32" cy="32" r="30.5" fill="url(#b${i})"/>
+  <circle cx="32" cy="32" r="29.2" fill="none" stroke="url(#g${i})" stroke-width="2.4"/>
+  <circle cx="18" cy="18" r="7" fill="#F5B323" opacity=".18"/><circle cx="18" cy="18" r="4.2" fill="url(#g${i})"/>
+  <g fill="url(#g${i})">
+    <rect x="13" y="43" width="4.4" height="6" rx=".8"/><rect x="18.6" y="37" width="4.4" height="12" rx=".8"/><rect x="24.2" y="31" width="4.4" height="18" rx=".8"/>
+    <rect x="29.8" y="25" width="4.4" height="24" rx=".8"/><rect x="35.4" y="31" width="4.4" height="18" rx=".8"/><rect x="41" y="37" width="4.4" height="12" rx=".8"/><rect x="46.6" y="43" width="4.4" height="6" rx=".8"/>
+  </g>
+  <g stroke="#FFE7A8" stroke-width=".9" opacity=".8">
+    <line x1="15.2" y1="40.5" x2="15.2" y2="43"/><line x1="20.8" y1="34.5" x2="20.8" y2="37"/><line x1="26.4" y1="28.5" x2="26.4" y2="31"/>
+    <line x1="37.6" y1="28.5" x2="37.6" y2="31"/><line x1="43.2" y1="34.5" x2="43.2" y2="37"/><line x1="48.8" y1="40.5" x2="48.8" y2="43"/>
+  </g>
+  <path d="M32 15 L36.4 23.6 H27.6 Z" fill="url(#m${i})"/>
+  <rect x="11" y="49.5" width="42" height="2.6" rx="1.3" fill="url(#g${i})"/>
+  <polyline points="11,45 21,39.5 27,41.5 44,25" fill="none" stroke="url(#m${i})" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M41 22.6 L48.6 20.6 L46.6 28.2 Z" fill="${m2}"/>
+</svg>`;
+};
+const url = (s) => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(s);
+document.getElementById('g').innerHTML = V.map(([n, mid, edge, d, alt], i) => {
+  const u = url(svg(mid, edge, i, alt));
+  return `<div class="card"><h3><span>${i + 1}</span>${n}</h3>
+    <img src="${u}" width="150" height="150" alt="">
+    <div class="hdr"><img src="${u}" width="34" alt=""><b>Cash<span>Faroh</span></b></div>
+    <div class="minis"><div class="appicon"><img src="${u}" width="50" alt=""></div><div class="dark"><img src="${u}" width="50" alt=""></div><img src="${u}" width="28" alt=""></div>
+    <div class="note">${d}${alt ? ' · ลูกศรเปลี่ยนเป็นสีทองเพื่อให้ตัดกับพื้นเขียว' : ''}</div></div>`;
+}).join('');
+</script>
+</body></html>

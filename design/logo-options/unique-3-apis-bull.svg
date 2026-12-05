@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- วัวอาพิส (Apis) วัวศักดิ์สิทธิ์ของฟาโรห์ = "Bull Market" ตลาดกระทิง เขาประคองดวงอาทิตย์ที่เป็นเหรียญบาท สามเหลี่ยมบนหน้าผาก (ลักษณะเด่นของอาพิส) เป็นลูกศรขาขึ้น -->
+  <defs>
+    <radialGradient id="u3bg" cx=".5" cy=".3" r=".85"><stop offset="0" stop-color="#3A2410"/><stop offset="1" stop-color="#120A03"/></radialGradient>
+    <linearGradient id="u3g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFE08A"/><stop offset=".55" stop-color="#F5B323"/><stop offset="1" stop-color="#C97412"/></linearGradient>
+    <linearGradient id="u3h" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E9A53A"/><stop offset="1" stop-color="#A55A0B"/></linearGradient>
+    <linearGradient id="u3m" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#12A374"/><stop offset="1" stop-color="#6BF5C8"/></linearGradient>
+  </defs>
+  <circle cx="32" cy="32" r="30.5" fill="url(#u3bg)"/>
+  <circle cx="32" cy="32" r="29.2" fill="none" stroke="url(#u3g)" stroke-width="2.4"/>
+  <!-- เหรียญบาท = ดวงอาทิตย์ -->
+  <circle cx="32" cy="14.5" r="7.4" fill="url(#u3g)" stroke="#8C4F08" stroke-width=".8"/>
+  <circle cx="32" cy="14.5" r="5.6" fill="none" stroke="#8C4F08" stroke-width=".6" opacity=".55"/>
+  <path d="M32 10.2 v8.6 M30 11.6 h3.1 a1.5 1.5 0 0 1 0 3 h-3.1 h3.5 a1.6 1.6 0 0 1 0 3.3 h-3.5 Z" fill="none" stroke="#6B3604" stroke-width="1.1" stroke-linejoin="round"/>
+  <!-- เขาประคองเหรียญ -->
+  <path d="M23.5 27 C15 26 11 19.5 12.5 11.5" fill="none" stroke="url(#u3g)" stroke-width="4.6" stroke-linecap="round"/>
+  <path d="M40.5 27 C49 26 53 19.5 51.5 11.5" fill="none" stroke="url(#u3g)" stroke-width="4.6" stroke-linecap="round"/>
+  <!-- หู -->
+  <path d="M22.5 27.5 L14.5 30 L21.5 33.5 Z" fill="#C97412"/><path d="M41.5 27.5 L49.5 30 L42.5 33.5 Z" fill="#C97412"/>
+  <!-- หัววัว (low-poly) -->
+  <path d="M22 25.5 H42 L43.5 36 L38.5 52.5 H25.5 L20.5 36 Z" fill="url(#u3h)"/>
+  <path d="M22 25.5 H32 V52.5 H25.5 L20.5 36 Z" fill="#000" opacity=".1"/>
+  <!-- สามเหลี่ยมหน้าผาก = ลูกศรขาขึ้น -->
+  <path d="M32 26.5 L37 34 H33.8 V38.5 H30.2 V34 H27 Z" fill="url(#u3m)"/>
+  <!-- ตา -->
+  <path d="M24.6 37.4 q2.4-1.6 4.6 0 M34.8 37.4 q2.4-1.6 4.6 0" stroke="#2A1706" stroke-width="1.3" fill="none" stroke-linecap="round"/>
+  <!-- จมูก -->
+  <path d="M26.2 45 H37.8 L36.6 51.6 H27.4 Z" fill="#FFD98A"/>
+  <ellipse cx="29.6" cy="48.4" rx="1.3" ry="1.6" fill="#7A3F05"/><ellipse cx="34.4" cy="48.4" rx="1.3" ry="1.6" fill="#7A3F05"/>
+</svg>

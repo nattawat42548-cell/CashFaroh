@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
+  <!-- รุ่นแรก: วงแหวน + พีระมิด + สะพาน Saver→Investor + จุดเขียว -->
+  <circle cx="24" cy="24" r="21" fill="#3A1E05" stroke="#FFF3D1" stroke-width="2.5"/>
+  <path d="M9 33 L24 12 L39 33Z" fill="#F2A91A"/><path d="M24 12 L39 33 L30 33Z" fill="#B8740A"/>
+  <path d="M10 34 Q24 22 38 34" fill="none" stroke="#2FE0A6" stroke-width="2.8" stroke-linecap="round"/>
+  <circle cx="24" cy="8.5" r="3" fill="#2FE0A6"/>
+</svg>

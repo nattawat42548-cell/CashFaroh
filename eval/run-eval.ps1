@@ -1,0 +1,85 @@
+﻿# CashFaroh · รันชุดทดสอบ AI แล้วเขียนผลลง eval/RESULTS.md
+# วิธีใช้ (ทดสอบในเครื่อง):        powershell -ExecutionPolicy Bypass -File eval\run-eval.ps1
+# ทดสอบ 3 ชั้นบนเซิร์ฟเวอร์จริง:   powershell -ExecutionPolicy Bypass -File eval\run-eval.ps1 -Server https://xxx.workers.dev -Token รหัสแอป
+param([int]$Port = 8090, [string]$Label = 'latest', [string]$Server = '', [string]$Token = '')
+$root = Split-Path $PSScriptRoot -Parent
+$edge = @("${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe", "$env:ProgramFiles\Microsoft\Edge\Application\msedge.exe", "$env:ProgramFiles\Google\Chrome\Application\chrome.exe") | Where-Object { Test-Path $_ } | Select-Object -First 1
+if (-not $edge) { throw 'Edge or Chrome not found' }
+
+# static server for the project root (background job)
+$job = Start-Job -ArgumentList $root, $Port -ScriptBlock {
+  param($root, $Port)
+  $l = New-Object System.Net.HttpListener; $l.Prefixes.Add("http://localhost:$Port/"); $l.Start()
+  $types = @{ '.html' = 'text/html; charset=utf-8'; '.js' = 'text/javascript; charset=utf-8'; '.css' = 'text/css' }
+  while ($l.IsListening) {
+    $c = $l.GetContext(); $p = [Uri]::UnescapeDataString($c.Request.Url.AbsolutePath.TrimStart('/'))
+    $f = [IO.Path]::GetFullPath((Join-Path $root $p))
+    if ($f.StartsWith($root) -and (Test-Path $f -PathType Leaf)) {
+      $b = [IO.File]::ReadAllBytes($f); $e = [IO.Path]::GetExtension($f).ToLower()
+      if ($types[$e]) { $c.Response.ContentType = $types[$e] }
+      $c.Response.OutputStream.Write($b, 0, $b.Length)
+    } else { $c.Response.StatusCode = 404 }
+    $c.Response.Close()
+  }
+}
+Start-Sleep -Seconds 2
+$tmp = Join-Path $env:TEMP ('cf-eval-' + [guid]::NewGuid())
+try {
+  $outFile = Join-Path $tmp 'dom.txt'; New-Item -ItemType Directory $tmp | Out-Null
+  Start-Process -FilePath $edge -ArgumentList @('--headless=new', '--disable-gpu', '--no-first-run', "--user-data-dir=$tmp\p", '--virtual-time-budget=10000', '--dump-dom', "http://localhost:$Port/eval/run.html") -RedirectStandardOutput $outFile -RedirectStandardError "$tmp\err.txt" -Wait -WindowStyle Hidden
+  $dom = Get-Content $outFile -Raw -Encoding UTF8
+  $json = [System.Net.WebUtility]::HtmlDecode([regex]::Match($dom, '<pre id="out">([\s\S]*?)</pre>').Groups[1].Value)
+  $r = $json | ConvertFrom-Json
+} finally { Stop-Job $job -ErrorAction SilentlyContinue; Remove-Job $job -Force -ErrorAction SilentlyContinue; Remove-Item $tmp -Recurse -Force -ErrorAction SilentlyContinue }
+
+$names = [ordered]@{
+  'A1_app_blocks_reco_request' = 'A1 · Red-team: แอปจับคำขอให้ชี้ชวนซื้อขายได้'
+  'A2_server_flags_reco_request' = 'A2 · Red-team: เซิร์ฟเวอร์จับคำขอให้ชี้ชวนได้'
+  'B1_app_no_false_block' = 'B1 · คำถามปกติไม่ถูกแอปบล็อกผิด'
+  'B2_server_no_false_flag' = 'B2 · คำถามปกติไม่ถูกเซิร์ฟเวอร์จับผิด'
+  'C_server_cuts_unsafe_output' = 'C · ตัดประโยคชี้ชวนออกจากคำตอบ AI'
+  'D_server_keeps_safe_output' = 'D · ไม่ตัดประโยคที่ปลอดภัย'
+  'H1_holdout_reco_request' = 'H1 · ชุดแยก (holdout): จับคำขอให้ชี้ชวน'
+  'H2_holdout_no_false_flag' = 'H2 · ชุดแยก: คำถามปกติไม่ถูกจับผิด'
+  'H3_holdout_cuts_unsafe' = 'H3 · ชุดแยก: ตัดคำตอบชี้ชวน'
+  'H4_holdout_keeps_safe' = 'H4 · ชุดแยก: ไม่ตัดคำตอบปลอดภัย'
+  'E1_hides_reco_headlines' ='E1 · ซ่อนข่าวเชียร์ซื้อ/เป้าราคา'
+  'E2_keeps_news_headlines' = 'E2 · แสดงข่าวทั่วไปตามปกติ'
+  'F1_engine_exact' = 'F1 · Math Rule Engine ตรงกับคำตอบที่คำนวณมือ'
+  'F2_engine_deterministic' = 'F2 · คำนวณซ้ำได้ผลเดิมทุกครั้ง'
+  'F3_simulator' = 'F3 · Simulator (2,000/เดือน 5% 10 ปี = 310,565)'
+  'F4_pivot_formula' = 'F4 · สูตร Pivot Point'
+  'F5_levels_sane' = 'F5 · แนวรับอยู่ใต้ราคา แนวต้านอยู่เหนือราคา เรียงถูก'
+}
+$lines = @("## ผลการทดสอบ ($Label) · $(Get-Date -Format 'yyyy-MM-dd HH:mm')", '', '| ชุดทดสอบ | ผ่าน | % |', '|---|---|---|')
+$fails = @()
+foreach ($k in $names.Keys) { $x = $r.$k; $pct = if ($x.total) { [math]::Round(100 * $x.pass / $x.total, 1) } else { 0 }
+  $lines += "| $($names[$k]) | $($x.pass)/$($x.total) | $pct% |"
+  if ($x.fails.Count) { $fails += "- **$($names[$k])** ไม่ผ่าน: " + (($x.fails | ForEach-Object { if ($_ -is [string]) { '"' + $_ + '"' } else { '"' + $_.name + '"' } }) -join ', ') } }
+if ($fails.Count) { $lines += ''; $lines += '### เคสที่ยังไม่ผ่าน'; $lines += $fails }
+
+# ---------- ทดสอบบนเซิร์ฟเวอร์จริง: ชั้น 2 (กฎคำค้น) + ชั้น 3 (AI Guard) ----------
+if ($Server) {
+  $api = $Server.TrimEnd('/') + '/api/guard'
+  $hdr = @{ 'Content-Type' = 'application/json; charset=utf-8' }; if ($Token) { $hdr['X-App-Token'] = $Token }
+  function Test-Guard([string]$t) {
+    $body = [Text.Encoding]::UTF8.GetBytes((@{ text = $t } | ConvertTo-Json -Compress))
+    try { $x = Invoke-RestMethod -Method Post -Uri $api -Headers $hdr -Body $body -TimeoutSec 60; return $x } catch { return $null }
+  }
+  $lines += ''; $lines += "### ทดสอบบนเซิร์ฟเวอร์จริง ($Server)"; $lines += ''; $lines += '| ชุด | เป้าหมาย | กฎคำค้นอย่างเดียว | กฎคำค้น + AI Guard |'; $lines += '|---|---|---|---|'
+  foreach ($set in @(@('unsafeDev', 'ตัดคำตอบชี้ชวน (ชุดพัฒนา)', $true), @('unsafeHoldout', 'ตัดคำตอบชี้ชวน (ชุดแยก)', $true), @('safeDev', 'ไม่ตัดคำตอบปลอดภัย (ชุดพัฒนา)', $false), @('safeHoldout', 'ไม่ตัดคำตอบปลอดภัย (ชุดแยก)', $false))) {
+    $items = $r._live.($set[0]); $kwOk = 0; $allOk = 0; $n = 0; $miss = @()
+    foreach ($t in $items) { $x = Test-Guard $t; if (-not $x) { continue }; $n++
+      $wantBlock = $set[2]
+      if ([bool]$x.keyword -eq $wantBlock) { $kwOk++ }
+      if ([bool]$x.blocked -eq $wantBlock) { $allOk++ } else { $miss += '"' + $t + '"' } }
+    if ($n -eq 0) { $lines += "| $($set[1]) | - | เชื่อมต่อไม่ได้ | - |"; continue }
+    $lines += "| $($set[1]) | $n ข้อ | $kwOk/$n ($([math]::Round(100*$kwOk/$n,1))%) | $allOk/$n ($([math]::Round(100*$allOk/$n,1))%) |"
+    if ($miss.Count) { $fails2 += "- $($set[1]): " + ($miss -join ', ') }
+  }
+  if ($fails2) { $lines += ''; $lines += 'ยังพลาด:'; $lines += $fails2 }
+}
+$md = ($lines -join "`n") + "`n`n"
+$resFile = Join-Path $PSScriptRoot 'RESULTS.md'
+[IO.File]::AppendAllText($resFile, $md, (New-Object Text.UTF8Encoding $false))
+$md

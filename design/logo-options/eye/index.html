@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="th"><head><meta charset="utf-8"><title>CashFaroh · เหรียญดวงตาฮอรัส 14 แบบ</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;600;700&family=Outfit:wght@700;800&display=swap" rel="stylesheet">
+<style>
+  body{margin:0;padding:24px 28px;background:#FFF6E3;font-family:'IBM Plex Sans Thai',sans-serif;color:#3A2412}
+  h1{margin:0 0 2px;font-size:25px} .lead{margin:0 0 16px;color:#7A5B3C;font-size:14px}
+  .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+  .card{display:grid;grid-template-columns:130px 1fr;gap:14px;align-items:center;background:#fff;border:1px solid #EFD9B2;border-radius:18px;padding:12px 14px;box-shadow:0 5px 14px rgba(150,90,10,.10)}
+  .big svg{width:130px;height:130px;display:block}
+  .name{font-size:16.5px;font-weight:700;margin:0} .name span{font-family:Outfit;color:#EE6F1E;margin-right:6px}
+  .desc{font-size:12.5px;color:#7A5B3C;line-height:1.5;margin:3px 0 8px}
+  .uses{display:flex;align-items:center;gap:10px}
+  .hdr{display:flex;align-items:center;gap:7px;padding:6px 10px;border-radius:11px;background:linear-gradient(160deg,#FFB927,#F68B1F 55%,#E5601A)}
+  .hdr svg{width:30px;height:30px} .hdr b{font-family:Outfit;font-size:15px;font-weight:800;color:#3A1E05} .hdr b span{color:#FFF3D1}
+  .ic{width:50px;height:50px;border-radius:12px;display:grid;place-items:center;background:#1C1C1E} .ic svg{width:42px;height:42px}
+  .s28 svg{width:28px;height:28px;display:block}
+</style></head><body>
+<h1>CashFaroh · เหรียญดวงตาฮอรัส 14 แบบ (ต่อยอดจากเบอร์ 9)</h1>
+<p class="lead">แนวคิดหลักเดิม: ดวงตาฮอรัส (สัญลักษณ์ปกป้องและความมั่งคั่งของอียิปต์) บนเหรียญ หางตาเป็นกราฟหุ้นขาขึ้น · เปลี่ยนวัสดุ สไตล์ รูปทรง และรายละเอียด</p>
+<div class="grid" id="g"></div>
+<script src="eye-kit.js"></script>
+<script>
+const L = [
+  ['refined', 'ต้นฉบับปรับใหม่', 'เหรียญทองขอบหยัก ดวงตาลาพิส หางตาเป็นกราฟมิ้นต์ · คมและสมดุลขึ้น'],
+  ['obsidian', 'เหรียญหินออบซิเดียน', 'เหรียญดำขอบทอง ดวงตาทอง กราฟเรืองแสงมิ้นต์ · พรีเมียม ลึกลับ'],
+  ['lapis', 'เหรียญลาพิส', 'เหรียญสีน้ำเงินหินลาพิสของฟาโรห์ ดวงตาทอง · ตัดกับหัวแอปสีส้มชัด'],
+  ['emerald', 'เหรียญมรกต + แท่งเทียน', 'เหรียญเขียวมรกต หางตาเป็นแท่งเทียนสีทองที่สูงขึ้น · สื่อ "เงิน + หุ้น" ชัด'],
+  ['candles', 'ทอง + แท่งเทียน', 'เหรียญทองแบบต้นฉบับ แต่หางตาเป็นกราฟแท่งเทียนแทนเส้น'],
+  ['baht', 'ตาดำเป็นเหรียญบาท', 'ลูกตาเป็นเหรียญ ฿ บนเหรียญลาพิส · "ดวงตาที่มองเห็นความมั่งคั่ง"'],
+  ['appSquare', 'ไอคอนแอปพื้นส้ม', 'ไม่มีกรอบเหรียญ ดวงตาตัวใหญ่บนพื้นส้มทองของแอป · ย่อเล็กแล้วชัดที่สุด'],
+  ['lineArt', 'ลายเส้นทอง', 'ลายเส้นทองบางบนพื้นดำ วงแหวนจุด กราฟเรืองแสง · มินิมอลหรู'],
+  ['sunRays', 'ดวงตาแห่งสุริยเทพ Ra', 'เหรียญล้อมด้วยรัศมีดวงอาทิตย์ทองบนพื้นลาพิส · ทรงพลัง ดูเป็นตรา'],
+  ['coinStack', 'เหรียญบนกองเหรียญ', 'เหรียญดวงตาวางบนกองเหรียญทอง · เห็นว่าเป็นเรื่องเงินทันที'],
+  ['engraved', 'เหรียญสลักนูน', 'โทนทองล้วนแบบเหรียญโบราณที่สลักลาย มีชื่อ CASHFAROH โค้งตามขอบ'],
+  ['rose', 'เหรียญทองแดง', 'โทนทองแดงอบอุ่น ดวงตาสีเข้ม · แปลกใหม่ ไม่ซ้ำแอปการเงินอื่น'],
+  ['silver', 'เหรียญเงิน + ตา ฿', 'เหรียญเงินขัดเงา ลูกตาเป็นเหรียญบาททอง · สะอาด ทันสมัย'],
+  ['neon', 'นีออนฟินเทค', 'พื้นดำ ดวงตาเส้นเรืองแสงมิ้นต์ กราฟทอง · ดูเป็นเทคโนโลยี/คริปโต'],
+];
+document.getElementById('g').innerHTML = L.map(([k, n, d], i) => {
+  const s = () => EYE.V[k]();
+  return `<div class="card"><div class="big">${s()}</div><div><p class="name"><span>${i + 1}</span>${n}</p><p class="desc">${d}</p>
+    <div class="uses"><div class="hdr">${s()}<b>Cash<span>Faroh</span></b></div><div class="ic">${s()}</div><div class="s28">${s()}</div></div></div></div>`;
+}).join('');
+</script>
+</body></html>

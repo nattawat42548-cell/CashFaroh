@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="a8bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3D5FC4"/><stop offset="1" stop-color="#3A1E78"/></linearGradient>
+    <linearGradient id="a8g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFE29A"/><stop offset=".55" stop-color="#F5B323"/><stop offset="1" stop-color="#C46A0E"/></linearGradient>
+    <linearGradient id="a8m" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#12A374"/><stop offset="1" stop-color="#6BF5C8"/></linearGradient>
+    <clipPath id="a8p"><path d="M13.5 52 L16.6 40 L12.4 38.2 L16 22.6 C18.4 13.6 26.2 10 34 11.8 L37.6 14.2 L39 20.8 L43.6 27.8 L40.6 29.4 L41.8 32.6 L39.9 34 L40.6 37.2 L36.8 39.4 L37.8 47.8 L33.6 48.8 L32.6 41.8 L29.8 42 L29 52 Z"/></clipPath>
+  </defs>
+  <rect x="2" y="2" width="60" height="60" rx="16" fill="url(#a8bg)"/>
+  <!-- ฟาโรห์หันข้าง (สีทอง ลายเนเมส) -->
+  <g clip-path="url(#a8p)">
+    <rect width="64" height="64" fill="url(#a8g)"/>
+    <g fill="#1F3A8A" opacity=".85"><rect x="0" y="25" width="26" height="2"/><rect x="0" y="30" width="26" height="2"/><rect x="0" y="35" width="26" height="2"/><rect x="0" y="40" width="30" height="2"/><rect x="0" y="45" width="30" height="2"/></g>
+    <rect x="26" y="19.5" width="16" height="2.4" fill="#1F3A8A"/>
+  </g>
+  <!-- ดวงตาจับตลาด: เส้นกราฟลากผ่านดวงตา -->
+  <polyline points="5,48 14,41 21,43.5 34.6,25.6 40.5,29.5 54,12.5" fill="none" stroke="url(#a8m)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M49.6 11.6 L57.4 8.6 L56.4 16.8 Z" fill="#6BF5C8"/>
+  <circle cx="34.6" cy="25.6" r="3.2" fill="#FFF8E6" stroke="#2A1706" stroke-width="1"/><circle cx="34.6" cy="25.6" r="1.4" fill="#2A1706"/>
+</svg>

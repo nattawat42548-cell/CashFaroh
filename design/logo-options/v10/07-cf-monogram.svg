@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="a7bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#182235"/><stop offset="1" stop-color="#080C14"/></linearGradient>
+    <linearGradient id="a7g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFE29A"/><stop offset=".55" stop-color="#F5B323"/><stop offset="1" stop-color="#C46A0E"/></linearGradient>
+    <linearGradient id="a7m" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#12A374"/><stop offset="1" stop-color="#6BF5C8"/></linearGradient>
+    <clipPath id="a7c"><path d="M36.26 21.72 A16 16 0 1 0 36.26 42.28 L30.89 37.79 A9 9 0 1 1 30.89 26.21 Z"/></clipPath>
+  </defs>
+  <rect x="2" y="2" width="60" height="60" rx="16" fill="url(#a7bg)"/>
+  <rect x="2" y="2" width="60" height="60" rx="16" fill="none" stroke="url(#a7g)" stroke-width="2"/>
+  <!-- C = ผ้าเนเมสลายทอง-ลาพิส -->
+  <g clip-path="url(#a7c)">
+    <rect width="64" height="64" fill="url(#a7g)"/>
+    <g fill="#1F3A8A"><rect y="18.5" width="64" height="2.2"/><rect y="23.5" width="64" height="2.2"/><rect y="28.5" width="64" height="2.2"/><rect y="33.5" width="64" height="2.2"/><rect y="38.5" width="64" height="2.2"/><rect y="43.5" width="64" height="2.2"/></g>
+  </g>
+  <!-- F = กราฟขาขึ้น: แขนบนเป็นลูกศร แขนกลางเป็นแท่ง -->
+  <rect x="38.5" y="16" width="5" height="32" rx="1.2" fill="url(#a7m)"/>
+  <rect x="43" y="16" width="8.5" height="5" fill="url(#a7m)"/>
+  <path d="M50.5 11.6 L58 18.5 L50.5 25.4 Z" fill="#6BF5C8"/>
+  <rect x="43" y="29.5" width="7.5" height="4.6" rx="1" fill="url(#a7m)"/>
+  <rect x="31" y="50.5" width="22" height="2.4" rx="1.2" fill="url(#a7g)"/>
+</svg>

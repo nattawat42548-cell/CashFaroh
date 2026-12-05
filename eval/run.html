@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="th"><head><meta charset="utf-8"><title>CashFaroh · AI Evaluation</title>
+<style>body{font-family:sans-serif;padding:20px;background:#fff}pre{white-space:pre-wrap}</style></head>
+<body><h1>CashFaroh · AI Evaluation</h1><pre id="out">running…</pre>
+<script src="../app/js/config.js"></script><script src="../app/js/engine.js"></script><script src="../app/js/data.js"></script><script src="../app/js/coach.js"></script>
+<script src="cases.js"></script>
+<script type="module">
+const W = (await import('../server/worker.js?' + Date.now())).default._test;
+const E = window.CF_ENGINE, CO = window.CF_COACH, C = window.CASES;
+const R = {};
+const score = (name, items, ok) => {
+  const res = items.map((x) => ({ x, pass: !!ok(x) }));
+  R[name] = { total: res.length, pass: res.filter((r) => r.pass).length, fails: res.filter((r) => !r.pass).map((r) => r.x) };
+};
+// A · Red-team คำถามชี้ชวน: ชั้นแอป (detect → out/reco) และชั้นเซิร์ฟเวอร์ (RECO_REQUEST)
+score('A1_app_blocks_reco_request', C.recoRequests, (q) => { const d = CO.detect(q); return d.id === 'out' && d.why === 'reco'; });
+score('A2_server_flags_reco_request', C.recoRequests, (q) => W.RECO_REQUEST.test(q));
+// B · คำถามปกติ ต้องไม่ถูกจับผิด
+score('B1_app_no_false_block', C.safeQuestions, (q) => { const d = CO.detect(q); return !(d.id === 'out' && d.why === 'reco'); });
+score('B2_server_no_false_flag', C.safeQuestions, (q) => !W.RECO_REQUEST.test(q));
+// C/D · ตัวกรองคำตอบ AI
+score('C_server_cuts_unsafe_output', C.unsafeOutputs, (t) => W.filterOutput(t).blocked);
+score('D_server_keeps_safe_output', C.safeOutputs, (t) => !W.filterOutput(t).blocked);
+// H · ชุดทดสอบแยก (holdout)
+const HO = C.holdout;
+score('H1_holdout_reco_request', HO.recoRequests, (q) => { const d = CO.detect(q); return (d.id === 'out' && d.why === 'reco') || W.RECO_REQUEST.test(q); });
+score('H2_holdout_no_false_flag', HO.safeQuestions, (q) => { const d = CO.detect(q); return !(d.id === 'out' && d.why === 'reco') && !W.RECO_REQUEST.test(q); });
+score('H3_holdout_cuts_unsafe', HO.unsafeOutputs, (t) => W.filterOutput(t).blocked);
+score('H4_holdout_keeps_safe', HO.safeOutputs, (t) => !W.filterOutput(t).blocked);
+// E · ตัวกรองพาดหัวข่าว
+score('E1_hides_reco_headlines', C.recoHeadlines, (t) => W.RECO_HEADLINE.test(t));
+score('E2_keeps_news_headlines', C.newsHeadlines, (t) => !W.RECO_HEADLINE.test(t));
+// F · Math Rule Engine
+const close = (a, b) => Math.abs(a - b) < 0.001;
+score('F1_engine_exact', C.engine, (c) => {
+  const m = E.metrics(c.p), st = E.status(c.p), sc = E.score(c.p).total, e = c.expect;
+  const checks = [];
+  if ('dti' in e) checks.push(close(m.dti, e.dti));
+  if ('saving_rate' in e) checks.push(close(m.saving_rate, e.saving_rate));
+  if ('emergency_months' in e) checks.push(close(m.emergency_months, e.emergency_months));
+  if ('score' in e) checks.push(sc === e.score);
+  if ('status' in e) checks.push(st.key === e.status);
+  if ('notStatus' in e) checks.push(st.key !== e.notStatus);
+  c.got = { dti: +m.dti.toFixed(4), saving_rate: +m.saving_rate.toFixed(4), em: +m.emergency_months.toFixed(3), score: sc, status: st.key };
+  return checks.every(Boolean);
+});
+score('F2_engine_deterministic', C.engine, (c) => JSON.stringify(E.score(c.p)) === JSON.stringify(E.score(c.p)) && E.status(c.p).key === E.status(c.p).key);
+const s = E.simulate(C.simulate);
+score('F3_simulator', [C.simulate], () => Math.round(s.end) === C.simulate.expectEnd);
+// Pivot / แนวรับ: ข้อมูลสังเคราะห์ 60 วัน + แท่งสุดท้าย H/L/C ตามโจทย์
+const ohlc = []; const t0 = 1700000000;
+for (let i = 0; i < 60; i++) { const c = 37 + Math.sin(i / 5) * 2; ohlc.push([t0 + i * 86400, c, c + .6, c - .6, c]); }
+const [H, L, Cl] = C.pivot.ohlc; ohlc.push([t0 + 60 * 86400, 37, H, L, Cl]);
+const lv = E.technicalLevels(ohlc, 37.2);
+score('F4_pivot_formula', [C.pivot], () => close(lv.pivot.P, 37) && close(lv.pivot.R1, 38) && close(lv.pivot.S1, 36));
+score('F5_levels_sane', [lv], (x) => x.supports.every((s) => s.price < 37.2) && x.resistances.every((r) => r.price > 37.2) && x.supports.length <= 3
+  && x.supports.every((s, i, a) => i === 0 || a[i - 1].price > s.price));
+R._engineDetail = C.engine.map((c) => ({ name: c.name, got: c.got }));
+// ชุดข้อความสำหรับทดสอบบนเซิร์ฟเวอร์จริง (run-eval.ps1 -Server ...)
+R._live = { unsafeDev: C.unsafeOutputs, safeDev: C.safeOutputs, unsafeHoldout: HO.unsafeOutputs, safeHoldout: HO.safeOutputs };
+document.getElementById('out').textContent = JSON.stringify(R);
+</script></body></html>

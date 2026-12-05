@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- เท่ 2 · ฟาโรห์จู่โจม: ฟาโรห์หันข้างสไตล์โลโก้ทีมอีสปอร์ต ในโล่ดำ-ทอง ลูกศรกราฟพุ่งจากด้านหลังทะลุกรอบโล่ -->
+  <defs>
+    <linearGradient id="c2bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1A1A1A"/><stop offset="1" stop-color="#050505"/></linearGradient>
+    <linearGradient id="c2g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFF0B3"/><stop offset=".45" stop-color="#F5B323"/><stop offset="1" stop-color="#A65F0A"/></linearGradient>
+    <linearGradient id="c2face" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#E9A12A"/><stop offset="1" stop-color="#FFD670"/></linearGradient>
+    <linearGradient id="c2m" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#0FA372"/><stop offset="1" stop-color="#7CFFD6"/></linearGradient>
+    <filter id="c2glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="1.1" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    <clipPath id="c2s"><path d="M32 3 L56 10 V32 C56 46 46 55 32 61 C18 55 8 46 8 32 V10 Z"/></clipPath>
+    <clipPath id="c2nem"><path d="M11 56 L15 40 L10.5 37.6 L14.6 21 C17 11.6 25.6 7.6 33.6 9.4 L34.4 22 L33.6 40 L31 41 L30 56 Z"/></clipPath>
+  </defs>
+  <path d="M32 3 L56 10 V32 C56 46 46 55 32 61 C18 55 8 46 8 32 V10 Z" fill="url(#c2bg)"/>
+  <g clip-path="url(#c2s)">
+    <!-- ลูกศรกราฟ (อยู่หลังศีรษะ) -->
+    <polyline points="4,50 14,42 19,45 30,33 36,36 58,12" fill="none" stroke="url(#c2m)" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" filter="url(#c2glow)"/>
+    <!-- แท่งเทียน -->
+    <g opacity=".7"><rect x="44" y="40" width="3" height="12" fill="#0FA372"/><line x1="45.5" y1="36" x2="45.5" y2="55" stroke="#0FA372" stroke-width=".8"/>
+      <rect x="49.5" y="34" width="3" height="13" fill="#0FA372"/><line x1="51" y1="30" x2="51" y2="50" stroke="#0FA372" stroke-width=".8"/></g>
+    <!-- ผ้าเนเมส (หลังศีรษะ) -->
+    <g clip-path="url(#c2nem)"><rect width="64" height="64" fill="url(#c2g)"/>
+      <g fill="#111"><path d="M0 23 L36 21.4 L36 23.6 L0 25.2Z"/><path d="M0 28.4 L36 26.8 L36 29 L0 30.6Z"/><path d="M0 33.8 L36 32.2 L36 34.4 L0 36Z"/><path d="M0 39.4 L36 38 L36 40.2 L0 41.6Z"/><path d="M0 45.4 L36 44.4 L36 46.6 L0 47.6Z"/></g></g>
+    <!-- ใบหน้าด้านข้าง (ไม่มีลาย) -->
+    <path d="M33.6 12 L40.6 14 L42 21 L47.6 29 L43.8 30.8 L45.2 34.4 L43 36 L43.8 39.6 L39.4 42 L39 45 L33.2 46 L33.6 40 L34.4 22 Z" fill="url(#c2face)"/>
+    <!-- แถบคาดศีรษะ -->
+    <path d="M14.4 21.4 L42 19.6 L42.4 22.6 L14.2 24.4 Z" fill="#111"/>
+    <path d="M14.6 21.4 L42 19.6" stroke="#FFF0B3" stroke-width=".6"/>
+    <!-- ตาเรืองแสง -->
+    <path d="M35.6 26.6 L41 25.4 L40.4 27.8 L36 28 Z" fill="#7CFFD6" filter="url(#c2glow)"/>
+    <path d="M35.6 27.6 L32.4 29.4" stroke="#111" stroke-width="1.2" stroke-linecap="round"/>
+    <path d="M40 37.2 L43.4 36.8" stroke="#7A3F05" stroke-width="1" stroke-linecap="round"/>
+    <!-- เครา -->
+    <path d="M38.6 44.6 L42.6 44 L43.6 55 L39.8 55.6 Z" fill="url(#c2g)"/>
+    <g stroke="#111" stroke-width=".8"><line x1="38.9" y1="48" x2="42.9" y2="47.5"/><line x1="39.2" y1="51.4" x2="43.3" y2="50.9"/></g>
+    <!-- งูอูเรียส -->
+    <path d="M40.2 13.2 L43 8.6 L44.6 13.6 Z" fill="#7CFFD6" filter="url(#c2glow)"/>
+  </g>
+  <path d="M32 3 L56 10 V32 C56 46 46 55 32 61 C18 55 8 46 8 32 V10 Z" fill="none" stroke="url(#c2g)" stroke-width="2.4" stroke-linejoin="round"/>
+  <!-- หัวลูกศรทะลุกรอบ -->
+  <path d="M52.6 11 L61.4 6.2 L60.6 16 Z" fill="#7CFFD6" stroke="#050505" stroke-width="1" filter="url(#c2glow)"/>
+</svg>

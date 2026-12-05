@@ -1,0 +1,10 @@
+<!doctype html>
+<!-- ใช้สร้างไฟล์ไอคอน PNG ของแอป (?mask=1 = เวอร์ชัน maskable มีขอบปลอดภัย) -->
+<html><head><style>
+html,body{margin:0;width:100vw;height:100vh;overflow:hidden}
+body{display:grid;place-items:center;background:radial-gradient(circle at 50% 35%,#2B4CB3 0%,#14245E 55%,#070D24 100%)}
+img{width:var(--s,86vmin);height:auto;filter:drop-shadow(0 2vmin 4vmin rgba(0,0,0,.55)) drop-shadow(0 0 3vmin rgba(255,201,74,.35))}
+</style></head><body>
+<img src="logo.svg" alt="">
+<script>if (location.search.includes('mask=1')) document.documentElement.style.setProperty('--s','70vmin');</script>
+</body></html>

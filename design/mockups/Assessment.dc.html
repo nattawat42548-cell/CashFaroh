@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<title>แบบประเมินความพร้อม</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&amp;family=Outfit:wght@500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#2FE0A6}a:hover{color:#7FF0C9}
+button{font-family:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; position: relative; overflow: hidden; box-sizing: border-box; background: #0B1A2E; color: #EAF2F8; font-family: 'IBM Plex Sans Thai', sans-serif">
+<div style="padding: 20px; height: 100%; box-sizing: border-box; display: flex; flex-direction: column; gap: 18px">
+
+<header style="display: flex; align-items: center; gap: 10px">
+<a href="Main.dc.html" aria-label="ปิดแบบประเมิน" style="width: 44px; height: 44px; border-radius: 12px; background: #13263D; color: #EAF2F8; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path></svg></a>
+<div style="flex: 1">
+<div style="font-size: 12px; color: #9FB3C8">แบบประเมินความพร้อม · ประมาณ 5 นาที</div>
+<div style="height: 8px; background: #22395A; border-radius: 999px; overflow: hidden; margin-top: 6px"><div style="height: 100%; background: #2FE0A6; border-radius: 999px; width: {{progressW}}"></div></div>
+</div>
+</header>
+
+<sc-if value="{{notDone}}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-direction: column; gap: 18px; flex: 1">
+<div>
+<div style="font-size: 12px; font-family: Outfit, sans-serif; font-weight: 600; color: #2FE0A6; letter-spacing: 0.5px">{{q.section}} · ข้อ {{qNum}} / {{qTotal}}</div>
+<h1 style="margin: 8px 0 0; font-size: 22px; line-height: 1.5; font-weight: 600">{{q.text}}</h1>
+<p style="margin: 6px 0 0; font-size: 13px; color: #9FB3C8; line-height: 1.6">{{q.hint}}</p>
+</div>
+<div style="display: flex; flex-direction: column; gap: 10px">
+<sc-for list="{{opts}}" as="o" hint-placeholder-count="4">
+<sc-if value="{{o.on}}" hint-placeholder-val="{{ false }}">
+<button type="button" onClick="{{o.pick}}" aria-pressed="true" style="display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 12px 16px; border-radius: 14px; text-align: left; font-size: 15px; line-height: 1.5; color: #EAF2F8; background: #123B33; border: 2px solid #2FE0A6">
+<span style="width: 22px; height: 22px; border-radius: 50%; box-sizing: border-box; flex: none; border: 7px solid #2FE0A6"></span>
+<span>{{o.label}}</span>
+</button>
+</sc-if>
+<sc-if value="{{o.off}}" hint-placeholder-val="{{ true }}">
+<button type="button" onClick="{{o.pick}}" aria-pressed="false" style="display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 12px 16px; border-radius: 14px; text-align: left; font-size: 15px; line-height: 1.5; color: #EAF2F8; background: #13263D; border: 1px solid #22395A">
+<span style="width: 22px; height: 22px; border-radius: 50%; box-sizing: border-box; flex: none; border: 2px solid #5C7896"></span>
+<span>{{o.label}}</span>
+</button>
+</sc-if>
+</sc-for>
+</div>
+<div style="margin-top: auto; display: flex; gap: 10px">
+<button type="button" onClick="{{back}}" style="flex: 1; min-height: 50px; border-radius: 14px; border: 1px solid #3A5578; background: transparent; color: #EAF2F8; font-size: 15px; font-weight: 600">ย้อนกลับ</button>
+<button type="button" onClick="{{next}}" style="flex: 2; min-height: 50px; border-radius: 14px; border: none; background: #2FE0A6; color: #06281D; font-size: 15px; font-weight: 700">{{nextLabel}}</button>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{done}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 16px; flex: 1; align-items: center; text-align: center; padding-top: 30px">
+<div style="width: 96px; height: 96px; border-radius: 50%; background: #3A3016; border: 3px solid #F5C451; display: flex; align-items: center; justify-content: center; font-family: Outfit, sans-serif; font-size: 32px; font-weight: 700; color: #F5C451">{{score}}</div>
+<div style="font-family: Outfit, sans-serif; font-size: 22px; font-weight: 700; color: #F5C451">{{status}}</div>
+<p style="margin: 0; font-size: 14px; color: #C7D6E4; line-height: 1.7">{{statusText}}</p>
+<div style="background: #13263D; border: 1px solid #22395A; border-radius: 16px; padding: 14px 16px; width: 100%; box-sizing: border-box; text-align: left; font-size: 13px; line-height: 1.7">
+<b>ขั้นต่อไปของคุณ</b><br>1. สร้างเงินสำรองให้ครบ 6 เดือน<br>2. เรียนรู้พื้นฐานใน Jargon Buster<br>3. กลับมาประเมินอีกครั้งใน 3 เดือน
+</div>
+<div style="margin-top: auto; width: 100%; display: flex; flex-direction: column; gap: 10px">
+<a href="Coach.dc.html" style="text-decoration: none; min-height: 50px; display: flex; align-items: center; justify-content: center; border-radius: 14px; background: #2FE0A6; color: #06281D; font-size: 15px; font-weight: 700">ดูแผนจาก AI Coach</a>
+<button type="button" onClick="{{restart}}" style="min-height: 48px; border-radius: 14px; border: 1px solid #3A5578; background: transparent; color: #EAF2F8; font-size: 14px; font-weight: 600">ทำใหม่อีกครั้ง</button>
+</div>
+</div>
+</sc-if>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+constructor(props) {
+super(props);
+this.state = { i: 0, answers: {}, done: false };
+this.qs = [
+{ section: 'ส่วนที่ 1 · กระแสเงินสด', text: 'ใน 6 เดือนที่ผ่านมา มีเดือนที่ใช้เงินเกินรายได้ไหม?', hint: 'ช่วยดูว่ารายรับมากกว่ารายจ่ายอย่างต่อเนื่องหรือไม่', opts: ['ไม่เคยเลย', '1–2 เดือน', 'เกิดขึ้นบ่อย'], good: [0] },
+{ section: 'ส่วนที่ 2 · ภาระหนี้', text: 'มีหนี้บัตรเครดิตหรือสินเชื่อที่จ่ายไม่เต็มจำนวนไหม?', hint: 'หนี้ดอกเบี้ยสูงควรจัดการก่อนเริ่มลงทุน', opts: ['ไม่มี', 'มีบ้างบางเดือน', 'มีหลายก้อน'], good: [0] },
+{ section: 'ส่วนที่ 3 · เงินสำรอง', text: 'ถ้ารายได้หยุดกะทันหัน คุณจะอยู่ได้กี่เดือน?', hint: 'เป้าหมายคือเงินสำรองครบ 6 เดือนของค่าใช้จ่าย', opts: ['น้อยกว่า 1 เดือน', '1–3 เดือน', '3–6 เดือน', 'มากกว่า 6 เดือน'], good: [3] },
+{ section: 'ส่วนที่ 4 · ความรู้', text: 'NAV ของกองทุนคืออะไร?', hint: 'ควิซสั้น ตอบผิดได้ เราจะพาไปเรียนต่อ', opts: ['ค่าธรรมเนียมกองทุน', 'มูลค่าทรัพย์สินสุทธิต่อหน่วย หรือ “ราคา” ต่อหน่วย', 'เงินปันผลที่ได้รับ'], good: [1] },
+{ section: 'ส่วนที่ 5 · เป้าหมาย', text: 'คุณต้องการใช้เงินก้อนนี้เมื่อไร?', hint: 'ถ้าต้องใช้ภายใน 1 ปี การออมเหมาะกว่าการลงทุน', opts: ['ภายใน 1 ปี', '1–3 ปี', '3–5 ปี', 'มากกว่า 5 ปี'], good: [2, 3] }
+];
+}
+renderVals() {
+const { i, answers, done } = this.state;
+const q = this.qs[i];
+const sel = answers[i];
+const opts = q.opts.map((label, k) => {
+const on = sel === k;
+return {
+label,
+on, off: !on,
+pick: () => this.setState({ answers: { ...answers, [i]: k } })
+};
+});
+let good = 0;
+this.qs.forEach((qq, k) => { if (qq.good.includes(answers[k])) good++; });
+const score = Math.round(20 + good * 16);
+const status = score >= 70 ? 'Investing Ready' : score >= 40 ? 'Building' : 'Preparing';
+const statusText = status === 'Investing Ready' ? 'คุณผ่านเกณฑ์ความพร้อมพื้นฐานแล้ว ขั้นต่อไปคือทำแบบประเมิน Suitability' : status === 'Building' ? 'พื้นฐานเริ่มดีแล้ว ตอนนี้ควรสร้างเงินสำรองและเรียนรู้เพิ่มก่อนลงทุน' : 'เริ่มจากจัดการกระแสเงินสดและหนี้ก่อน แล้วค่อยก้าวต่อทีละขั้น';
+return {
+q, opts,
+qNum: i + 1, qTotal: this.qs.length,
+notDone: !done, done,
+progressW: done ? '100%' : Math.round((i / this.qs.length) * 100) + '%',
+nextLabel: i === this.qs.length - 1 ? 'ดูผลประเมิน' : 'ถัดไป',
+next: () => { if (i < this.qs.length - 1) this.setState({ i: i + 1 }); else this.setState({ done: true }); },
+back: () => { if (i > 0) this.setState({ i: i - 1 }); },
+restart: () => this.setState({ i: 0, answers: {}, done: false }),
+score, status, statusText
+};
+}
+}
+</script>
+</body>
+</html>

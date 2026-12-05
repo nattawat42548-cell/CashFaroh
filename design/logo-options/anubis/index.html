@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="th"><head><meta charset="utf-8"><title>CashFaroh · โลโก้อนูบิส 5 แบบ</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;600;700&family=Outfit:wght@700;800&display=swap" rel="stylesheet">
+<style>
+  body{margin:0;padding:24px 28px;background:#FFF6E3;font-family:'IBM Plex Sans Thai',sans-serif;color:#3A2412}
+  h1{margin:0 0 2px;font-size:25px} .lead{margin:0 0 16px;color:#7A5B3C;font-size:14px}
+  .row{display:grid;grid-template-columns:200px 1fr 330px;gap:22px;align-items:center;background:#fff;border:1px solid #EFD9B2;border-radius:18px;padding:12px 18px;margin-bottom:12px;box-shadow:0 5px 14px rgba(150,90,10,.10)}
+  .big svg{width:200px;height:200px;display:block}
+  .name{font-size:18px;font-weight:700;margin:0} .name span{font-family:Outfit;color:#EE6F1E;margin-right:6px}
+  .desc{font-size:13px;color:#7A5B3C;line-height:1.55;margin:4px 0 0}
+  .uses{display:flex;flex-direction:column;gap:10px}
+  .hdr{display:flex;align-items:center;gap:8px;padding:9px 12px;border-radius:12px;background:linear-gradient(160deg,#FFB927,#F68B1F 55%,#E5601A)}
+  .hdr svg{width:40px;height:40px} .hdr b{font-family:Outfit;font-size:19px;font-weight:800;color:#3A1E05} .hdr b span{color:#FFF3D1}
+  .minis{display:flex;align-items:center;gap:12px}
+  .ic{width:64px;height:64px;border-radius:15px;display:grid;place-items:center;box-shadow:0 3px 8px rgba(0,0,0,.2)} .ic svg{width:54px;height:54px}
+  .s40 svg{width:40px;height:40px;display:block} .s28 svg{width:28px;height:28px;display:block}
+  .tiny{font-size:11px;color:#A88A68}
+</style></head><body>
+<h1>CashFaroh · โลโก้อนูบิส 5 แบบ (พัฒนาจากภาพต้นแบบ)</h1>
+<p class="lead">วาดใหม่เป็นเวกเตอร์คมชัดทุกขนาด · คงองค์ประกอบเดิม: โล่ วงจรฟินเทค พีระมิดอิฐทอง ตัว $ อนูบิส เหรียญ ลูกศรขาขึ้น</p>
+<div id="rows"></div>
+<script src="logo-kit.js"></script>
+<script>
+const L = [
+  ['classic', 'Classic Gold', 'ใกล้ภาพต้นแบบที่สุด แต่สะอาดและสมดุลขึ้น เส้นวงจรเรียงเป็นระเบียบ อนูบิสคมขึ้น ตัว S กลายเป็น "$" ชัดเจน (มีเส้นทองผ่ากลาง) ปลายทั้งสองข้างเป็นหัวลูกศร'],
+  ['midnight', 'Midnight Royal', 'โล่สีน้ำเงินเกือบดำ องค์ประกอบทองทั้งหมด อนูบิสสีดำตัดขอบทอง · ดูพรีเมียมแบบธนาคารส่วนตัว ตัดกับหัวแอปสีส้มชัดที่สุด'],
+  ['medallion', 'Medallion', 'เหรียญกลมขอบลายจุดแบบเหรียญโบราณ ไม่มีเส้นวงจร ดูเป็น "เงิน" ชัดขึ้น และเข้ากับไอคอนวงกลมของแอป'],
+  ['app', 'App Icon', 'ตัดให้เรียบเพื่อใช้เป็นไอคอนมือถือ: อนูบิสตัวใหญ่ ลูกศรขาขึ้นสีมิ้นต์ และเหรียญ $ บนพื้นส้มทองของแอป · ย่อเล็กแล้วยังเห็นชัด'],
+  ['emerald', 'Fintech Emerald', 'โล่เขียวมรกต วงจรสีมิ้นต์ เปลี่ยนกองเหรียญเป็นกราฟแท่งเทียน เน้นความเป็น "ฟินเทค + หุ้น" และใช้สีมิ้นต์ของแอป'],
+];
+const icBg = { classic: '#FFFFFF', midnight: '#FFF6E3', medallion: '#FFF6E3', app: '#1C1C1E', emerald: '#FFF6E3' };
+document.getElementById('rows').innerHTML = L.map(([k, n, d], i) => {
+  const s = () => LOGO.V[k]();
+  return `<div class="row"><div class="big">${s()}</div>
+    <div><p class="name"><span>${i + 1}</span>${n}</p><p class="desc">${d}</p></div>
+    <div class="uses"><div class="hdr">${s()}<b>Cash<span>Faroh</span></b></div>
+      <div class="minis"><div class="ic" style="background:${icBg[k]}">${s()}</div><div class="s40">${s()}</div><div class="s28">${s()}</div><span class="tiny">ไอคอน · 40px · 28px</span></div></div></div>`;
+}).join('');
+</script>
+</body></html>

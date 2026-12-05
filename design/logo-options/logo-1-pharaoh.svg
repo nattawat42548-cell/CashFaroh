@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- แบบ 1: ฟาโรห์ขาขึ้น · ศีรษะฟาโรห์ ผ้าเนเมสลายทอง-ลาพิส งูบนหน้าผากเป็นลูกศรขาขึ้น เคราเป็นแท่งเทียน -->
+  <defs>
+    <linearGradient id="p1bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2B4CB3"/><stop offset="1" stop-color="#14245E"/></linearGradient>
+    <linearGradient id="p1g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFE08A"/><stop offset=".55" stop-color="#F5B323"/><stop offset="1" stop-color="#C97412"/></linearGradient>
+    <clipPath id="p1n"><path d="M32 7 C21 7 16 14 15 23 L11 51 L23 47 L23 27 L41 27 L41 47 L53 51 L49 23 C48 14 43 7 32 7 Z"/></clipPath>
+  </defs>
+  <rect x="2" y="2" width="60" height="60" rx="15" fill="url(#p1bg)"/>
+  <rect x="2" y="2" width="60" height="60" rx="15" fill="none" stroke="url(#p1g)" stroke-width="2.2"/>
+  <g clip-path="url(#p1n)">
+    <rect width="64" height="64" fill="url(#p1g)"/>
+    <g fill="#1F3A8A">
+      <rect y="25" width="64" height="2.6"/><rect y="30.5" width="64" height="2.6"/><rect y="36" width="64" height="2.6"/><rect y="41.5" width="64" height="2.6"/><rect y="47" width="64" height="2.6"/>
+      <rect y="14" width="64" height="2.2"/><rect y="19" width="64" height="2.2"/>
+    </g>
+  </g>
+  <path d="M23.5 23 h17 v13 c0 6.2-3.8 10-8.5 10 s-8.5-3.8-8.5-10 z" fill="#E7AE72"/>
+  <rect x="22" y="21" width="20" height="4.2" rx="1.2" fill="#FFE7A8"/>
+  <path d="M25 27.6 q3-1.6 6 0 M33 27.6 q3-1.6 6 0" stroke="#2A1706" stroke-width="1.2" fill="none" stroke-linecap="round"/>
+  <path d="M25 31.4 q3-2.6 6 0 q-3 2 -6 0 Z M33 31.4 q3-2.6 6 0 q-3 2 -6 0 Z" fill="#FFF8E6" stroke="#2A1706" stroke-width="1"/>
+  <circle cx="28" cy="31.2" r="1.15" fill="#2A1706"/><circle cx="36" cy="31.2" r="1.15" fill="#2A1706"/>
+  <path d="M24.6 31.6 l-2.4 1 M39.4 31.6 l2.4 1" stroke="#2A1706" stroke-width="1.1" stroke-linecap="round"/>
+  <path d="M29.5 40.3 q2.5 1.6 5 0" stroke="#8A4310" stroke-width="1.4" fill="none" stroke-linecap="round"/>
+  <!-- uraeus = ลูกศรขาขึ้น -->
+  <path d="M32 9.5 L37 16.5 H34 V21 H30 V16.5 H27 Z" fill="#2FE0A6" stroke="#0E6E4E" stroke-width=".7"/>
+  <!-- เครา = แท่งเทียนขาขึ้น 3 แท่ง -->
+  <g fill="url(#p1g)" stroke="#8C4F08" stroke-width=".5">
+    <rect x="27.2" y="51" width="2.8" height="5" rx=".6"/><rect x="30.6" y="49" width="2.8" height="7" rx=".6"/><rect x="34" y="46.5" width="2.8" height="9.5" rx=".6"/>
+  </g>
+</svg>

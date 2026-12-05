@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<title>Wealth Simulator</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&amp;family=Outfit:wght@500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#2FE0A6}a:hover{color:#7FF0C9}
+button{font-family:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; position: relative; overflow: hidden; box-sizing: border-box; background: #0B1A2E; color: #EAF2F8; font-family: 'IBM Plex Sans Thai', sans-serif">
+<div style="padding: 20px 20px 96px; display: flex; flex-direction: column; gap: 14px">
+
+<header>
+<div style="font-size: 12px; color: #B8AEFF; font-family: Outfit, sans-serif; font-weight: 600">04 · WEALTH SIMULATOR</div>
+<h1 style="margin: 0; font-size: 20px; font-weight: 700">คุณ vs Financial Twin</h1>
+<p style="margin: 2px 0 0; font-size: 12.5px; color: #9FB3C8">ลองเปลี่ยนการตัดสินใจวันนี้ แล้วดูผลใน 10 ปี</p>
+</header>
+
+<section style="background: #13263D; border: 1px solid #22395A; border-radius: 18px; padding: 14px; display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; justify-content: space-between; gap: 8px">
+<div><div style="font-size: 11.5px; color: #9FB3C8">คุณ (ออมแบบเดิม)</div><div style="font-family: Outfit, sans-serif; font-size: 20px; font-weight: 700; color: #9FB3C8">{{baseEnd}}</div></div>
+<div style="text-align: right"><div style="font-size: 11.5px; color: #B8AEFF">Financial Twin</div><div style="font-family: Outfit, sans-serif; font-size: 20px; font-weight: 700; color: #2FE0A6">{{twinEnd}}</div></div>
+</div>
+<svg width="326" height="150" viewBox="0 0 326 150" role="img" aria-label="กราฟเปรียบเทียบเงินสะสม 10 ปี ระหว่างคุณกับ Financial Twin">
+<line x1="0" y1="140" x2="326" y2="140" stroke="#22395A" stroke-width="1"></line>
+<line x1="0" y1="95" x2="326" y2="95" stroke="#1A3150" stroke-width="1"></line>
+<line x1="0" y1="50" x2="326" y2="50" stroke="#1A3150" stroke-width="1"></line>
+<polyline points="{{basePts}}" fill="none" stroke="#9FB3C8" stroke-width="2.5" stroke-dasharray="6 5" stroke-linejoin="round"></polyline>
+<polyline points="{{twinPts}}" fill="none" stroke="#2FE0A6" stroke-width="3" stroke-linejoin="round"></polyline>
+</svg>
+<div style="display: flex; justify-content: space-between; font-size: 11px; color: #9FB3C8"><span>วันนี้</span><span>5 ปี</span><span>10 ปี</span></div>
+<div style="font-size: 12px; color: #C7D6E4; line-height: 1.5">ต่างกัน <b style="color: #2FE0A6">{{diff}}</b> {{crashNote}}</div>
+</section>
+
+<section style="display: flex; flex-direction: column; gap: 8px">
+<div style="font-size: 13px; font-weight: 600">ออมเพิ่มต่อเดือน</div>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px">
+<sc-for list="{{chips}}" as="c" hint-placeholder-count="4">
+<sc-if value="{{c.on}}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{c.pick}}" aria-pressed="true" style="min-height: 44px; border-radius: 12px; border: 2px solid #2FE0A6; background: #123B33; color: #2FE0A6; font-family: Outfit, sans-serif; font-weight: 700; font-size: 14px">{{c.label}}</button></sc-if>
+<sc-if value="{{c.off}}" hint-placeholder-val="{{ true }}"><button type="button" onClick="{{c.pick}}" aria-pressed="false" style="min-height: 44px; border-radius: 12px; border: 1px solid #3A5578; background: #13263D; color: #EAF2F8; font-family: Outfit, sans-serif; font-weight: 600; font-size: 14px">{{c.label}}</button></sc-if>
+</sc-for>
+</div>
+</section>
+
+<button type="button" onClick="{{toggleCrash}}" aria-pressed="{{crashPressed}}" style="display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; padding: 10px 14px; border-radius: 14px; border: 1px solid #22395A; background: #13263D; color: #EAF2F8; text-align: left">
+<span style="font-size: 13px; line-height: 1.5"><b style="font-weight: 600">ถ้าตลาดหุ้นลดลง 20%</b><br><span style="color: #9FB3C8">จำลองตลาดตกในปีที่ 4</span></span>
+<span style="width: 50px; height: 28px; border-radius: 999px; background: {{trackColor}}; position: relative; flex: none"><span style="position: absolute; top: 3px; left: {{knobLeft}}; width: 22px; height: 22px; border-radius: 50%; background: #FFFFFF"></span></span>
+</button>
+
+<section style="background: #1F1B3D; border: 1px solid #3B3A7A; border-radius: 14px; padding: 12px 14px; font-size: 12.5px; line-height: 1.6">
+<b style="color: #B8AEFF">Present Bias</b> · เรามักให้ความสำคัญกับความต้องการวันนี้มากกว่าเป้าหมายระยะยาว ตัวจำลองช่วยให้เห็นผลของการตัดสินใจวันนี้ชัดขึ้น
+<div style="color: #9FB3C8; font-size: 11.5px; margin-top: 4px">สมมติฐาน: ออมเดิม 2,000 บาท/เดือน ผลตอบแทนเฉลี่ย 5% ต่อปี · ใช้เพื่อการเรียนรู้เท่านั้น</div>
+</section>
+</div>
+
+<nav aria-label="เมนูหลัก" style="position: absolute; left: 0; right: 0; bottom: 0; height: 76px; background: #0E1F35; border-top: 1px solid #22395A; display: flex; justify-content: space-around; align-items: flex-start; padding-top: 8px; box-sizing: border-box">
+<a href="Main.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 64px; padding: 4px; text-decoration: none; font-size: 11px; color: #9FB3C8"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"></path></svg>หน้าหลัก</a>
+<a href="HealthCheck.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 64px; padding: 4px; text-decoration: none; font-size: 11px; color: #9FB3C8"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l2-5 4 10 2-5h6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg>สุขภาพ</a>
+<a href="Coach.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 64px; padding: 4px; text-decoration: none; font-size: 11px; color: #9FB3C8"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"></path></svg>AI Coach</a>
+<a href="Discover.dc.html" style="display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 64px; padding: 4px; text-decoration: none; font-size: 11px; color: #9FB3C8"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"></circle><path d="M16 16l5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path></svg>ลงทุน</a>
+<a href="Simulator.dc.html" aria-current="page" style="display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 64px; padding: 4px; text-decoration: none; font-size: 11px; color: #2FE0A6; font-weight: 600"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19l5-6 4 3 7-9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg>จำลอง</a>
+</nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+constructor(props) {
+super(props);
+this.state = { extra: 500, crash: false };
+}
+series(monthly, crash) {
+const r = 0.05 / 12;
+let v = 0;
+const out = [0];
+for (let m = 1; m <= 120; m++) {
+v = v * (1 + r) + monthly;
+if (crash && m === 48) v = v * 0.8;
+if (m % 6 === 0) out.push(v);
+}
+return out;
+}
+renderVals() {
+const { extra, crash } = this.state;
+const base = this.series(2000, crash);
+const twin = this.series(2000 + extra, crash);
+const max = 640000;
+const pts = (arr) => arr.map((v, i) => (i * 326 / (arr.length - 1)).toFixed(1) + ',' + (140 - v / max * 130).toFixed(1)).join(' ');
+const fmt = (n) => Math.round(n).toLocaleString('en-US') + ' บาท';
+const bEnd = base[base.length - 1];
+const tEnd = twin[twin.length - 1];
+return {
+basePts: pts(base),
+twinPts: pts(twin),
+baseEnd: fmt(bEnd),
+twinEnd: fmt(tEnd),
+diff: fmt(tEnd - bEnd),
+crashNote: crash ? 'แม้ตลาดตก 20% ในปีที่ 4 การออมต่อเนื่องก็ช่วยให้พอร์ตฟื้นได้' : 'จากการออมเพิ่มเพียงเดือนละ ' + extra.toLocaleString('en-US') + ' บาท',
+chips: [0, 500, 1000, 2000].map((x) => ({ label: x === 0 ? '0' : '+' + x.toLocaleString('en-US'), on: x === extra, off: x !== extra, pick: () => this.setState({ extra: x }) })),
+toggleCrash: () => this.setState({ crash: !crash }),
+crashPressed: crash ? 'true' : 'false',
+trackColor: crash ? '#FF7A66' : '#3A5578',
+knobLeft: crash ? '25px' : '3px'
+};
+}
+}
+</script>
+</body>
+</html>

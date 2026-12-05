@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- รุ่นที่ 3: สะพานโค้ง + แท่งเทียนขาขึ้น + ลูกศรเติบโต + เหรียญบาท -->
+  <defs>
+    <radialGradient id="e3bg" cx=".35" cy=".3" r=".85"><stop offset="0" stop-color="#4A2A0E"/><stop offset="1" stop-color="#1E1006"/></radialGradient>
+    <linearGradient id="e3gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFE08A"/><stop offset=".5" stop-color="#F5B323"/><stop offset="1" stop-color="#C97412"/></linearGradient>
+    <linearGradient id="e3mint" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#12A374"/><stop offset="1" stop-color="#5BF2C0"/></linearGradient>
+  </defs>
+  <circle cx="32" cy="32" r="30.5" fill="url(#e3bg)"/>
+  <circle cx="32" cy="32" r="29" fill="none" stroke="url(#e3gold)" stroke-width="2.6"/>
+  <circle cx="32" cy="32" r="25.6" fill="none" stroke="#F5B323" stroke-width=".6" opacity=".45"/>
+  <g stroke-linecap="round">
+    <line x1="19" y1="33" x2="19" y2="43" stroke="#FFE7A8" stroke-width=".9" opacity=".7"/><rect x="17.4" y="36" width="3.2" height="6" rx=".8" fill="#FFE7A8" opacity=".85"/>
+    <line x1="25" y1="29" x2="25" y2="43" stroke="#FFE7A8" stroke-width=".9" opacity=".7"/><rect x="23.4" y="32" width="3.2" height="8" rx=".8" fill="#FFE7A8" opacity=".85"/>
+    <line x1="31" y1="30" x2="31" y2="43" stroke="#FFE7A8" stroke-width=".9" opacity=".7"/><rect x="29.4" y="33" width="3.2" height="6" rx=".8" fill="#FFE7A8" opacity=".85"/>
+    <line x1="37" y1="25" x2="37" y2="43" stroke="#FFE7A8" stroke-width=".9" opacity=".7"/><rect x="35.4" y="28" width="3.2" height="9" rx=".8" fill="#FFE7A8" opacity=".85"/>
+    <line x1="43" y1="27" x2="43" y2="43" stroke="#FFE7A8" stroke-width=".9" opacity=".7"/><rect x="41.4" y="30" width="3.2" height="7" rx=".8" fill="#FFE7A8" opacity=".85"/>
+  </g>
+  <path d="M11.5 44 Q32 15.5 52.5 44" fill="none" stroke="url(#e3gold)" stroke-width="3" stroke-linecap="round"/>
+  <rect x="9" y="43" width="46" height="3.4" rx="1.7" fill="url(#e3gold)"/>
+  <rect x="13" y="46" width="2.6" height="4.5" rx=".8" fill="#C97412"/><rect x="48.4" y="46" width="2.6" height="4.5" rx=".8" fill="#C97412"/>
+  <path d="M15 53.2 q4.25-2.2 8.5 0 t8.5 0 t8.5 0 t8.5 0" fill="none" stroke="#2FE0A6" stroke-width="1.6" stroke-linecap="round" opacity=".75"/>
+  <polyline points="13,38.5 22.5,31 29,34 45.5,18.5" fill="none" stroke="url(#e3mint)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M39.6 17.4 L47.6 16.4 L46.6 24.4 Z" fill="#5BF2C0"/>
+  <circle cx="50.5" cy="13" r="4.2" fill="url(#e3gold)" stroke="#8C4F08" stroke-width=".6"/>
+  <path d="M50.5 10.4 v5.2 M49 11.6 h2.4 a1 1 0 0 1 0 1.9 h-1.8 a1 1 0 0 0 0 1.9 h2.4" fill="none" stroke="#7A3F05" stroke-width=".75" stroke-linecap="round"/>
+</svg>

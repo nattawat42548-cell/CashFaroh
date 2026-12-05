@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <radialGradient id="a1bg" cx=".5" cy=".3" r=".8"><stop offset="0" stop-color="#2B4CB3"/><stop offset="1" stop-color="#0D1840"/></radialGradient>
+    <linearGradient id="a1g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFE29A"/><stop offset=".55" stop-color="#F5B323"/><stop offset="1" stop-color="#C46A0E"/></linearGradient>
+    <linearGradient id="a1m" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#12A374"/><stop offset="1" stop-color="#6BF5C8"/></linearGradient>
+    <clipPath id="a1n"><path d="M32 8 C22.5 8 18 14 17 22 L14 45 L23.5 42 L23.5 25 L40.5 25 L40.5 42 L50 45 L47 22 C46 14 41.5 8 32 8 Z"/></clipPath>
+    <clipPath id="a1c"><circle cx="32" cy="32" r="29"/></clipPath>
+  </defs>
+  <circle cx="32" cy="32" r="30.5" fill="url(#a1bg)"/>
+  <g clip-path="url(#a1c)">
+    <!-- ปลอกคอ (Usekh) = กราฟแท่งขาขึ้น -->
+    <g>
+      <rect x="10" y="50" width="5.4" height="14" rx="1.2" fill="url(#a1g)"/>
+      <rect x="17" y="47" width="5.4" height="17" rx="1.2" fill="url(#a1g)"/>
+      <rect x="24" y="48.5" width="5.4" height="16" rx="1.2" fill="url(#a1g)"/>
+      <rect x="31" y="44.5" width="5.4" height="20" rx="1.2" fill="url(#a1g)"/>
+      <rect x="38" y="41" width="5.4" height="23" rx="1.2" fill="url(#a1m)"/>
+      <rect x="45" y="37" width="5.4" height="27" rx="1.2" fill="url(#a1m)"/>
+    </g>
+  </g>
+  <g clip-path="url(#a1n)">
+    <rect width="64" height="64" fill="url(#a1g)"/>
+    <g fill="#1F3A8A"><rect y="13" width="64" height="2"/><rect y="17.6" width="64" height="2"/><rect y="27" width="64" height="2.3"/><rect y="32" width="64" height="2.3"/><rect y="37" width="64" height="2.3"/><rect y="42" width="64" height="2.3"/></g>
+  </g>
+  <path d="M24 22.5 h16 v11.5 c0 5.8-3.6 9.3-8 9.3 s-8-3.5-8-9.3 z" fill="#E9B27A"/>
+  <rect x="22.8" y="20.6" width="18.4" height="3.6" rx="1" fill="#FFE7A8"/>
+  <path d="M25.6 27.2 q2.8-1.4 5.4 0 M33 27.2 q2.8-1.4 5.4 0" stroke="#2A1706" stroke-width="1" fill="none" stroke-linecap="round"/>
+  <path d="M25.8 30.4 q2.6-2.2 5.2 0 q-2.6 1.8 -5.2 0 Z M33 30.4 q2.6-2.2 5.2 0 q-2.6 1.8 -5.2 0 Z" fill="#FFF8E6" stroke="#2A1706" stroke-width=".9"/>
+  <circle cx="28.4" cy="30.3" r="1" fill="#2A1706"/><circle cx="35.6" cy="30.3" r="1" fill="#2A1706"/>
+  <path d="M29.8 38 q2.2 1.3 4.4 0" stroke="#8A4310" stroke-width="1.2" fill="none" stroke-linecap="round"/>
+  <path d="M32 6.5 L36.6 13 H33.8 V19 H30.2 V13 H27.4 Z" fill="url(#a1m)" stroke="#0E6E4E" stroke-width=".6"/>
+  <circle cx="32" cy="32" r="29.4" fill="none" stroke="url(#a1g)" stroke-width="2.4"/>
+</svg>

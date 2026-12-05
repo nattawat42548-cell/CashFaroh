@@ -1,0 +1,15 @@
+# ไฟล์ส่วนตัว / ความลับ (ห้ามขึ้น GitHub)
+.env
+.env.*
+*.local.json
+.claude/settings.local.json
+.vercel/
+
+# เอกสารภายในทีม (บทพูด/Q&A บูธ) ไม่เปิดสาธารณะ
+reference/
+
+# ไฟล์ชั่วคราว
+*.tmp
+*.log
+Thumbs.db
+desktop.ini

@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <radialGradient id="a9bg" cx=".5" cy=".3" r=".85"><stop offset="0" stop-color="#3A2410"/><stop offset="1" stop-color="#120A03"/></radialGradient>
+    <linearGradient id="a9g" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#C97412"/><stop offset=".5" stop-color="#F5B323"/><stop offset="1" stop-color="#B8650C"/></linearGradient>
+    <linearGradient id="a9t" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFF0BE"/><stop offset="1" stop-color="#F5B323"/></linearGradient>
+    <linearGradient id="a9m" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#12A374"/><stop offset="1" stop-color="#6BF5C8"/></linearGradient>
+  </defs>
+  <circle cx="32" cy="32" r="30.5" fill="url(#a9bg)"/>
+  <circle cx="32" cy="32" r="29.2" fill="none" stroke="#F5B323" stroke-width="2.4"/>
+  <!-- พีระมิดด้านหลัง -->
+  <path d="M9 50 L32 12 L55 50 Z" fill="#1F3A8A" opacity=".85"/>
+  <path d="M32 12 L55 50 H32 Z" fill="#000" opacity=".25"/>
+  <!-- กองเหรียญสูงขึ้นเรื่อยๆ -->
+  <g stroke="#8C4F08" stroke-width=".5">
+    <rect x="12" y="46.8" width="9" height="3.2" fill="url(#a9g)"/><rect x="12" y="43.6" width="9" height="3.2" fill="url(#a9g)"/><ellipse cx="16.5" cy="43.6" rx="4.5" ry="1.6" fill="url(#a9t)"/>
+    <rect x="22.5" y="46.8" width="9" height="3.2" fill="url(#a9g)"/><rect x="22.5" y="43.6" width="9" height="3.2" fill="url(#a9g)"/><rect x="22.5" y="40.4" width="9" height="3.2" fill="url(#a9g)"/><ellipse cx="27" cy="40.4" rx="4.5" ry="1.6" fill="url(#a9t)"/>
+    <rect x="33" y="46.8" width="9" height="3.2" fill="url(#a9g)"/><rect x="33" y="43.6" width="9" height="3.2" fill="url(#a9g)"/><rect x="33" y="40.4" width="9" height="3.2" fill="url(#a9g)"/><rect x="33" y="37.2" width="9" height="3.2" fill="url(#a9g)"/><ellipse cx="37.5" cy="37.2" rx="4.5" ry="1.6" fill="url(#a9t)"/>
+    <rect x="43.5" y="46.8" width="9" height="3.2" fill="url(#a9g)"/><rect x="43.5" y="43.6" width="9" height="3.2" fill="url(#a9g)"/><rect x="43.5" y="40.4" width="9" height="3.2" fill="url(#a9g)"/><rect x="43.5" y="37.2" width="9" height="3.2" fill="url(#a9g)"/><rect x="43.5" y="34" width="9" height="3.2" fill="url(#a9g)"/><ellipse cx="48" cy="34" rx="4.5" ry="1.6" fill="url(#a9t)"/>
+  </g>
+  <!-- ลูกศรขาขึ้น -->
+  <polyline points="11,37 20,31 27,33.5 45,16" fill="none" stroke="url(#a9m)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M41.6 14.4 L49.4 12.4 L47.6 20.2 Z" fill="#6BF5C8"/>
+  <rect x="9" y="50" width="46" height="2.6" rx="1.3" fill="#F5B323"/>
+</svg>

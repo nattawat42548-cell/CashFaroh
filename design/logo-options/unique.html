@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="th"><head><meta charset="utf-8"><title>CashFaroh · โลโก้แนวคิดใหม่</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;600;700&family=Outfit:wght@700;800&display=swap" rel="stylesheet">
+<style>
+  body{margin:0;padding:28px 32px;background:#FFF6E3;font-family:'IBM Plex Sans Thai',sans-serif;color:#3A2412}
+  h1{margin:0 0 4px;font-size:26px} .lead{margin:0 0 20px;color:#7A5B3C}
+  .row{display:grid;grid-template-columns:56px 190px 1fr 330px;gap:22px;align-items:center;background:#fff;border:1px solid #EFD9B2;border-radius:20px;padding:16px 20px;margin-bottom:14px;box-shadow:0 6px 18px rgba(150,90,10,.10)}
+  .no{font-family:Outfit;font-size:34px;font-weight:800;color:#EE6F1E;text-align:center}
+  .big{width:170px;height:170px}
+  .name{font-size:19px;font-weight:700;margin:0 0 4px} .desc{font-size:14px;color:#7A5B3C;line-height:1.6;margin:0}
+  .story{font-size:13px;margin:6px 0 0;color:#0B6A4B;background:#E3F7EE;border-radius:10px;padding:6px 10px;line-height:1.5}
+  .uses{display:flex;flex-direction:column;gap:10px}
+  .hdr{display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:14px;background:linear-gradient(160deg,#FFB927,#F68B1F 55%,#E5601A)}
+  .hdr b{font-family:Outfit;font-size:20px;font-weight:800;color:#3A1E05} .hdr b span{color:#FFF3D1}
+  .hdr small{display:block;font-size:10px;color:#5B300A}
+  .minis{display:flex;align-items:center;gap:14px}
+  .appicon{width:76px;height:76px;border-radius:18px;display:grid;place-items:center;background:radial-gradient(circle at 30% 25%,#FFD067,#F5A623 45%,#E0651A);box-shadow:0 4px 10px rgba(0,0,0,.2)}
+  .appicon img{width:62px;height:62px}
+  .tiny{font-size:11px;color:#A88A68}
+</style></head><body>
+<h1>CashFaroh · โลโก้แนวคิดใหม่ 4 แบบ (มีเอกลักษณ์ ไม่ซ้ำใคร)</h1>
+<p class="lead">แต่ละแบบมี "เรื่องเล่า" เฉพาะของ CashFaroh ที่แบรนด์อื่นใช้ซ้ำไม่ได้ · แสดงขนาดใหญ่ ในหัวแอป ไอคอนมือถือ และขนาดเล็ก</p>
+<div id="rows"></div>
+<script>
+const L = [
+  ['unique-1-cartouche.svg', 'คาร์ทูชราชลัญจกร', 'กรอบวงรีที่ฟาโรห์ใช้สลักพระนาม ภายในเรียง "อักษรภาพแห่งความมั่งคั่ง" 3 ตัว: เหรียญบาท (ดวงอาทิตย์) · แท่งเทียนขาขึ้น · พีระมิดขั้นบันได', 'เรื่องเล่า: "สลักชื่อของคุณลงบนความมั่งคั่ง" ทุกคนมีคาร์ทูชของตัวเอง เหมือนฟาโรห์ · รูปทรงแนวตั้งไม่เหมือนโลโก้วงกลมทั่วไป'],
+  ['unique-2-chart-pharaoh.svg', 'ฟาโรห์จากกราฟ', 'ฟาโรห์หันข้างแบบภาพสลักอียิปต์ ผ้าเนเมสด้านหลังคือกราฟแท่งที่สูงขึ้นทีละขั้น งูบนหน้าผาก (Uraeus) คือลูกศรขาขึ้น', 'เรื่องเล่า: "ความคิดของฟาโรห์คือการเติบโต" มองไกลเป็นกราฟ มองใกล้เป็นฟาโรห์ ใช้ภาพลวงสองชั้น (negative space) จำได้ทันที'],
+  ['unique-3-apis-bull.svg', 'วัวอาพิส · Bull Market', 'วัวศักดิ์สิทธิ์อาพิสของอียิปต์ เขาประคองดวงอาทิตย์ที่เป็นเหรียญบาท สามเหลี่ยมบนหน้าผาก (ลักษณะเด่นจริงของอาพิส) เป็นลูกศรขาขึ้น', 'เรื่องเล่า: วัว = "ตลาดกระทิง" (Bull Market) ในภาษาหุ้น และอาพิสคือวัวของฟาโรห์ · คำเล่นที่ฉลาดและเป็นของ CashFaroh คนเดียว'],
+  ['unique-4-baht-nemes.svg', 'โมโนแกรม ฿ ฟาโรห์', 'ตัว "฿" สกุลเงินบาท สวมผ้าเนเมสลายทอง-ลาพิสของฟาโรห์ เส้นตั้งด้านบนเป็นลูกศรขาขึ้น', 'เรื่องเล่า: "เงินบาทที่ขึ้นครองบัลลังก์" เป็นแอปการเงินของคนไทยชัดเจน · เรียบ ใช้เป็นตัวอักษรย่อของแบรนด์ได้'],
+];
+document.getElementById('rows').innerHTML = L.map(([f, n, d, s], i) => `
+  <div class="row">
+    <div class="no">${i + 1}</div>
+    <img class="big" src="${f}" alt="">
+    <div><p class="name">แบบ ${i + 1}: ${n}</p><p class="desc">${d}</p><p class="story">${s}</p></div>
+    <div class="uses">
+      <div class="hdr"><img src="${f}" width="42" height="42" alt=""><div><b>Cash<span>Faroh</span></b><small>Bridge the Gap from Saver to Investor</small></div></div>
+      <div class="minis"><div class="appicon"><img src="${f}" alt=""></div><img src="${f}" width="40" alt=""><img src="${f}" width="28" alt=""><span class="tiny">ไอคอนมือถือ · 40px · 28px</span></div>
+    </div>
+  </div>`).join('');
+</script>
+</body></html>

@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="th"><head><meta charset="utf-8"><title>CashFaroh · รวมโลโก้ทั้งหมด</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;600;700&family=Outfit:wght@700;800&display=swap" rel="stylesheet">
+<style>
+  body{margin:0;padding:24px 28px;background:#FFF6E3;font-family:'IBM Plex Sans Thai',sans-serif;color:#3A2412}
+  h1{margin:0 0 2px;font-size:26px} .lead{margin:0 0 14px;color:#7A5B3C;font-size:14px}
+  h2{font-size:18px;margin:20px 0 8px;display:flex;align-items:center;gap:8px} h2 .tag{font-size:11px;background:#EE6F1E;color:#fff;border-radius:99px;padding:2px 9px}
+  .grid{display:grid;grid-template-columns:repeat(6,1fr);gap:10px}
+  .t{background:#fff;border:1px solid #EFD9B2;border-radius:14px;padding:10px 8px;text-align:center;box-shadow:0 3px 10px rgba(150,90,10,.08)}
+  .t img,.t svg{width:120px;height:120px;display:block;margin:0 auto}
+  .t .n{font-family:Outfit;font-weight:800;color:#EE6F1E;font-size:15px} .t .nm{font-size:12.5px;font-weight:600;line-height:1.3;margin-top:2px}
+  .new{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+  .nb{background:#fff;border:2px solid #F2A91A;border-radius:18px;padding:14px;box-shadow:0 6px 18px rgba(150,90,10,.14)}
+  .nb .top{display:flex;gap:12px;align-items:center}
+  .nb .top img{width:150px;height:150px}
+  .nb h3{margin:0;font-size:17px} .nb h3 span{font-family:Outfit;color:#EE6F1E;margin-right:4px}
+  .nb p{margin:4px 0 0;font-size:12.5px;color:#7A5B3C;line-height:1.5}
+  .uses{display:flex;align-items:center;gap:10px;margin-top:10px}
+  .hdr{display:flex;align-items:center;gap:7px;padding:7px 10px;border-radius:11px;background:linear-gradient(160deg,#FFB927,#F68B1F 55%,#E5601A);flex:1}
+  .hdr b{font-family:Outfit;font-size:15px;font-weight:800;color:#3A1E05} .hdr b span{color:#FFF3D1}
+  .ic{width:50px;height:50px;border-radius:12px;display:grid;place-items:center;background:#1C1C1E}
+</style></head><body>
+<h1>CashFaroh · รวมโลโก้ทั้งหมด</h1>
+<p class="lead">ใหม่ล่าสุด 3 แบบอยู่ด้านบน ตามด้วยทุกแบบที่เคยทำ เรียงตามลำดับ · ใช้เลขในกรอบอ้างอิงเวลาเลือก</p>
+
+<h2>🔥 ใหม่ล่าสุด: ฟาโรห์เท่ๆ การเงินและหุ้น <span class="tag">NEW</span></h2>
+<div class="new" id="new"></div>
+<div id="all"></div>
+
+<script src="anubis/logo-kit.js"></script>
+<script>
+// โลโก้แบบ 2 หลายสีพื้นหลัง (สร้างจากโค้ดเดียวกับ bg-colors.html)
+const pyrColor = (mid, edge, i, alt) => {
+  const m1 = alt ? '#C97412' : '#12A374', m2 = alt ? '#FFE08A' : '#6BF5C8';
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs>
+    <radialGradient id="pb${i}" cx=".5" cy=".25" r=".9"><stop offset="0" stop-color="${mid}"/><stop offset="1" stop-color="${edge}"/></radialGradient>
+    <linearGradient id="pg${i}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE08A"/><stop offset=".6" stop-color="#F5B323"/><stop offset="1" stop-color="#C97412"/></linearGradient>
+    <linearGradient id="pm${i}" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="${m1}"/><stop offset="1" stop-color="${m2}"/></linearGradient></defs>
+    <circle cx="32" cy="32" r="30.5" fill="url(#pb${i})"/><circle cx="32" cy="32" r="29.2" fill="none" stroke="url(#pg${i})" stroke-width="2.4"/>
+    <circle cx="18" cy="18" r="7" fill="#F5B323" opacity=".18"/><circle cx="18" cy="18" r="4.2" fill="url(#pg${i})"/>
+    <g fill="url(#pg${i})"><rect x="13" y="43" width="4.4" height="6" rx=".8"/><rect x="18.6" y="37" width="4.4" height="12" rx=".8"/><rect x="24.2" y="31" width="4.4" height="18" rx=".8"/><rect x="29.8" y="25" width="4.4" height="24" rx=".8"/><rect x="35.4" y="31" width="4.4" height="18" rx=".8"/><rect x="41" y="37" width="4.4" height="12" rx=".8"/><rect x="46.6" y="43" width="4.4" height="6" rx=".8"/></g>
+    <path d="M32 15 L36.4 23.6 H27.6 Z" fill="url(#pm${i})"/><rect x="11" y="49.5" width="42" height="2.6" rx="1.3" fill="url(#pg${i})"/>
+    <polyline points="11,45 21,39.5 27,41.5 44,25" fill="none" stroke="url(#pm${i})" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M41 22.6 L48.6 20.6 L46.6 28.2 Z" fill="${m2}"/></svg>`;
+};
+const COLORS = [['น้ำตาลเข้ม', '#3A2410', '#140B04'], ['น้ำเงินลาพิส', '#2B4CB3', '#0E1A4A'], ['กรมท่า', '#1D3557', '#08111F'], ['เขียวมรกต', '#0F6B4F', '#042419', 1], ['ม่วงราชวงศ์', '#4B2A8C', '#160A33'], ['ดำด้าน', '#2A2A2A', '#050505'], ['แดงเลือดหมู', '#7A1F1F', '#2A0606'], ['เทอร์ควอยซ์', '#0E7C86', '#03343A', 1]];
+
+const NEW = [
+  ['cool/c1-golden-mask.svg', 'หน้ากากฟาโรห์ทองคำ', 'หน้ากากทองทรงเหลี่ยมคม ดวงตาเรืองแสงมิ้นต์ งูบนหน้าผากเป็นลูกศรขาขึ้น เคราเป็นแท่งเทียน กราฟพุ่งผ่านด้านหลัง'],
+  ['cool/c2-pharaoh-strike.svg', 'ฟาโรห์จู่โจม', 'ฟาโรห์หันข้างสไตล์โลโก้ทีมอีสปอร์ต ในโล่ดำ-ทอง ลูกศรกราฟพุ่งจากด้านหลังทะลุกรอบโล่ ตาเรืองแสง ดุ เท่'],
+  ['cool/c3-market-eyes.svg', 'ดวงตาฟาโรห์จ้องตลาด', 'ครึ่งบนคือผ้าเนเมสกับดวงตาคมแบบอียิปต์ ครึ่งล่างเป็นกราฟแท่งเทียนพุ่งขึ้น มินิมอลแต่ดุดัน'],
+];
+const GROUPS = [
+  ['รุ่นแรก (มีสะพาน)', [['early/e1-pyramid-bridge.svg', 'พีระมิด + สะพาน'], ['early/e2-mint-dome-bridge.svg', 'สะพานโดมวงแหวนมิ้นต์'], ['early/e3-arch-bridge-candles.svg', 'สะพานโค้ง + แท่งเทียน']]],
+  ['ชุด 5 แบบแรก', [['logo-1-pharaoh.svg', 'ฟาโรห์ขาขึ้น'], ['logo-2-pyramid.svg', 'พีระมิดแท่งเทียน (ใช้อยู่ในแอป)'], ['logo-3-eye.svg', 'เหรียญดวงตาฮอรัส'], ['logo-4-ankh.svg', 'อังค์แห่งความมั่งคั่ง'], ['logo-5-scarab.svg', 'สคารับทูนเหรียญ']]],
+  ['พีระมิดแท่งเทียน · 8 สีพื้นหลัง', COLORS.map(([n, a, b, alt], i) => [pyrColor(a, b, i, alt), n])],
+  ['แนวคิดเอกลักษณ์ 4 แบบ', [['unique-1-cartouche.svg', 'คาร์ทูชราชลัญจกร'], ['unique-2-chart-pharaoh.svg', 'ฟาโรห์จากกราฟ'], ['unique-3-apis-bull.svg', 'วัวอาพิส Bull Market'], ['unique-4-baht-nemes.svg', 'โมโนแกรม ฿ ฟาโรห์']]],
+  ['ชุด 10 แบบ', [['v10/01-pharaoh-trader.svg', 'ฟาโรห์นักลงทุน'], ['v10/02-line-pharaoh.svg', 'ฟาโรห์เส้นทอง'], ['v10/03-pyramid-up.svg', 'พีระมิดขาขึ้น'], ['v10/04-pharaoh-coin.svg', 'เหรียญฟาโรห์'], ['v10/05-candle-nemes.svg', 'เนเมสแท่งเทียน'], ['v10/06-royal-crest.svg', 'ตราราชวงศ์'], ['v10/07-cf-monogram.svg', 'โมโนแกรม CF'], ['v10/08-market-eye.svg', 'ดวงตาจับตลาด'], ['v10/09-coin-pyramid.svg', 'กองเหรียญพีระมิด'], ['v10/10-sphinx-chart.svg', 'สฟิงซ์ขาขึ้น']]],
+  ['อนูบิส 5 แบบ (จากภาพต้นแบบ)', [[LOGO.V.classic(), 'Classic Gold'], [LOGO.V.midnight(), 'Midnight Royal'], [LOGO.V.medallion(), 'Medallion'], [LOGO.V.app(), 'App Icon'], [LOGO.V.emerald(), 'Fintech Emerald']]],
+];
+const img = (src) => src.startsWith('<svg') ? src : `<img src="${src}" alt="">`;
+let num = 0;
+document.getElementById('new').innerHTML = NEW.map(([f, n, d]) => `<div class="nb"><div class="top"><img src="${f}" alt=""><div><h3><span>${++num}</span>${n}</h3><p>${d}</p></div></div>
+  <div class="uses"><div class="hdr"><img src="${f}" width="32" alt=""><b>Cash<span>Faroh</span></b></div><div class="ic"><img src="${f}" width="42" alt=""></div><img src="${f}" width="28" alt=""></div></div>`).join('');
+document.getElementById('all').innerHTML = GROUPS.map(([g, items]) => `<h2>${g}</h2><div class="grid">${items.map(([s, n]) => `<div class="t">${img(s)}<div class="n">${++num}</div><div class="nm">${n}</div></div>`).join('')}</div>`).join('');
+</script>
+</body></html>

@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="th"><head><meta charset="utf-8"><title>CashFaroh · ความมั่งคั่งของฟาโรห์ 8 แบบ</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;600;700&family=Outfit:wght@700;800&display=swap" rel="stylesheet">
+<style>
+  body{margin:0;padding:24px 28px;background:#FFF6E3;font-family:'IBM Plex Sans Thai',sans-serif;color:#3A2412}
+  h1{margin:0 0 2px;font-size:25px} .lead{margin:0 0 16px;color:#7A5B3C;font-size:14px}
+  .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+  .card{display:grid;grid-template-columns:140px 1fr;gap:14px;align-items:center;background:#fff;border:1px solid #EFD9B2;border-radius:18px;padding:12px 14px;box-shadow:0 5px 14px rgba(150,90,10,.10)}
+  .big svg{width:140px;height:140px;display:block}
+  .name{font-size:16.5px;font-weight:700;margin:0} .name span{font-family:Outfit;color:#EE6F1E;margin-right:6px}
+  .story{font-size:12px;color:#0B6A4B;background:#E3F7EE;border-radius:8px;padding:3px 8px;display:inline-block;margin:3px 0}
+  .desc{font-size:12.5px;color:#7A5B3C;line-height:1.5;margin:2px 0 8px}
+  .uses{display:flex;align-items:center;gap:10px}
+  .hdr{display:flex;align-items:center;gap:7px;padding:6px 10px;border-radius:11px;background:linear-gradient(160deg,#FFB927,#F68B1F 55%,#E5601A)}
+  .hdr svg{width:30px;height:30px} .hdr b{font-family:Outfit;font-size:15px;font-weight:800;color:#3A1E05} .hdr b span{color:#FFF3D1}
+  .ic{width:50px;height:50px;border-radius:12px;display:grid;place-items:center;background:#1C1C1E} .ic svg{width:42px;height:42px}
+  .s28 svg{width:28px;height:28px;display:block}
+</style></head><body>
+<h1>CashFaroh · ความมั่งคั่งของฟาโรห์ 8 แบบ</h1>
+<p class="lead">ทุกแบบใช้สัญลักษณ์ที่มีอยู่จริงในอียิปต์โบราณ แล้วผูกกับความหมายทางการเงิน</p>
+<div class="grid" id="g"></div>
+<script src="wealth-kit.js"></script>
+<script>
+const L = [
+  ['treasure', 'หีบสมบัติฟาโรห์', 'ความมั่งคั่งที่สะสมไว้', 'หีบสมบัติลายฟาโรห์ เหรียญทองล้นออกมา มีประกาย · สื่อ "ความมั่งคั่ง" ตรงที่สุด'],
+  ['bullion', 'พีระมิดทองคำแท่ง', 'สร้างความมั่งคั่งทีละขั้น', 'พีระมิดที่ก่อจากทองคำแท่ง 3-2-1 ยอดเป็นศิลามิ้นต์ (Investing Ready) · เข้ากับพีระมิดความพร้อมในแอป'],
+  ['maat', 'ตาชั่งแห่งมาอัต', 'การเงินที่สมดุล', 'มาอัตคือเทพีแห่งความสมดุลและความจริง ชั่งเหรียญกับขนนก · สื่อ Health-First การเงินต้องสมดุลก่อนลงทุน'],
+  ['djed', 'เสาเจดแห่งความมั่นคง', 'รากฐานที่มั่นคง', 'เสาเจด (สัญลักษณ์ความมั่นคงของอียิปต์) สร้างจากกองเหรียญ พร้อมลูกศรขาขึ้น · สื่อการเงินมั่นคงก่อนเติบโต'],
+  ['treasury', 'ตราคลังหลวง', 'อำนาจทางการเงิน', 'คทาและแส้ (Crook & Flail) เครื่องหมายอำนาจของฟาโรห์ ไขว้บนเหรียญบาท มีมงกุฎด้านบน · ดูเป็นสถาบันการเงิน'],
+  ['crown', 'มงกุฎคู่บนกองเหรียญ', 'ราชาแห่งการออม', 'มงกุฎคู่ (Pschent) ของฟาโรห์ผู้ครองอียิปต์บนและล่าง ตั้งอยู่เหนือกองเหรียญที่สูงขึ้น · หรูหรา'],
+  ['vault', 'ห้องนิรภัยฟาโรห์', 'ปลอดภัย น่าเชื่อถือ', 'ประตูห้องนิรภัยทองคำ มีพีระมิดสลักและแป้นหมุน · สื่อความปลอดภัยของเงินและข้อมูล (PDPA)'],
+  ['khepri', 'สคารับเคปรี', 'เติบโตทุกวัน', 'เคปรีคือเทพสคารับที่กลิ้งดวงอาทิตย์ขึ้นฟ้าทุกเช้า ที่นี่กลิ้งเหรียญบาทขึ้นตามเส้นทางขาขึ้น · สื่อการออมสม่ำเสมอ'],
+];
+document.getElementById('g').innerHTML = L.map(([k, n, st, d], i) => {
+  const s = () => WEALTH.V[k]();
+  return `<div class="card"><div class="big">${s()}</div><div><p class="name"><span>${i + 1}</span>${n}</p><span class="story">${st}</span><p class="desc">${d}</p>
+    <div class="uses"><div class="hdr">${s()}<b>Cash<span>Faroh</span></b></div><div class="ic">${s()}</div><div class="s28">${s()}</div></div></div></div>`;
+}).join('');
+</script>
+</body></html>

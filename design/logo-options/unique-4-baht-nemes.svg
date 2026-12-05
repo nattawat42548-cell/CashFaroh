@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- โมโนแกรม ฿ ฟาโรห์: ตัว "฿" (สกุลเงินบาท) สวมผ้าเนเมสลายทอง-ลาพิส เส้นตั้งด้านบนเป็นงูอูเรียส/ลูกศรขาขึ้น · สื่อ "เงินบาท + ฟาโรห์" ไม่ซ้ำใคร -->
+  <defs>
+    <linearGradient id="u4bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2A1A0A"/><stop offset="1" stop-color="#0E0803"/></linearGradient>
+    <linearGradient id="u4g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFE08A"/><stop offset=".55" stop-color="#F5B323"/><stop offset="1" stop-color="#C97412"/></linearGradient>
+    <linearGradient id="u4m" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#12A374"/><stop offset="1" stop-color="#6BF5C8"/></linearGradient>
+    <clipPath id="u4b"><path d="M19 13 H35 C42.5 13 46.5 16.8 46.5 22.3 C46.5 26 44.6 28.6 41.6 29.9 C45.6 31.2 48.4 34.4 48.4 39 C48.4 45.4 43.8 50 35.8 50 H19 Z M26.5 19.6 V27.2 H33.8 C37 27.2 38.8 25.8 38.8 23.4 C38.8 21 37 19.6 33.8 19.6 Z M26.5 33.4 V43.4 H34.6 C38.4 43.4 40.4 41.6 40.4 38.4 C40.4 35.2 38.4 33.4 34.6 33.4 Z" fill-rule="evenodd"/></clipPath>
+  </defs>
+  <rect x="2" y="2" width="60" height="60" rx="16" fill="url(#u4bg)"/>
+  <rect x="2" y="2" width="60" height="60" rx="16" fill="none" stroke="url(#u4g)" stroke-width="2.2"/>
+  <!-- ตัว B ลายผ้าเนเมส -->
+  <g clip-path="url(#u4b)">
+    <rect width="64" height="64" fill="url(#u4g)"/>
+    <g fill="#22408F"><rect y="16.2" width="64" height="2.2"/><rect y="21.6" width="64" height="2.2"/><rect y="27" width="64" height="2.2"/><rect y="32.4" width="64" height="2.2"/><rect y="37.8" width="64" height="2.2"/><rect y="43.2" width="64" height="2.2"/></g>
+  </g>
+  <!-- เส้นตั้งของ ฿: ล่างทอง บนเป็นลูกศรขาขึ้น (งูอูเรียส) -->
+  <rect x="28.4" y="50" width="4.4" height="7.5" rx="1.4" fill="url(#u4g)"/>
+  <rect x="28.4" y="8.8" width="4.4" height="5" fill="url(#u4m)"/>
+  <path d="M30.6 3.6 L36.2 10.2 H25 Z" fill="#6BF5C8"/>
+</svg>

@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="a3bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#14245E"/><stop offset="1" stop-color="#070D24"/></linearGradient>
+    <linearGradient id="a3l" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFE29A"/><stop offset="1" stop-color="#F5B323"/></linearGradient>
+    <linearGradient id="a3r" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#D98A16"/><stop offset="1" stop-color="#8C4F08"/></linearGradient>
+    <linearGradient id="a3m" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#12A374"/><stop offset="1" stop-color="#6BF5C8"/></linearGradient>
+  </defs>
+  <rect x="2" y="2" width="60" height="60" rx="16" fill="url(#a3bg)"/>
+  <circle cx="47" cy="17" r="5" fill="#F5B323" opacity=".9"/>
+  <path d="M8 52 L32 14 L32 52 Z" fill="url(#a3l)"/>
+  <path d="M32 14 L56 52 L32 52 Z" fill="url(#a3r)"/>
+  <g stroke="#8C4F08" stroke-width=".6" opacity=".35"><line x1="14" y1="42.5" x2="50" y2="42.5"/><line x1="20" y1="33" x2="44" y2="33"/><line x1="26" y1="23.5" x2="38" y2="23.5"/></g>
+  <!-- กราฟไต่ขึ้นตามสันพีระมิดแล้วพุ่งทะลุยอด -->
+  <polyline points="10,50 19,41 23,44 31.5,30 34,33 42,11" fill="none" stroke="url(#a3m)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M38.2 10.4 L44.4 6 L45.4 13.6 Z" fill="#6BF5C8"/>
+  <rect x="6" y="52" width="52" height="3" rx="1.5" fill="url(#a3l)"/>
+</svg>

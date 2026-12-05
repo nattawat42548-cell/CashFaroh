@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- เท่ 1 · หน้ากากฟาโรห์ทองคำ: ทรงเหลี่ยมคม ดวงตาเรืองแสงมิ้นต์ งูบนหน้าผากเป็นลูกศร เคราเป็นแท่งเทียน กราฟพุ่งทะลุด้านหลัง -->
+  <defs>
+    <radialGradient id="c1bg" cx=".5" cy=".38" r=".75"><stop offset="0" stop-color="#1B2C5C"/><stop offset="1" stop-color="#05080F"/></radialGradient>
+    <linearGradient id="c1g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFF0B3"/><stop offset=".45" stop-color="#F5B323"/><stop offset="1" stop-color="#A65F0A"/></linearGradient>
+    <linearGradient id="c1f" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#FFD670"/><stop offset=".5" stop-color="#E9A12A"/><stop offset="1" stop-color="#B8700E"/></linearGradient>
+    <linearGradient id="c1m" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#0FA372"/><stop offset="1" stop-color="#7CFFD6"/></linearGradient>
+    <filter id="c1glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="1.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    <clipPath id="c1n"><path d="M32 6 L44.5 10.5 L49.5 23 L54 51 L43 47.5 L42 29 L22 29 L21 47.5 L10 51 L14.5 23 L19.5 10.5 Z"/></clipPath>
+  </defs>
+  <circle cx="32" cy="32" r="30.5" fill="url(#c1bg)"/>
+  <!-- กราฟพุ่งทะลุด้านหลัง -->
+  <polyline points="5,46 14,38 19,41 29,27 35,31 57,8" fill="none" stroke="url(#c1m)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" opacity=".9" filter="url(#c1glow)"/>
+  <!-- ผ้าเนเมสทรงเหลี่ยม -->
+  <g clip-path="url(#c1n)">
+    <rect width="64" height="64" fill="url(#c1g)"/>
+    <g fill="#14245E"><path d="M0 15 L64 15 L64 17.2 L0 17.2Z"/><path d="M0 20.2 L64 20.2 L64 22.4 L0 22.4Z"/><path d="M0 31 L64 33 L64 35.4 L0 33.4Z"/><path d="M0 37 L64 39 L64 41.4 L0 39.4Z"/><path d="M0 43 L64 45 L64 47.4 L0 45.4Z"/></g>
+  </g>
+  <path d="M32 6 L44.5 10.5 L49.5 23 L54 51 L43 47.5 L42 29 L22 29 L21 47.5 L10 51 L14.5 23 L19.5 10.5 Z" fill="none" stroke="#FFE7A0" stroke-width="1" stroke-linejoin="round"/>
+  <!-- ใบหน้าหน้ากากทองเหลี่ยม -->
+  <path d="M22.6 23.5 L41.4 23.5 L41.4 36 L36.4 44 L27.6 44 L22.6 36 Z" fill="url(#c1f)"/>
+  <path d="M22.6 23.5 L32 23.5 L32 44 L27.6 44 L22.6 36 Z" fill="#FFF0B3" opacity=".22"/>
+  <rect x="21.6" y="21.4" width="20.8" height="3.4" fill="#14245E"/>
+  <rect x="21.6" y="21.4" width="20.8" height="1" fill="#FFE7A0"/>
+  <!-- ดวงตาเรืองแสง -->
+  <path d="M24.4 30.4 L30.6 28.8 L30.2 31.6 L25 31.6 Z M39.6 30.4 L33.4 28.8 L33.8 31.6 L39 31.6 Z" fill="#14245E"/>
+  <path d="M25.6 30.6 L29.8 29.6 L29.6 31 L26 31.1 Z M38.4 30.6 L34.2 29.6 L34.4 31 L38 31.1 Z" fill="#7CFFD6" filter="url(#c1glow)"/>
+  <path d="M24.4 31.4 L21.8 33 M39.6 31.4 L42.2 33" stroke="#14245E" stroke-width="1.1" stroke-linecap="round"/>
+  <path d="M31 32.6 L32 37 L33 32.6" fill="none" stroke="#8C4F08" stroke-width=".9"/>
+  <path d="M28.8 39.8 L35.2 39.8" stroke="#7A3F05" stroke-width="1.1" stroke-linecap="round"/>
+  <!-- เครา = แท่งเทียน -->
+  <path d="M29.4 44 L34.6 44 L34 56 L30 56 Z" fill="url(#c1g)"/>
+  <g stroke="#14245E" stroke-width=".8"><line x1="29.6" y1="47" x2="34.4" y2="47"/><line x1="29.8" y1="50" x2="34.2" y2="50"/><line x1="30" y1="53" x2="34" y2="53"/></g>
+  <!-- งูอูเรียส = ลูกศรขาขึ้นเรืองแสง -->
+  <path d="M32 4.5 L37 11.2 H34 V17 H30 V11.2 H27 Z" fill="url(#c1m)" filter="url(#c1glow)"/>
+  <circle cx="32" cy="32" r="29.6" fill="none" stroke="url(#c1g)" stroke-width="2.2"/>
+</svg>

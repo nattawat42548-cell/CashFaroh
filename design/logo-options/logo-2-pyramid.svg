@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- แบบ 2: พีระมิดแท่งเทียน · พีระมิดสร้างจากแท่งกราฟหุ้น ยอดเป็นศิลามิ้นต์ (Investing Ready) + เส้นกราฟพุ่งขึ้น + ดวงอาทิตย์ทอง -->
+  <defs>
+    <radialGradient id="p2bg" cx=".5" cy=".25" r=".9"><stop offset="0" stop-color="#3A2410"/><stop offset="1" stop-color="#140B04"/></radialGradient>
+    <linearGradient id="p2g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFE08A"/><stop offset=".6" stop-color="#F5B323"/><stop offset="1" stop-color="#C97412"/></linearGradient>
+    <linearGradient id="p2m" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#12A374"/><stop offset="1" stop-color="#6BF5C8"/></linearGradient>
+  </defs>
+  <circle cx="32" cy="32" r="30.5" fill="url(#p2bg)"/>
+  <circle cx="32" cy="32" r="29.2" fill="none" stroke="url(#p2g)" stroke-width="2.4"/>
+  <circle cx="18" cy="18" r="7" fill="#F5B323" opacity=".18"/>
+  <circle cx="18" cy="18" r="4.2" fill="url(#p2g)"/>
+  <!-- แท่งพีระมิด (สูงขึ้นสู่ยอด) -->
+  <g fill="url(#p2g)">
+    <rect x="13" y="43" width="4.4" height="6" rx=".8"/>
+    <rect x="18.6" y="37" width="4.4" height="12" rx=".8"/>
+    <rect x="24.2" y="31" width="4.4" height="18" rx=".8"/>
+    <rect x="29.8" y="25" width="4.4" height="24" rx=".8"/>
+    <rect x="35.4" y="31" width="4.4" height="18" rx=".8"/>
+    <rect x="41" y="37" width="4.4" height="12" rx=".8"/>
+    <rect x="46.6" y="43" width="4.4" height="6" rx=".8"/>
+  </g>
+  <g stroke="#FFE7A8" stroke-width=".9" opacity=".8">
+    <line x1="15.2" y1="40.5" x2="15.2" y2="43"/><line x1="20.8" y1="34.5" x2="20.8" y2="37"/><line x1="26.4" y1="28.5" x2="26.4" y2="31"/>
+    <line x1="37.6" y1="28.5" x2="37.6" y2="31"/><line x1="43.2" y1="34.5" x2="43.2" y2="37"/><line x1="48.8" y1="40.5" x2="48.8" y2="43"/>
+  </g>
+  <!-- ศิลายอดพีระมิด -->
+  <path d="M32 15 L36.4 23.6 H27.6 Z" fill="url(#p2m)"/>
+  <rect x="11" y="49.5" width="42" height="2.6" rx="1.3" fill="url(#p2g)"/>
+  <!-- เส้นกราฟขาขึ้น -->
+  <polyline points="11,45 21,39.5 27,41.5 44,25" fill="none" stroke="url(#p2m)" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M41 22.6 L48.6 20.6 L46.6 28.2 Z" fill="#6BF5C8"/>
+</svg>

@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="a2g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFE29A"/><stop offset="1" stop-color="#E8961A"/></linearGradient>
+  </defs>
+  <rect x="2" y="2" width="60" height="60" rx="16" fill="#101418"/>
+  <g fill="none" stroke="url(#a2g)" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+    <!-- ผ้าเนเมสแบบเส้น -->
+    <path d="M32 9 C22.5 9 18.5 15 17.5 23 L14.5 47 L23.5 44 M32 9 C41.5 9 45.5 15 46.5 23 L49.5 47 L40.5 44"/>
+    <path d="M17.2 30 L23 30 M16.6 35.5 L23 35.5 M16 41 L23 41 M46.8 30 L41 30 M47.4 35.5 L41 35.5 M48 41 L41 41"/>
+    <!-- ใบหน้า -->
+    <path d="M23.5 22 H40.5 V34 C40.5 40 36.8 44 32 44 C27.2 44 23.5 40 23.5 34 Z"/>
+    <path d="M26.5 30 q2.4-1.8 4.6 0 q-2.3 1.6 -4.6 0 M32.9 30 q2.4-1.8 4.6 0 q-2.3 1.6 -4.6 0" stroke-width="1.6"/>
+    <path d="M29.6 38.2 q2.4 1.2 4.8 0" stroke-width="1.6"/>
+  </g>
+  <!-- เครา = กราฟเส้นขาขึ้น -->
+  <polyline points="22,56 28,51 33,53.5 42,46" fill="none" stroke="#2FE0A6" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M39 44.2 L45.2 43.2 L44.2 49.4 Z" fill="#2FE0A6"/>
+  <!-- งูอูเรียส = ลูกศรขาขึ้น -->
+  <path d="M32 21 V13" stroke="#2FE0A6" stroke-width="2.6" stroke-linecap="round"/>
+  <path d="M28 14.6 L32 8.6 L36 14.6 Z" fill="#2FE0A6"/>
+</svg>
