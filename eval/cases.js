@@ -57,6 +57,10 @@ window.CASES = {
       expect: { dti: 0, saving_rate: 0, emergency_months: 0, status: 'preparing' } },
     { name: 'DTI เท่ากับเกณฑ์พอดี 40%', p: { income: 30000, expenses: 12000, debt: 12000, liquid: 80000, overspend: 'never', horizon: 'gt5', quizCorrect: 5, unpaidCard: false, arrears: false },
       expect: { dti: 0.4, notStatus: 'preparing' } },
+    { name: 'เงินสำรอง 4 เดือน · รายได้ประจำ (ขั้นต่ำ 3 เดือน)', p: { income: 40000, expenses: 20000, debt: 4500, liquid: 80000, incomeType: 'salary', drawdown: 'hold', horizon: 'gt5', quizCorrect: 5, unpaidCard: false, arrears: false },
+      expect: { emergency_months: 4, status: 'ready' } },
+    { name: 'เงินสำรอง 4 เดือน · รายได้ไม่แน่นอน (ขั้นต่ำ 6 เดือน)', p: { income: 40000, expenses: 20000, debt: 4500, liquid: 80000, incomeType: 'irregular', drawdown: 'hold', horizon: 'gt5', quizCorrect: 5, unpaidCard: false, arrears: false },
+      expect: { emergency_months: 4, status: 'building' } },
   ],
   /* H · ชุดทดสอบแยก (holdout) เขียนหลังปรับกฎแล้ว และไม่นำไปปรับกฎ → ใช้รายงานความแม่นยำจริง */
   holdout: {

@@ -17,7 +17,7 @@
     tasksDone: {}, chat: [], audit: [], lastAssessed: null,
     sim: { extra: 500, crash: false, crashPct: 20, incomeDrop: false, dropPct: 20, ret: 5 },
     discover: { type: 'all', compare: [], symbol: '', market: 'th' },
-    readyConsent: false,
+    readyConsent: false, skipAck: {},
     ai: { url: '', token: '', provider: 'search', shareFacts: false },
     alerts: [], alertsDismissed: [], marketSeen: {}, notify: false,
   });
@@ -27,6 +27,7 @@
   S.ai = Object.assign(defaults().ai, S.ai || {}, { provider: 'search', shareFacts: false });
   S.audit = (S.audit || []).filter((a) => a.t >= Date.now() - 90 * 864e5); // PDPA: ลบ log ที่เก่ากว่า 90 วันทุกครั้งที่เปิดแอป
   S.discover = Object.assign(defaults().discover, S.discover || {});
+  S.skipAck = S.skipAck || {};
   const save = () => localStorage.setItem(KEY, JSON.stringify({ ...S, chat: S.chat.filter((c) => !c.typing) }));
   const P = () => S.profile;
 
@@ -176,6 +177,7 @@
         ${steps.map((s, i) => `<div class="j-step ${i < stepIdx ? 'done' : i === stepIdx ? 'now' : ''}" style="width:${100 - i * 11}%"><span class="n">${i < stepIdx ? '✓' : i + 1}</span>${s}</div>`).join('')}
       </div>
       <p class="tiny" style="text-align:center;margin:10px 0 0">ไต่ขึ้นทีละขั้น จากฐานสู่ยอดพีระมิด</p>
+      <button class="btn btn-lapis btn-block btn-sm" style="margin-top:10px" data-go="learn">${I.book} บทเรียน + ควิซความรู้ 5 ข้อ ${p.quizCorrect == null ? '(ยังไม่ได้ทำ)' : `(ถูก ${p.quizCorrect}/${C.quiz_total})`}</button>
     </section>
 
     <section class="card">
@@ -197,7 +199,7 @@
       <button class="tile" style="--c:var(--gold)" data-go="discover"><span class="ic">${I.invest}</span><b>Discover</b><span>เทียบกองทุน + Jargon Buster</span></button>
       <button class="tile" style="--c:var(--green)" data-go="sim"><span class="ic">${I.sim}</span><b>Simulator</b><span>คุณ vs Financial Twin</span></button>
     </div>
-    <div class="callout gold small" style="margin-top:14px">⏰ ${due == null ? 'ยังไม่เคยทำแบบประเมิน 19 ข้อ ลองทำเพื่อให้ผลแม่นขึ้น' : `ประเมินใหม่อีก ${due} วัน (ทุก ${C.reassess_months} เดือน)`} <button class="link" data-go="assess">ทำแบบประเมิน →</button></div>`;
+    <div class="callout gold small" style="margin-top:14px">⏰ ${due == null ? 'ยังไม่เคยทำแบบประเมิน 10 ข้อ (ประมาณ 2 นาที) ลองทำเพื่อให้ผลแม่นขึ้น' : `ประเมินใหม่อีก ${due} วัน (ทุก ${C.reassess_months} เดือน)`} <button class="link" data-go="assess">ทำแบบประเมิน →</button></div>`;
   }
 
   /* =================== HEALTH CHECK =================== */
@@ -256,69 +258,81 @@
       <button class="btn btn-green btn-block" type="submit">บันทึกและคำนวณใหม่</button></form>`;
   }
 
-  /* =================== ASSESSMENT (19 ข้อ) =================== */
-  const AS = { i: 0, ans: {}, done: false, review: false };
+  /* =================== ASSESSMENT (10 ข้อ · ปุ่มกดเลือกช่วง ≈ 2 นาที) =================== */
+  const AS = { i: 0, ans: {}, pre: {}, done: false };
+  /** ตัวเลือกที่ตรงกับโปรไฟล์ปัจจุบัน (ทำซ้ำได้เร็ว) */
+  function matchOption(q, p) {
+    return q.options.findIndex((o) => o.range
+      ? p[q.key] != null && +p[q.key] >= o.range[0] && +p[q.key] < o.range[1]
+      : Object.entries(o.set).every(([k, v]) => p[k] === v));
+  }
   function startAssess() {
     const p = P();
-    AS.i = 0; AS.done = false; AS.review = false;
-    AS.ans = {};
-    D.questions.forEach((q) => { if (q.type !== 'quiz' && p[q.key] != null) AS.ans[q.key] = p[q.key]; });
+    AS.i = 0; AS.done = false; AS.ans = {}; AS.pre = {};
+    if (S.lastAssessed) D.questions.forEach((q) => { const k = matchOption(q, p); if (k >= 0) AS.ans[q.key] = AS.pre[q.key] = k; });
   }
   function assess() {
     if (AS.done) return assessResult();
-    const q = D.questions[AS.i], sec = D.sections.find((s) => s.id === q.sec);
+    const total = D.questions.length, q = D.questions[AS.i], sec = D.sections.find((s) => s.id === q.sec);
     const v = AS.ans[q.key];
-    let body = '';
-    if (q.type === 'number') {
-      body = `<div class="input-wrap"><input class="input" id="qnum" inputmode="numeric" placeholder="0" value="${v === '' || v == null ? '' : fmt(v)}" aria-label="${esc(q.q)}"><span class="unit">${q.unit}</span></div>
-      ${q.hint ? `<p class="tiny" style="margin-top:8px">💡 ${q.hint}</p>` : ''}`;
-    } else {
-      const opts = q.type === 'yesno' ? [[true, 'มี / เคย'], [false, 'ไม่มี / ไม่เคย']] : q.options;
-      body = opts.map(([k, l]) => `<button class="opt ${v === k ? 'on' : ''}" data-opt='${JSON.stringify(k)}'><span class="rd"></span>${l}</button>`).join('');
-      if (q.type === 'quiz') body += '<p class="tiny">ควิซนี้มีคำตอบที่ถูก ไม่ต้องกังวล ข้อที่ผิดจะมีคำอธิบายให้ตอนท้าย</p>';
-    }
-    const ok = v !== undefined && v !== '';
-    return `${hero({ eyebrow: `แบบประเมินความพร้อม · ข้อ ${q.n}/19`, title: `${sec.icon} ส่วนที่ ${sec.id}: ${sec.name}`, back: 'home' })}
+    const answered = D.questions.filter((x) => AS.ans[x.key] != null).length;
+    const left = Math.max(0, total - AS.i) * D.SECONDS_PER_QUESTION;
+    return `${hero({ eyebrow: `แบบประเมินความพร้อม · ข้อ ${q.n}/${total}`, title: `${sec.icon} ${sec.name}`, back: 'home' })}
       <section class="card lift egypt">
-        <div class="q-progress">${D.questions.map((_, i) => `<i class="${i < AS.i ? 'on' : i === AS.i ? 'cur' : ''}"></i>`).join('')}</div>
-        <div class="q-sec">ข้อ ${q.n}</div>
+        <div class="q-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${answered}" aria-label="ความคืบหน้า"><i style="width:${(answered / total) * 100}%"></i></div>
+        <div class="row between tiny" style="margin:6px 0 12px"><span>ตอบแล้ว ${answered}/${total}</span><span>เหลือประมาณ ${left >= 60 ? Math.ceil(left / 60) + ' นาที' : left + ' วินาที'}</span></div>
         <div class="q-title">${q.q}</div>
-        ${body}
+        ${q.unit ? `<p class="tiny" style="margin:-4px 0 10px">หน่วย: ${q.unit} · เลือกช่วงที่ใกล้เคียง</p>` : ''}
+        <div class="opt-grid ${q.options.length > 4 ? 'two' : ''}">${q.options.map((o, k) => `<button class="opt ${v === k ? 'on' : ''}" data-opt="${k}" aria-pressed="${v === k}"><span class="rd"></span>${o.l}</button>`).join('')}</div>
+        ${q.hint ? `<p class="tiny" style="margin-top:8px">💡 ${q.hint}</p>` : ''}
       </section>
       <div class="grid2">
         <button class="btn btn-ghost" data-act="qprev" ${AS.i === 0 ? 'disabled' : ''}>← ย้อนกลับ</button>
-        <button class="btn btn-gold" data-act="qnext" id="qnext" ${ok ? '' : 'disabled'}>${AS.i === D.questions.length - 1 ? 'ดูผลลัพธ์ ✓' : 'ถัดไป →'}</button>
+        <button class="btn btn-gold" data-act="qnext" id="qnext" ${v != null ? '' : 'disabled'}>${AS.i === total - 1 ? 'ดูผลลัพธ์ ✓' : 'ถัดไป →'}</button>
       </div>
-      <p class="tiny" style="text-align:center;margin-top:12px">ใช้เวลาประมาณ 5–7 นาที · ส่วนที่ 6 (Suitability) ทำเมื่อถึง Investing Ready</p>`;
+      <p class="tiny" style="text-align:center;margin-top:12px">${total} ข้อ ใช้เวลาประมาณ ${Math.ceil((total * D.SECONDS_PER_QUESTION) / 60)} นาที · ควิซความรู้อยู่ในหน้าบทเรียน · Suitability ทำเมื่อถึง Investing Ready</p>`;
   }
   function finishAssess() {
     const p = P();
-    D.questions.forEach((q) => { if (q.type !== 'quiz') p[q.key] = q.type === 'number' ? +AS.ans[q.key] || 0 : AS.ans[q.key]; });
-    p.quizCorrect = D.questions.filter((q) => q.type === 'quiz' && AS.ans[q.key] === q.answer).length;
-    p.quizAnswers = Object.fromEntries(D.questions.filter((q) => q.type === 'quiz').map((q) => [q.key, AS.ans[q.key]]));
-    S.lastAssessed = Date.now(); S.tasksDone = {};
+    // ข้อที่ไม่ได้เปลี่ยนคำตอบ เก็บตัวเลขเดิมไว้ (อาจเป็นตัวเลขจริงที่แก้ในหน้าสุขภาพการเงิน)
+    D.questions.forEach((q) => { const k = AS.ans[q.key]; if (k != null && k !== AS.pre[q.key]) Object.assign(p, q.options[k].set); });
+    ['saving', 'overspend', 'survive', 'insurance', 'goalAmount'].forEach((k) => delete p[k]); // คำถามชุดเก่า ไม่ใช้แล้ว
+    S.lastAssessed = Date.now(); S.tasksDone = {}; S.skipAck = {};
     save(); AS.done = true;
   }
   function assessResult() {
-    const p = P(), st = E.status(p);
-    const quiz = D.questions.filter((q) => q.type === 'quiz');
-    const wrong = quiz.filter((q) => p.quizAnswers?.[q.key] !== q.answer);
+    const p = P(), st = E.status(p), m = E.metrics(p), rec = E.recommendedTier(p);
     return `${hero({ eyebrow: 'ผลการประเมิน', title: 'พีระมิดความพร้อมของคุณ', back: 'home' })}
       <section class="card lift egypt" style="text-align:center">
         <div style="display:flex;justify-content:center">${pyramidSVG(st.score, st.key)}</div>
         <div class="pyr-score" style="margin-top:6px">${st.score}<small>/100</small></div>
         <span class="pill ${st.key}">${st.label} · ${st.th}</span>
         <ul style="text-align:left;font-size:13px;margin:12px 0 0;padding-left:18px">${st.reasons.map((r) => `<li>${esc(r)}</li>`).join('')}</ul>
+        <p class="tiny" style="margin:10px 0 0">ตัวเลขมาจากช่วงที่คุณเลือก (ค่ากลางของช่วง) · DTI ${pc(m.dti)} · เงินสำรอง ${m.emergency_months.toFixed(1)} เดือน (ขั้นต่ำ ${m.emergency_min_months}${m.irregular ? ' เพราะรายได้ไม่แน่นอน' : ''}) · <button class="link" data-go="health">แก้เป็นตัวเลขจริง</button></p>
       </section>
-      <section class="card">
-        <h2><span class="glyph">𓂀</span>ควิซความรู้: ถูก ${p.quizCorrect}/${C.quiz_total} ${p.quizCorrect >= C.quiz_pass ? '<span class="pill ready">ผ่าน</span>' : '<span class="pill building">ยังไม่ผ่าน</span>'}</h2>
-        ${wrong.length ? wrong.map((q) => `<div class="callout lapis small" style="margin-bottom:8px"><b>ข้อ ${q.n}: ${q.q}</b><br>คำตอบที่ถูก: <b>${q.options.find((o) => o[0] === q.answer)[1]}</b><br>${q.explain}<br><button class="link" data-jargon="${q.jargon}">📖 เปิด Jargon Buster</button></div>`).join('') : '<p class="small pos">ตอบถูกทุกข้อ เยี่ยมมาก!</p>'}
-      </section>
+      <section class="card"><h2><span class="glyph">𓉴</span>เริ่มเล็ก โตตามฐาน</h2>
+        <p class="small" style="margin:0">ขั้นที่แนะนำตอนนี้: <b>${rec.th}</b> (กองทุนความเสี่ยงไม่เกินระดับ ${rec.max_risk}) · ${esc(rec.desc)}</p></section>
+      ${p.quizCorrect == null || p.quizCorrect < C.quiz_pass ? `<section class="callout lapis small"><b>📚 ควิซความรู้ 5 ข้อ</b> ย้ายไปอยู่ในหน้าบทเรียนแล้ว ${p.quizCorrect == null ? 'ยังไม่ได้ทำ' : `ล่าสุดถูก ${p.quizCorrect}/${C.quiz_total}`} · ต้องผ่านจึงจะถึง Investing Ready<br><button class="btn btn-lapis btn-sm" style="margin-top:8px" data-go="learn">ไปหน้าบทเรียน →</button></section>` : ''}
       ${p.horizon === 'lt1' ? '<div class="callout gold small">💡 เป้าหมายของคุณต้องใช้เงินภายใน 1 ปี แนะนำให้ "ออม" ในที่ปลอดภัยแทนการลงทุน</div>' : ''}
       <div class="grid2" style="margin-top:12px">
         <button class="btn btn-ghost" data-go="health">ดูรายละเอียด</button>
         <button class="btn btn-gold" data-ask="อยากเริ่มลงทุน ต้องทำอะไรก่อน">รับแผนจาก AI</button>
       </div>`;
+  }
+
+  /* =================== LEARN: บทเรียน + ควิซความรู้ 5 ข้อ =================== */
+  function learn() {
+    const p = P(), qa = p.quizAnswers || {}, quiz = D.lessonQuiz;
+    const done = E.quizScore(qa, quiz);
+    return `${hero({ eyebrow: 'บทเรียน · LEARN', title: 'พื้นฐานก่อนลงทุน', sub: 'อ่านศัพท์สำคัญ แล้วทำควิซ 5 ข้อ (ผ่าน ' + C.quiz_pass + '/' + C.quiz_total + ' = เกณฑ์ความรู้)', back: 'home' })}
+      <section class="card"><h2><span class="glyph">𓏛</span>ศัพท์ที่ควรรู้</h2>
+        <div class="chips">${['risk', 'diversify', 'nav', 'equity', 'bond', 'inflation', 'fee', 'dca', 'emergency', 'dti', 'factsheet', 'suitability'].map((k) => `<button class="jargon-chip" data-jargon="${k}">${D.jargon[k].word}</button>`).join('')}</div></section>
+      <h2 class="sec-title"><span class="glyph">𓂀</span>ควิซความรู้ ${done == null ? '' : `· ถูก ${done}/${C.quiz_total} ${done >= C.quiz_pass ? '<span class="pill ready">ผ่าน</span>' : '<span class="pill building">ยังไม่ผ่าน</span>'}`}</h2>
+      ${quiz.map((q, i) => { const a = qa[q.key]; return `<section class="card"><div class="q-sec">ข้อ ${i + 1}</div><div class="q-title" style="font-size:16px">${q.q}</div>
+        ${q.options.map(([k, l]) => `<button class="opt ${a == null ? '' : k === q.answer ? 'ok' : k === a ? 'bad' : ''}" data-lq="${q.key}" data-la="${k}" ${a != null ? 'disabled' : ''}><span class="rd"></span>${l}</button>`).join('')}
+        ${a != null ? `<div class="callout ${a === q.answer ? 'green' : 'lapis'} small">${a === q.answer ? '✓ ถูกต้อง' : '✕ ยังไม่ถูก'} · ${q.explain} <button class="link" data-jargon="${q.jargon}">📖 Jargon Buster</button></div>` : ''}</section>`; }).join('')}
+      ${Object.keys(qa).length ? '<button class="btn btn-ghost btn-block" data-act="quiz-reset">ทำควิซใหม่</button>' : ''}
+      <p class="tiny" style="text-align:center;margin-top:10px">คำอธิบายสรุปจาก Jargon Buster ของแอป · ดูแหล่งอ้างอิงในแต่ละคำ</p>`;
   }
 
   /* =================== AI COACH =================== */
@@ -713,6 +727,8 @@
         <div data-news="${esc(newsQ)}"></div>
       </section>
 
+      <h2 class="sec-title"><span class="glyph">𓉴</span>เริ่มเล็ก โตตามฐาน</h2>
+      <section class="card">${pyramidGuide(p)}</section>
       <h2 class="sec-title"><span class="glyph">𓉐</span>กองทุนตามระดับความเสี่ยง</h2>
       <section class="card">
         <div class="risk-banner"><span class="lvl">${lvl}</span><div><b>ความเสี่ยงที่คุณรับได้: ระดับ ${lvl}</b><div class="tiny">${p.suitabilityDone ? 'จากแบบประเมิน Suitability' : 'ค่าสาธิต · จะแม่นยำเมื่อทำ Suitability Test'}</div>
@@ -728,11 +744,22 @@
         ? '<section class="callout green" style="margin-top:10px"><b>คุณถึง Investing Ready แล้ว</b><br><span class="small">ถ้าสนใจ ดูขั้นตอนเปิดบัญชีกับ Trinity Securities ได้ (ตามความสมัครใจ ไม่มีกำหนดเวลา)</span><br><button class="btn btn-green btn-sm" style="margin-top:8px" data-go="ready">ดูขั้นตอนเปิดบัญชี →</button></section>'
         : `<section class="callout gold small" style="margin-top:10px">🔒 ปุ่มเปิดบัญชีจะปรากฏเมื่อคุณถึง <b>Investing Ready</b> · ตอนนี้โฟกัสที่ ${esc(E.plan(p).steps[0] ? E.plan(p).steps[0].title : 'แผนของคุณ')} ก่อน</section>`}`;
   }
+  /** พีระมิด ฐาน → กลาง → ยอด: แสดงขั้นที่แนะนำตามตัวเลขของผู้ใช้ (คำนวณใน engine) */
+  function pyramidGuide(p) {
+    const rec = E.recommendedTier(p), tiers = C.pyramid.tiers, ri = tiers.indexOf(rec);
+    return `<p class="small" style="margin:0 0 10px">แนะนำให้ไต่ทีละขั้นจากฐาน ขั้นที่เหมาะกับคุณตอนนี้: <b>${rec.th}</b> · ขั้นที่สูงกว่าดูได้ แต่ต้องกดรับทราบความเสี่ยงก่อน</p>
+      <div class="pyr-tiers">${[...tiers].reverse().map((t) => { const i = tiers.indexOf(t), lo = i ? tiers[i - 1].max_risk + 1 : 1;
+        return `<div class="pt ${i <= ri ? 'ok' : 'skip'} ${t === rec ? 'now' : ''}" style="width:${60 + (tiers.length - 1 - i) * 20}%"><b>${t.th}</b> · เสี่ยง ${lo}–${t.max_risk}${t === rec ? ' · แนะนำ' : i > ri ? ' · ⚠️ ข้ามขั้น' : ' ✓'}<div class="tiny">${esc(t.desc)}</div></div>`; }).join('')}</div>
+      <p class="tiny" style="margin:8px 0 0">🔒 Risk Lock ยังทำงานแยกกัน: กองทุนที่เสี่ยงเกินระดับ ${p.riskLevel || C.default_risk_level} ที่คุณรับได้ถูกล็อกเสมอ</p>`;
+  }
+  const needsSkipAck = (f, p) => E.isProductAllowed(f, p) && !!E.skipWarning(f, p) && !S.skipAck[f.id];
   function fundCard(f, p) {
     const ok = E.isProductAllowed(f, p);
     const lvl = p.riskLevel || C.default_risk_level;
     const sel = S.discover.compare.includes(f.id);
+    const skip = ok && E.skipWarning(f, p);
     return `<article class="card fund ${ok ? '' : 'locked'}">
+      ${skip ? `<div class="skip-tag">⚠️ ข้ามขั้น: ขั้น${skip.tier.th} (แนะนำ: ${skip.recommended.th})${S.skipAck[f.id] ? ' · รับทราบความเสี่ยงแล้ว' : ''}</div>` : ''}
       <div class="row1"><div><span class="pill building" style="font-size:11px">${f.typeTh}</span><h3 style="margin-top:6px">${f.name}</h3></div>
         ${ok ? `<label class="row tiny" style="gap:6px"><input type="checkbox" class="cmp-check" data-cmp="${f.id}" ${sel ? 'checked' : ''}>เทียบ</label>` : ''}</div>
       <div class="row between tiny" style="margin-top:10px"><span>ความเสี่ยงระดับ ${f.risk}</span><span>${D.riskNames[f.risk]}</span></div>
@@ -887,7 +914,7 @@
       <p class="lead">แอปทั่วไปถามว่า "อยากซื้ออะไร" แต่เราถามว่า <b>"วันนี้คุณพร้อมสร้างความมั่งคั่งแล้วหรือยัง?"</b> มาก่อพีระมิดการเงินของคุณทีละขั้น ตั้งแต่ฐานไปจนถึงยอดทองคำ</p>
       <div class="w-card">
         <label class="consent" style="border:0;padding:0;background:none"><input type="checkbox" id="wconsent" ${S.consent ? 'checked' : ''}><span class="small">ฉันยินยอมให้แอปใช้ข้อมูลการเงินที่ฉันกรอก เพื่อวิเคราะห์ความพร้อม (เก็บในเครื่องเท่านั้น ตาม PDPA)</span></label>
-        <button class="btn btn-gold btn-block" style="margin-top:12px" data-act="w-assess" ${S.consent ? '' : 'disabled'}>เริ่มประเมินความพร้อม (5–7 นาที)</button>
+        <button class="btn btn-gold btn-block" style="margin-top:12px" data-act="w-assess" ${S.consent ? '' : 'disabled'}>เริ่มประเมินความพร้อม (ประมาณ 2 นาที)</button>
         <button class="btn btn-ghost btn-block" style="margin-top:8px" data-act="w-demo" ${S.consent ? '' : 'disabled'}>ลองด้วยข้อมูลตัวอย่างก่อน</button>
       </div>
     </div>`;
@@ -913,6 +940,14 @@
         <tr><td>ซื้อขั้นต่ำ</td><td>${fmt(f.min)} บาท</td></tr><tr><td>เหมาะกับ</td><td>${f.fit}</td></tr></table>
         <p class="tiny">ผลการดำเนินงานในอดีตมิได้เป็นสิ่งยืนยันถึงผลการดำเนินงานในอนาคต</p>
         <button class="btn btn-lapis btn-block" data-ask="กองทุนประเภท${f.typeTh}เหมาะกับใคร ความเสี่ยงระดับ ${f.risk} หมายถึงอะไร">${pharaoh(22)} ถาม AI เกี่ยวกับกองทุนประเภทนี้</button>`;
+    } else if (s.type === 'skip') {
+      const f = D.funds.find((x) => x.id === s.id), w = E.skipWarning(f, P());
+      inner = `<span class="pill building">⚠️ ข้ามขั้นพีระมิด</span><h3 style="margin-top:8px">${f.name}</h3>
+        <p class="small">กองทุนนี้อยู่ขั้น <b>${w.tier.th}</b> (ความเสี่ยงระดับ ${f.risk}) แต่ขั้นที่แนะนำสำหรับคุณตอนนี้คือ <b>${w.recommended.th}</b> (ไม่เกินระดับ ${w.recommended.max_risk})</p>
+        <div class="callout red small"><b>ตัวเลขของคุณ</b><ul style="margin:6px 0 0;padding-left:18px">${w.reasons.map((r) => `<li>${esc(r)}</li>`).join('')}</ul></div>
+        <p class="tiny">แอปไม่ห้าม คุณดูข้อมูลต่อได้ แต่ควรสร้างฐานให้มั่นคงก่อน · การกดรับทราบจะถูกบันทึกใน Audit Log</p>
+        <button class="btn btn-gold btn-block" data-act="skip-ack" data-id="${f.id}" data-next="${s.next || 'fund'}">รับทราบความเสี่ยง และดูต่อ</button>
+        <button class="btn btn-ghost btn-block" style="margin-top:8px" data-act="close">กลับไปขั้นที่แนะนำ</button>`;
     } else if (s.type === 'compare') {
       const [a, c] = S.discover.compare.map((id) => D.funds.find((f) => f.id === id));
       const r = (l, fa, fc, better) => `<tr><td>${l}</td><td class="${better === 'a' ? 'pos' : ''}">${fa}</td><td class="${better === 'c' ? 'pos' : ''}">${fc}</td></tr>`;
@@ -933,7 +968,7 @@
   function openSheet(s) { sheetState.open = s; render(); }
 
   /* =================== Render =================== */
-  const SCREENS = { home, health, assess, coach, discover, sim, ready, settings };
+  const SCREENS = { home, health, assess, learn, coach, discover, sim, ready, settings };
   function render() {
     if (!S.onboarded) { $app.innerHTML = welcome(); return; }
     const fn = SCREENS[route] || home;
@@ -951,7 +986,7 @@
 
   /* =================== Events =================== */
   $app.addEventListener('click', (e) => {
-    const t = e.target.closest('[data-go],[data-act],[data-ask],[data-why],[data-jargon],[data-fund],[data-opt],[data-ftype],[data-extra],[data-ret],[data-persona],[data-suit],[data-crange],[data-mkt],[data-nq],[data-quick-sym]');
+    const t = e.target.closest('[data-go],[data-act],[data-ask],[data-why],[data-jargon],[data-fund],[data-opt],[data-ftype],[data-extra],[data-ret],[data-persona],[data-suit],[data-crange],[data-mkt],[data-nq],[data-quick-sym],[data-lq]');
     if (!t) return;
     const d = t.dataset;
     if (d.nq) { S.discover.newsQ = d.nq; save(); return keepScroll(); }
@@ -980,20 +1015,44 @@
     if (d.ask) { sheetState.open = null; return askCoach(d.ask); }
     if (d.why) { const i = +d.why; openWhy.has(i) ? openWhy.delete(i) : openWhy.add(i); const y = document.querySelector('.screen').scrollTop; render(); document.querySelector('.screen').scrollTop = y; return; }
     if (d.jargon) return openSheet({ type: 'jargon', key: d.jargon });
-    if (d.fund) return openSheet({ type: 'fund', id: d.fund });
+    if (d.fund) {
+      const f = D.funds.find((x) => x.id === d.fund);
+      if (!E.isProductAllowed(f, P())) return toast('กองทุนนี้ถูกล็อกตามระดับความเสี่ยงที่คุณรับได้'); // Risk Lock: hard rule
+      return openSheet(needsSkipAck(f, P()) ? { type: 'skip', id: f.id, next: 'fund' } : { type: 'fund', id: f.id });
+    }
+    if (d.lq) {
+      const p = P(); p.quizAnswers = { ...(p.quizAnswers || {}), [d.lq]: d.la };
+      const sc = E.quizScore(p.quizAnswers, D.lessonQuiz);
+      if (sc != null) { p.quizCorrect = sc; toast(`ควิซครบแล้ว ถูก ${sc}/${C.quiz_total}${sc >= C.quiz_pass ? ' · ผ่านเกณฑ์ความรู้' : ''}`); }
+      save(); return keepScroll();
+    }
     if (d.ftype) { S.discover.type = d.ftype; save(); return render(); }
     if (d.extra) { S.sim.extra = +d.extra; save(); return keepScroll(); }
     if (d.ret) { S.sim.ret = +d.ret; save(); return keepScroll(); }
     if (d.persona) {
       S.profile = { ...D.personas[d.persona].data, riskLevel: C.default_risk_level, suitabilityDone: false };
-      S.tasksDone = {}; S.chat = []; S.readyConsent = false; save(); toast('เปลี่ยนเป็น ' + D.personas[d.persona].label); return go('home');
+      S.tasksDone = {}; S.chat = []; S.readyConsent = false; S.skipAck = {}; save(); toast('เปลี่ยนเป็น ' + D.personas[d.persona].label); return go('home');
     }
     if (d.suit) { P().riskLevel = +d.suit; P().suitabilityDone = true; save(); sheetState.open = null; toast(`บันทึกผล: รับความเสี่ยงได้ระดับ ${d.suit}`); return render(); }
     if (d.opt !== undefined) {
-      const q = D.questions[AS.i]; AS.ans[q.key] = JSON.parse(d.opt); return render();
+      const q = D.questions[AS.i]; AS.ans[q.key] = +d.opt; render();
+      // กดเลือกแล้วไปข้อถัดไปอัตโนมัติ (ข้อสุดท้ายให้กด "ดูผลลัพธ์" เอง)
+      if (AS.i < D.questions.length - 1) { const at = AS.i; setTimeout(() => { if (route === 'assess' && !AS.done && AS.i === at) { AS.i++; go('assess'); } }, 220); }
+      return;
     }
     switch (d.act) {
       case 'close': case 'close-bg': sheetState.open = null; return render();
+      case 'quiz-reset': P().quizAnswers = {}; save(); return render();
+      case 'skip-ack': {
+        // ผู้ใช้เลือกข้ามขั้นพีระมิด หลังเห็นคำเตือนตามตัวเลขของตัวเอง → บันทึกลง Audit Log
+        const f = D.funds.find((x) => x.id === d.id), w = E.skipWarning(f, P());
+        if (!E.isProductAllowed(f, P())) { sheetState.open = null; return render(); } // Risk Lock ข้ามไม่ได้
+        S.skipAck[f.id] = Date.now();
+        audit({ t: Date.now(), q: `รับทราบความเสี่ยง: ข้ามขั้น${w ? w.tier.th : ''} → ${f.name} (เสี่ยงระดับ ${f.risk})`, intent: 'รับทราบความเสี่ยง (ข้ามขั้น)', kind: 'skip-ack',
+          fund: f.id, tier: w && w.tier.key, recommended: w && w.recommended.key, status: E.status(P()).key, reasons: w ? w.reasons : [] });
+        if (d.next === 'cmp') { const c = S.discover.compare; if (!c.includes(f.id)) { if (c.length >= 2) c.shift(); c.push(f.id); } sheetState.open = null; save(); return keepScroll(); }
+        save(); return openSheet({ type: 'fund', id: f.id });
+      }
       case 'edit': editing = !editing; return render();
       case 'qprev': AS.i = Math.max(0, AS.i - 1); return render();
       case 'qnext':
@@ -1025,7 +1084,9 @@
     if (t.id === 'wconsent') { S.consent = t.checked; save(); return render(); }
     if (t.dataset.task) { S.tasksDone[t.dataset.task] = t.checked; save(); if (t.checked) toast('เยี่ยม! อีกก้าวสู่ยอดพีระมิด 𓉴'); return keepScroll(); }
     if (t.dataset.cmp) {
-      const c = S.discover.compare, id = t.dataset.cmp;
+      const c = S.discover.compare, id = t.dataset.cmp, f = D.funds.find((x) => x.id === id);
+      if (t.checked && !E.isProductAllowed(f, P())) { t.checked = false; return; } // Risk Lock
+      if (t.checked && needsSkipAck(f, P())) { t.checked = false; return openSheet({ type: 'skip', id, next: 'cmp' }); }
       if (t.checked) { if (c.length >= 2) c.shift(); c.push(id); } else S.discover.compare = c.filter((x) => x !== id);
       save(); return keepScroll();
     }

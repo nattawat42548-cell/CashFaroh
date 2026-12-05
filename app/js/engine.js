@@ -23,12 +23,21 @@
     const saving_rate = safeDiv(leftover, income);
     const dti = safeDiv(debt, income);
     const emergency_months = safeDiv(liquid, expenses);
-    const emergency_target = C.emergency_months_target * expenses;
+    const rule = emergencyRule(p);
+    const emergency_target = rule.target * expenses;
     return {
       income, expenses, debt, liquid, leftover,
       saving_rate, dti, emergency_months, emergency_target,
       emergency_gap: Math.max(0, emergency_target - liquid),
+      emergency_min_months: rule.min, emergency_target_months: rule.target, irregular: rule.irregular,
     };
+  }
+
+  /** เกณฑ์เงินสำรองตามประเภทรายได้ (รายได้ไม่แน่นอน → ขั้นต่ำสูงขึ้น) */
+  function emergencyRule(p) {
+    const irregular = C.irregular_income_types.includes(p.incomeType);
+    const min = irregular ? C.emergency_months_min_irregular : C.emergency_months_min_gate;
+    return { irregular, min, target: Math.max(C.emergency_months_target, min) };
   }
 
   const HORIZON_YEARS = { lt1: 0.5, y1_3: 2, y3_5: 4, gt5: 7 };
@@ -61,13 +70,14 @@
     });
 
     // 3) เงินสำรอง
+    // ผ่าน = ถึงขั้นต่ำ (3 เดือน หรือ 6 เดือนถ้ารายได้ไม่แน่นอน) · เป้าหมายระยะยาว = emergency_target_months
     let s3 = 'fail';
-    if (m.emergency_months >= C.emergency_months_target) s3 = 'pass';
-    else if (m.emergency_months >= C.emergency_months_min_gate) s3 = 'near';
+    if (m.emergency_months >= m.emergency_min_months) s3 = 'pass';
+    else if (m.emergency_months >= m.emergency_min_months * C.emergency_near_ratio) s3 = 'near';
     list.push({
       id: 'emergency', name: 'เงินสำรองฉุกเฉิน',
-      rule: `ครบ ${C.emergency_months_target} เดือนของค่าใช้จ่าย`,
-      value: `มี ${m.emergency_months.toFixed(1)} / ${C.emergency_months_target} เดือน`, state: s3,
+      rule: `ขั้นต่ำ ${m.emergency_min_months} เดือน${m.irregular ? ' (รายได้ไม่แน่นอน)' : ''} · เป้าหมาย ${m.emergency_target_months} เดือนของค่าใช้จ่าย`,
+      value: `มี ${m.emergency_months.toFixed(1)} เดือน`, state: s3,
     });
 
     // 4) ความรู้
@@ -77,8 +87,8 @@
     }
     list.push({
       id: 'knowledge', name: 'ความรู้การลงทุน',
-      rule: `ควิซถูก ${C.quiz_pass}/${C.quiz_total} ข้อขึ้นไป`,
-      value: p.quizCorrect == null ? 'ยังไม่ได้ทำควิซ' : `ถูก ${p.quizCorrect}/${C.quiz_total}`, state: s4,
+      rule: `ควิซในหน้าบทเรียน ถูก ${C.quiz_pass}/${C.quiz_total} ข้อขึ้นไป`,
+      value: p.quizCorrect == null ? 'ยังไม่ได้ทำควิซในบทเรียน' : `ถูก ${p.quizCorrect}/${C.quiz_total}`, state: s4,
     });
 
     // 5) เป้าหมาย
@@ -115,8 +125,10 @@
     parts.knowledge = p.quizCorrect == null ? 0 : (p.quizCorrect / C.quiz_total) * W.knowledge;
     const hz = { lt1: 0, y1_3: 0.5, y3_5: 0.8, gt5: 1 };
     parts.goal = (hz[p.horizon] || 0) * W.goal;
+    // วินัย: จากคำตอบ "ถ้าพอร์ตลด 20%" (แบบประเมินใหม่) · ข้อมูลเก่าใช้คำตอบเรื่องใช้เงินเกินรายได้
     const disc = { never: 1, some: 0.5, often: 0 };
-    parts.discipline = (disc[p.overspend] ?? 0.5) * W.discipline;
+    const dd = C.discipline_by_drawdown[p.drawdown];
+    parts.discipline = (dd ?? disc[p.overspend] ?? 0.5) * W.discipline;
     const total = Math.floor(Object.values(parts).reduce((a, b) => a + b, 0));
     return { total: clamp(total, 0, 100), parts };
   }
@@ -139,7 +151,7 @@
     }
     const core = ['cashflow', 'debt', 'emergency', 'knowledge', 'goal'];
     const missing = core.filter((id) => byId[id] !== 'pass');
-    const gateOk = m.emergency_months >= C.emergency_months_min_gate;
+    const gateOk = m.emergency_months >= m.emergency_min_months;
     if (!missing.length && gateOk && sc >= C.status_bands.ready_min) {
       return { key: 'ready', label: 'Investing Ready', th: 'พร้อมลงทุน', reasons: ['ผ่านเกณฑ์ข้อ 1–5 ครบ'], score: sc };
     }
@@ -184,7 +196,7 @@
       steps.push({
         key: 'emergency', title: 'สร้างเงินสำรองให้ครบ',
         detail: `ออม ${baht(Math.max(m.leftover, 0))} → ${baht(proposedSaving)}/เดือน ครบ ${baht(m.emergency_target)} ในประมาณ ${months} เดือน`,
-        why: `เงินสำรอง ${C.emergency_months_target} เดือนทำให้ไม่ต้องขายสินทรัพย์ลงทุนตอนราคาตก เมื่อเกิดเหตุไม่คาดฝัน`,
+        why: `เงินสำรอง ${m.emergency_target_months} เดือนทำให้ไม่ต้องขายสินทรัพย์ลงทุนตอนราคาตก เมื่อเกิดเหตุไม่คาดฝัน`,
       });
     }
     if (m.saving_rate < C.min_saving_rate && m.leftover > 0) {
@@ -197,7 +209,7 @@
     if (p.quizCorrect == null || p.quizCorrect < C.quiz_pass) {
       steps.push({
         key: 'learn', title: 'ศึกษาการลงทุนพื้นฐาน',
-        detail: 'เรียน NAV ระดับความเสี่ยง 1–8 และความต่างของกองทุนตราสารหนี้กับหุ้น แล้วทำควิซให้ผ่าน',
+        detail: 'เปิดหน้าบทเรียน: NAV ระดับความเสี่ยง 1–8 กองทุนตราสารหนี้กับหุ้น แล้วทำควิซ 5 ข้อให้ผ่าน',
         why: 'คนที่เข้าใจความเสี่ยงก่อนลงทุน มีแนวโน้มถือยาวและไม่ตกใจขายตอนตลาดผันผวน',
       });
     }
@@ -246,7 +258,7 @@
       debt: 'โทรถามเงื่อนไขรีไฟแนนซ์หนี้ก้อนที่ดอกสูงสุด',
       emergency: 'ตั้งโอนอัตโนมัติเข้าบัญชีเงินสำรองวันเงินเดือนออก',
       saving: 'ตั้งโอนออมอัตโนมัติวันเงินเดือนออก',
-      learn: 'อ่าน Jargon Buster: NAV และระดับความเสี่ยง',
+      learn: 'ทำควิซ 5 ข้อในหน้าบทเรียน',
       'short-goal': 'แยกบัญชีเงินเป้าหมายระยะสั้นออกจากเงินใช้จ่าย',
       suitability: 'ทำแบบประเมิน Suitability',
       discover: 'เปรียบเทียบกองทุน 2 กองใน Discover',
@@ -274,6 +286,42 @@
   function isProductAllowed(product, p) {
     const lvl = p.riskLevel || C.default_risk_level;
     return product.risk <= lvl;
+  }
+
+  /** ควิซในหน้าบทเรียน: นับข้อที่ตอบถูก (ตอบไม่ครบ → null) */
+  function quizScore(answers, quiz) {
+    if (!answers || quiz.some((q) => answers[q.key] == null)) return null;
+    return quiz.filter((q) => answers[q.key] === q.answer).length;
+  }
+
+  /* ======================= เริ่มเล็ก โตตามฐาน (พีระมิดการลงทุน) =======================
+   * แนะนำลำดับ ฐาน → กลาง → ยอด แต่ "ไม่ห้าม" · ข้ามขั้นได้หลังกดรับทราบความเสี่ยง
+   * Risk Lock (isProductAllowed) ยังเป็น hard rule แยกต่างหาก ข้ามไม่ได้ */
+  const TIERS = C.pyramid.tiers;
+  const tierIndex = (key) => TIERS.findIndex((t) => t.key === key);
+  function tierOf(product) { return TIERS.find((t) => product.risk <= t.max_risk) || TIERS[TIERS.length - 1]; }
+  function recommendedTier(p) {
+    const st = status(p).key;
+    let key = C.pyramid.recommended_by_status[st];
+    const years = HORIZON_YEARS[p.horizon] || 0;
+    if (st === 'ready' && years >= C.pyramid.top_min_horizon_years && C.pyramid.top_drawdown_ok.includes(p.drawdown)) key = 'top';
+    return TIERS[tierIndex(key)];
+  }
+  /** ถ้าผลิตภัณฑ์อยู่สูงกว่าขั้นที่แนะนำ → คำเตือนตามตัวเลขของผู้ใช้ (null = ไม่ได้ข้ามขั้น) */
+  function skipWarning(product, p) {
+    const rec = recommendedTier(p), tier = tierOf(product);
+    if (tierIndex(tier.key) <= tierIndex(rec.key)) return null;
+    const m = metrics(p), st = status(p), years = HORIZON_YEARS[p.horizon] || 0;
+    const reasons = [];
+    if (st.key !== 'ready') reasons.push(`สถานะตอนนี้คือ ${st.label} (คะแนน ${st.score}/${C.status_bands.ready_min} ที่ต้องการ)`);
+    if (m.emergency_months < m.emergency_target_months) reasons.push(`เงินสำรองมี ${m.emergency_months.toFixed(1)} เดือน ยังไม่ถึงเป้าหมาย ${m.emergency_target_months} เดือน (ขาดอีก ${baht(m.emergency_gap)})`);
+    if (m.dti > C.max_dti) reasons.push(`DTI ${pct(m.dti)} เกินเกณฑ์ ${pct(C.max_dti)}`);
+    if (p.arrears || p.unpaidCard) reasons.push('ยังมีหนี้ค้างชำระหรือหนี้บัตรที่จ่ายไม่เต็มจำนวน');
+    if (m.leftover <= 0) reasons.push(m.leftover < 0 ? `รายจ่ายรวมผ่อนหนี้เกินรายได้ ${baht(-m.leftover)}/เดือน` : "รายจ่ายรวมผ่อนหนี้เท่ากับรายได้ ไม่มีเงินเหลือออม");
+    if (tier.key === 'top' && years < C.pyramid.top_min_horizon_years) reasons.push(`ระยะเวลาที่ไม่ต้องใช้เงิน ${p.horizon ? HORIZON_LABEL[p.horizon] : 'ยังไม่ได้ระบุ'} สั้นกว่า ${C.pyramid.top_min_horizon_years} ปีที่ขั้นยอดควรมี`);
+    if (tier.key === 'top' && p.drawdown && !C.pyramid.top_drawdown_ok.includes(p.drawdown)) reasons.push('คุณตอบว่าถ้าพอร์ตลดลง 20% จะขายออก ซึ่งเสี่ยงขายขาดทุนในกองทุนที่ผันผวนสูง');
+    if (!reasons.length) reasons.push(`ขั้นที่แนะนำสำหรับคุณตอนนี้คือ "${rec.th}" (ความเสี่ยงไม่เกินระดับ ${rec.max_risk})`);
+    return { tier, recommended: rec, reasons };
   }
 
   /* ======================= ตลาดหุ้น: เวลาเปิด-ปิด (เวลาไทย) ======================= */
@@ -396,5 +444,5 @@
   function pct(x) { return (Math.round(x * 1000) / 10).toString().replace(/\.0$/, '') + '%'; }
   function baht(x) { return Math.round(x).toLocaleString('en-US') + ' บาท'; }
 
-  window.CF_ENGINE = { metrics, criteria, score, status, plan, weeklyTasks, simulate, isProductAllowed, pct, baht, HORIZON_LABEL, marketStatus, technicalLevels, thTime, thDay, partsIn };
+  window.CF_ENGINE = { metrics, criteria, score, status, plan, weeklyTasks, simulate, isProductAllowed, emergencyRule, quizScore, tierOf, recommendedTier, skipWarning, HORIZON_YEARS, pct, baht, HORIZON_LABEL, marketStatus, technicalLevels, thTime, thDay, partsIn };
 })();
