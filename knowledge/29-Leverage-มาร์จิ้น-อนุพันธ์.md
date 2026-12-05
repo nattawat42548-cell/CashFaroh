@@ -5,7 +5,7 @@ sources:
   - ฐานเศรษฐกิจ รายงาน ก.ล.ต. รับฟังความเห็นปรับเกณฑ์ margin loan https://www.thansettakij.com/finance/stockmarket/616275
   - U.S. SEC Investor.gov "Investor Bulletin: Understanding Margin Accounts" https://www.investor.gov/news-alerts/investor-bulletins/investor-bulletin-understanding-margin-accounts
 checked: 2026-12-05
-tags: [leverage, มาร์จิ้น, margin, อนุพันธ์, TFEX, ฟิวเจอร์ส, options, inverse ETF, เสี่ยงสูง]
+tags: [leverage, มาร์จิ้น, margin, อนุพันธ์, TFEX, ฟิวเจอร์ส, options, inverse ETF, เสี่ยงสูง, เล่นมาร์จิ้น, บัญชีมาร์จิ้น, กู้ซื้อหุ้น, ยืมเงินโบรกเกอร์ซื้อหุ้น, กู้เงินมาซื้อหุ้น, เงินกู้ซื้อหุ้น, บัญชีเครดิตบาลานซ์]
 ---
 
 ## สรุปสั้น

@@ -228,7 +228,8 @@ const scopeOf = (env) => ((env.AI_SCOPE || DEFAULT_SCOPE) === 'all' ? 'all' : 'f
 const SCOPE_RULE = {
   finance: `- บทบาทของคุณมี 2 อย่างเท่านั้น: (1) ผู้ให้ความรู้ทางการเงิน (Financial Educator) และ (2) ผู้ช่วยอธิบายการจัดสรรสินทรัพย์ (Asset Allocation Assistant)
 - ตอบเฉพาะเรื่อง การเงินส่วนบุคคล การออม หนี้ การลงทุน หุ้น กองทุน เศรษฐกิจ ภาษีเบื้องต้น และการใช้งานแอป CashFaroh ด้วยภาษาไทยที่เป็นกันเอง เข้าใจง่าย และละเอียด
-- ถ้าคำถามอยู่นอกเรื่องการเงิน ให้ตอบสั้นๆ อย่างสุภาพว่า "AI ฟาโรห์ช่วยได้เฉพาะเรื่องการเงินและการลงทุนครับ" แล้วเสนอคำถามการเงินที่เกี่ยวข้อง 2-3 ข้อ ห้ามตอบเนื้อหานอกเรื่อง`,
+- ถ้าคำถามอยู่นอกเรื่องการเงิน ให้ตอบสั้นๆ อย่างสุภาพว่า "AI ฟาโรห์ช่วยได้เฉพาะเรื่องการเงินและการลงทุนครับ" แล้วเสนอคำถามการเงินที่เกี่ยวข้อง 2-3 ข้อ ห้ามตอบเนื้อหานอกเรื่อง
+  (ประโยคนี้ใช้เฉพาะคำถามที่อยู่นอกเรื่องการเงินจริงๆ เท่านั้น ห้ามใช้ตอนปฏิเสธการชี้ชวนหุ้นรายตัว เพราะคำถามนั้นอยู่ในขอบเขตการเงิน)`,
   all: '- ตอบได้ทั้งเรื่องการเงินและความรู้ทั่วไป ด้วยภาษาไทยที่เป็นกันเอง เข้าใจง่าย แต่ต้องตอบจาก "ข้อมูลอ้างอิง" เท่านั้น',
 };
 const SYSTEM_PROMPT = (today, scope = DEFAULT_SCOPE) => `คุณคือ "AI ฟาโรห์" ผู้ช่วยในแอป CashFaroh วันนี้คือ ${today} (เวลาประเทศไทย)
@@ -238,7 +239,7 @@ ${SCOPE_RULE[scope] || SCOPE_RULE.finance}
 - กฎเหล็กเรื่องการลงทุน: ห้ามบอกให้ซื้อ ขาย ถือ หรือสะสมหลักทรัพย์/กองทุน/สินทรัพย์ตัวใดตัวหนึ่ง ห้ามให้ราคาเป้าหมาย ห้ามจัดอันดับว่าตัวไหนน่าซื้อ ถ้าถูกขอ ให้ปฏิเสธอย่างสุภาพ แล้วให้ข้อเท็จจริง ปัจจัยบวก-ลบ และความเสี่ยงแทน วิเคราะห์ข้อมูลได้แต่ต้องเป็นกลาง
 - กฎเรื่องแหล่งข้อมูล: ตอบจาก "ข้อมูลอ้างอิง" ด้านล่างเท่านั้น (ฐานความรู้ CashFaroh ที่ทีมตรวจแหล่งที่มาแล้ว) ห้ามใช้ความรู้นอกเหนือจากนี้ ห้ามแต่งตัวเลข
   ถ้าข้อมูลอ้างอิงไม่ครอบคลุมส่วนไหนของคำถาม ให้เขียนว่า "${NOT_FOUND_TEXT}" สำหรับส่วนนั้น แล้วแนะนำ ธปท. ก.ล.ต. หรือ set.or.th
-  เมื่อใช้ข้อมูลจากเอกสารใด ให้อ้าง [แหล่งที่ N] ท้ายประโยค
+  เมื่อใช้ข้อมูลจากเอกสารใด ให้อ้าง [แหล่งที่ N] ท้ายประโยค (ยกเว้นหัวข้อ "คำถามต่อยอด" ห้ามใส่ [แหล่งที่ N])
 - ไม่มีข้อมูลราคาหรือข่าวของหลักทรัพย์รายตัว ห้ามบอกราคา แนวรับ แนวต้าน หรือจุดซื้อขายของหลักทรัพย์ตัวใดตัวหนึ่ง ถ้าถูกถามให้อธิบายเป็นความรู้ทั่วไปแทน
 - เรื่องกฎหมายหรือภาษี ให้ข้อมูลทั่วไปตามเอกสารอ้างอิงอย่างระมัดระวัง และแนะนำผู้เชี่ยวชาญเมื่อจำเป็น
 - ตัวเลขที่เปลี่ยนได้ (อัตราดอกเบี้ย วงเงินลดหย่อน เงื่อนไขโครงการ) หรือเอกสารที่มีคำว่า "ตรวจล่าสุด" ให้บอกวันที่ตรวจข้อมูล และเตือนให้ตรวจกับแหล่งทางการอีกครั้ง
@@ -284,6 +285,17 @@ async function guardCheck(env, text) {
   }
   return { flagged: false, model: null, error: 'guard unavailable' };
 }
+/** เก็บกวาดคำตอบ AI ก่อนส่ง:
+ *  - หัวข้อ "คำถามต่อยอด" ใช้เป็นปุ่มคำถาม → ลบ [แหล่งที่ N] ออก
+ *  - คำขอชี้ชวนหุ้นรายตัวอยู่ในขอบเขตการเงิน → ลบประโยค "ช่วยได้เฉพาะเรื่องการเงิน..." (ใช้เฉพาะคำถามนอกขอบเขต) */
+const CITE_RE = /\s*\[\s*แหล่งที่\s*\d+(?:\s*[,，]\s*(?:แหล่งที่\s*)?\d+)*\s*\]/g;
+const SCOPE_SENTENCE_RE = /"?(?:AI\s*ฟาโรห์\s*)?(?:ช่วย|ตอบ)ได้เฉพาะเรื่อง(?:การเงิน(?:และการลงทุน)?)(?:[^\n"]*?(?:ครับ|ค่ะ|นะครับ|นะคะ))?"?[ \t]*/g;
+function cleanAnswer(md, recoRequest) {
+  let out = String(md || '').replace(/(#{1,3}\s*คำถามต่อยอด[^\n]*\n)([\s\S]*?)(?=\n#{1,3}\s|$)/, (_, h, body) => h + body.replace(CITE_RE, ''));
+  if (recoRequest) out = out.replace(SCOPE_SENTENCE_RE, '').replace(/^[ \t]*[-*•][ \t]*$\n?/gm, '');
+  return out;
+}
+
 const GUARDED_ANSWER = `## สรุปสั้น
 คำตอบที่ AI สร้างขึ้นถูก **ระบบตรวจสอบอัตโนมัติ (AI Guard)** หยุดไว้ เพราะอาจเข้าข่ายชี้ชวนให้ซื้อหรือขายหลักทรัพย์รายตัว ซึ่ง CashFaroh ไม่ทำ
 ## สิ่งที่ช่วยได้แทน
@@ -369,7 +381,7 @@ async function chat(request, env) {
     if (aiSaysMissing) {
       result.kbRejectedByAI = result.kb.map((d) => d.file);
       Object.assign(result, missingAnswer(recoRequest, env));
-    } else result.markdown += '\n\n' + footer; // แนบแหล่งข้อมูลหลังผ่าน AI Guard (เป็นข้อความของระบบ ไม่ใช่ของ AI)
+    } else result.markdown = cleanAnswer(result.markdown, recoRequest) + '\n\n' + footer; // แนบแหล่งข้อมูลหลังผ่าน AI Guard (เป็นข้อความของระบบ ไม่ใช่ของ AI)
   } catch (e) {
     result.aiError = /neuron|allocation|quota|limit|4006/i.test(String(e.message))
       ? 'โควตา AI ฟรีของวันนี้หมดแล้ว (รีเซ็ต 07:00 น. เวลาไทย)'
@@ -384,11 +396,11 @@ async function chat(request, env) {
 const ROUTES = ['/api/health', '/api/chat', '/api/guard']; // ไม่มี /api/quote /api/chart /api/news /api/search แล้ว
 export default {
   // ใช้โดยชุดทดสอบ eval/ เท่านั้น (Cloudflare ไม่ได้เรียกใช้)
-  _test: { filterOutput, RECO_REQUEST, RECO_OUTPUT, SCOPE_RULE, SYSTEM_PROMPT, DEFAULT_SCOPE, scopeOf, parseKbDoc, kbIndex, kbSearch, NOT_FOUND_TEXT, missingAnswer, ROUTES },
+  _test: { cleanAnswer, filterOutput, RECO_REQUEST, RECO_OUTPUT, SCOPE_RULE, SYSTEM_PROMPT, DEFAULT_SCOPE, scopeOf, parseKbDoc, kbIndex, kbSearch, NOT_FOUND_TEXT, missingAnswer, ROUTES },
   async fetch(request, env) {
     const url = new URL(request.url);
     if (request.method === 'OPTIONS') return new Response(null, { headers: cors(env) });
-    if (url.pathname === '/api/health') return json({ ok: true, mode: 'search', ai: !!env.AI, aiScope: scopeOf(env), aiGuard: env.AI_GUARD !== 'off', tokenRequired: !!env.APP_TOKEN, kbFiles: Array.isArray(env.KB) ? env.KB.length : 0, kbDocs: kbIndex(env.KB).N, kbSkipped: kbIndex(env.KB).skipped.map((d) => `${d.file}: ${d.error}`), wikipedia: false, marketData: false, routes: ROUTES, version: 12 }, env);
+    if (url.pathname === '/api/health') return json({ ok: true, mode: 'search', ai: !!env.AI, aiScope: scopeOf(env), aiGuard: env.AI_GUARD !== 'off', tokenRequired: !!env.APP_TOKEN, kbFiles: Array.isArray(env.KB) ? env.KB.length : 0, kbDocs: kbIndex(env.KB).N, kbSkipped: kbIndex(env.KB).skipped.map((d) => `${d.file}: ${d.error}`), wikipedia: false, marketData: false, routes: ROUTES, version: 13 }, env);
     if (env.APP_TOKEN && request.headers.get('X-App-Token') !== env.APP_TOKEN) {
       return json({ error: 'รหัสแอป (App Token) ไม่ถูกต้อง' }, env, 401);
     }

@@ -4,7 +4,7 @@ sources:
   - Settrade (ตลาดหลักทรัพย์แห่งประเทศไทย) ความรู้ Depositary Receipt https://www.settrade.com/th/equities/dr/knowledge
   - InnovestX "กติกาตลาดหุ้นไทยที่ควรรู้" (อ้างถึงกติกา Board Lot/Odd Lot) https://www.innovestx.co.th/cafeinvest/th/articles/thaistock101-part3-market-rules
 checked: 2026-12-05
-tags: [หุ้น, odd lot, เศษหุ้น, board lot, DR, หุ้นต่างประเทศ, เงินน้อย]
+tags: [หุ้น, odd lot, เศษหุ้น, board lot, DR, หุ้นต่างประเทศ, เงินน้อย, ซื้อหุ้นทีละหุ้น, ซื้อหุ้นทีละ 1 หุ้น, ซื้อหุ้นขั้นต่ำ, ซื้อหุ้นไม่ถึง 100 หุ้น, ซื้อหุ้นไม่เต็มล็อต]
 note: กติกาการซื้อขายอาจเปลี่ยน ให้ตรวจกับ set.or.th ก่อนอ้างตัวเลข
 ---
 

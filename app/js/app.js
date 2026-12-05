@@ -364,6 +364,7 @@
     return `<div class="msg ai fade-in"><span class="ava-s">${pharaoh(26)}</span><div class="bubble">
       ${a.online ? `<div class="online-tag">${{ ai: '🤖 AI ฟาโรห์ · ตอบจากฐานความรู้ CashFaroh พร้อมแหล่งที่มา', 'kb-miss': '📚 ยังไม่มีข้อมูลนี้ในฐานความรู้', class: '📈 ห้องเรียนกราฟ · ข้อมูลจำลองเพื่อการเรียนรู้' }[a.online.provider] || ''}</div>` : ''}
       ${a.blocks.map((bk) => `<div class="blk"><h4>${bk.h}</h4><div>${bk.body}</div></div>`).join('')}
+      ${a.riskBox ? `<div class="risk-box" role="note"><b>⚠️ คำเตือนความเสี่ยง</b>${esc(a.riskText || '')}</div>` : ''}
 
       ${a.plan ? `<div class="plan"><div class="plan-title">𓉴 แผนเฉพาะคุณ (Adaptive Plan)</div>${a.plan.map((s, k) => `<div class="plan-step"><span class="n">${k + 1}</span><div><b>${esc(s.title)}</b><div class="d">${esc(s.detail)}</div><div class="w">เหตุผล: ${esc(s.why)}</div></div></div>`).join('')}</div>` : ''}
       ${a.link ? `<button class="btn btn-green btn-sm" style="margin-top:10px" data-go="${a.link.route}">${a.link.label}</button>` : ''}

@@ -483,3 +483,7 @@ details.sess .row { padding: 3px 0; }
 /* ---------- ห้องเรียนกราฟ (ข้อมูลจำลอง) ---------- */
 .sim-chart { margin: 10px 0 6px; background: #FFFBF2; border-radius: 10px; padding: 4px; }
 .sim-chart .chart { width: 100%; height: auto; display: block; }
+
+/* กล่องคำเตือนความเสี่ยง: แสดงใต้ทุกคำตอบที่พูดถึงการลงทุน */
+.risk-box { margin-top: 10px; background: var(--red-bg); border: 1px solid #F3B9AD; border-radius: 12px; padding: 8px 11px; font-size: 12.5px; line-height: 1.6; }
+.risk-box b { color: var(--red); display: block; margin-bottom: 2px; }

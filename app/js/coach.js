@@ -488,7 +488,10 @@ window.CF_COACH = (function () {
   const escH = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const jargonBtns = (keys) => `<div class="chips" style="flex-wrap:wrap;margin-top:6px">${keys.map((k) => `<button class="jargon-chip" data-jargon="${k}">📖 ${D.jargon[k].word}</button>`).join('')}</div>`;
   const RECO_BLOCK = { h: '⚖️ ความรู้ประกอบการตัดสินใจ ไม่ใช่คำแนะนำซื้อขาย', body: 'CashFaroh ไม่ชี้ชวนให้ซื้อ ขาย หรือถือหลักทรัพย์รายตัว ด้านล่างคือความรู้ให้คุณศึกษาและตัดสินใจเองครับ ถ้าต้องการคำแนะนำเฉพาะตัว ควรคุยกับผู้แนะนำการลงทุนที่ได้รับใบอนุญาต' };
-  const KB_RISK = 'คำตอบสรุปจากเอกสารในฐานความรู้ ณ วันที่ทีมตรวจข้อมูล ควรตรวจกับแหล่งทางการ (ธปท. ก.ล.ต. set.or.th) อีกครั้ง · ' + RISK_NOTE;
+  // คำที่บอกว่าคำตอบพูดถึงการลงทุน → ต้องแสดงกล่องคำเตือนความเสี่ยง
+  const INVEST_WORDS = /(ลงทุน|หุ้น|กองทุน|กอง\s?(?:ทุน|หุ้น)|พอร์ต|ผลตอบแทน|คริปโต|บิ[ตท]คอยน์|สินทรัพย์ดิจิทัล|ตราสาร|อนุพันธ์|มาร์จิ้น|ปันผล|ทองคำ|DCA|ETF|REIT|TFEX|RMF|SSF|ThaiESG|NAV|crypto|bitcoin|invest|stock|fund|margin)/i;
+  const RISK_BOX_TEXT = 'การลงทุนมีความเสี่ยง ผู้ลงทุนควรทำความเข้าใจลักษณะสินค้า เงื่อนไขผลตอบแทน และความเสี่ยงก่อนตัดสินใจ · ข้อมูลนี้เพื่อการเรียนรู้ ไม่ใช่คำแนะนำให้ซื้อขายหลักทรัพย์รายตัว';
+  const KB_RISK ='คำตอบสรุปจากเอกสารในฐานความรู้ ณ วันที่ทีมตรวจข้อมูล ควรตรวจกับแหล่งทางการ (ธปท. ก.ล.ต. set.or.th) อีกครั้ง · ' + RISK_NOTE;
   const OFFICIAL = [['ธนาคารแห่งประเทศไทย (ธปท.)', 'https://www.bot.or.th'], ['สำนักงาน ก.ล.ต.', 'https://www.sec.or.th'], ['ตลาดหลักทรัพย์แห่งประเทศไทย', 'https://www.set.or.th']];
   const officialLinks = () => li(OFFICIAL.map(([t, u]) => `<a href="${u}" target="_blank" rel="noopener noreferrer">${t}</a>`));
 
@@ -571,7 +574,7 @@ window.CF_COACH = (function () {
     if (reco || r.recoRequest) blocks.push(RECO_BLOCK);
     for (const s of sections) {
       const body = s.lines.join('\n').trim();
-      if (/คำถามต่อยอด/.test(s.h)) body.split('\n').map((x) => x.replace(/^\s*[-*•\d.)]+\s*/, '').replace(/\*\*/g, '').trim()).filter(Boolean).slice(0, 3).forEach((x) => followups.push(x));
+      if (/คำถามต่อยอด/.test(s.h)) body.split('\n').map((x) => x.replace(/^\s*[-*•\d.)]+\s*/, '').replace(/\*\*/g, '').replace(/\s*\[\s*แหล่งที่\s*\d+(?:\s*[,，]\s*(?:แหล่งที่\s*)?\d+)*\s*\]/g, '').trim()).filter(Boolean).slice(0, 3).forEach((x) => followups.push(x));
       else if (body) blocks.push({ h: escH(s.h || 'คำตอบ'), body: md(body) });
     }
     // แหล่งข้อมูล: เซิร์ฟเวอร์แนบไว้ท้าย markdown แล้ว (## 📚 แหล่งข้อมูล) จึงแสดงใต้คำตอบทุกครั้ง
@@ -658,6 +661,10 @@ window.CF_COACH = (function () {
       ans.protect = true;
     }
     ans.intent = it.id;
+    // กล่องคำเตือนความเสี่ยง: แสดงให้เห็นทันที (ไม่ต้องกด "ดูเหตุผลของ AI") ทุกคำตอบที่พูดถึงการลงทุน
+    const ansText = (ans.blocks || []).map((b) => `${b.h} ${b.body}`).join(' ').replace(/<[^>]+>/g, ' ');
+    ans.riskBox = INVEST_TOPICS.includes(it.id) || INVEST_WORDS.test(question) || INVEST_WORDS.test(ansText);
+    if (ans.riskBox) ans.riskText = RISK_BOX_TEXT;
     log && log({ t: Date.now(), q: question, intent: it.id, mode: ans.online ? ans.online.provider : 'offline', escalate: !!ans.escalate });
     return ans;
   }

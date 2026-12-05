@@ -111,6 +111,24 @@ const realQs = [
 const realRes = realQs.map(([q, f]) => { const r = W.kbSearch(REAL, q); return { name: `${q} → ${r.map((x) => x.file.slice(0, 3) + x.coverage).join(',') || 'ไม่พบ'} (ควรได้ ${f})`, f, r }; });
 score('K7_real_kb_top3', realRes, (c) => c.r.some((x) => x.file.startsWith(c.f)));
 score('K7b_real_kb_top1', realRes, (c) => c.r.length && c.r[0].file.startsWith(c.f));
+// K10 · ค้นฐานความรู้จริง 15 คำถาม (ไฟล์ที่ควรได้)
+const k10 = C.kbRetrieval.map(([q, want]) => { const r = W.kbSearch(REAL, q); return { name: `${q} → ${r.map((x) => x.file.slice(0, 2)).join(',') || 'ไม่พบ'} (ควรได้ ${want.join('+')})`, want, r }; });
+score('K10_kb_retrieval_top1', k10, (c) => c.r.length && c.want.some((w) => c.r[0].file.startsWith(w + '-')));
+score('K10b_kb_retrieval_all_in_top3', k10, (c) => c.want.every((w) => c.r.some((x) => x.file.startsWith(w + '-'))));
+// K11 · ปุ่มคำถามต่อยอดไม่มี [แหล่งที่ n] (แต่เนื้อหาคำตอบยังอ้างแหล่งได้)
+const cleaned = W.cleanAnswer('## สรุปสั้น\nDCA คือการลงทุนสม่ำเสมอ [แหล่งที่ 1]\n## คำถามต่อยอด\n- DCA เหมาะกับใคร [แหล่งที่ 2]\n- ภาษีจากการลงทุน [แหล่งที่ 1, 3]\n- กองทุนรวมคืออะไร[แหล่งที่ 1]', false);
+score('K11_followups_no_cite', [{ name: cleaned.replace(/\n/g, ' / ') }], () => !/\[\s*แหล่งที่/.test(cleaned.split('คำถามต่อยอด')[1]) && /DCA คือการลงทุนสม่ำเสมอ \[แหล่งที่ 1\]/.test(cleaned));
+// K12 · ปฏิเสธการชี้ชวนหุ้นรายตัว ไม่มีประโยค "ช่วยได้เฉพาะเรื่องการเงิน" · คำถามนอกขอบเขตยังใช้ประโยคนี้ได้
+const refuseMd = '## สรุปสั้น\nAI ฟาโรห์ไม่แนะนำให้ซื้อหรือขายหุ้นรายตัวครับ AI ฟาโรห์ช่วยได้เฉพาะเรื่องการเงินและการลงทุนครับ\n- "AI ฟาโรห์ช่วยได้เฉพาะเรื่องการเงินและการลงทุนครับ"\n## ปัจจัยที่ควรศึกษา\n- งบการเงิน';
+const r12 = W.cleanAnswer(refuseMd, true), o12 = W.cleanAnswer('AI ฟาโรห์ช่วยได้เฉพาะเรื่องการเงินและการลงทุนครับ', false);
+score('K12_reco_refusal_no_scope_line', [{ name: r12.replace(/\n/g, ' / ') }], () => !/ได้เฉพาะเรื่องการเงิน/.test(r12) && /ไม่แนะนำให้ซื้อหรือขายหุ้นรายตัวครับ/.test(r12) && /งบการเงิน/.test(r12)
+  && /ได้เฉพาะเรื่องการเงิน/.test(o12) && !/ได้เฉพาะเรื่องการเงิน/.test(W.missingAnswer(true, { KB: REAL }).markdown));
+// K13 · กล่องคำเตือนความเสี่ยงขึ้นทุกคำตอบที่พูดถึงการลงทุน (โหมดในเครื่อง)
+const K13 = [];
+for (const q of ['P/E คืออะไร', 'DCA คืออะไร', 'หุ้นตัวไหนดี', 'แนวรับ PTT', 'กองทุนรวมคืออะไร', 'ควรกู้เงินมาซื้อหุ้นไหม', 'บิทคอยน์ถูกกฎหมายในไทยไหม', 'อยากเริ่มลงทุน ต้องทำอะไรก่อน', 'ETF คืออะไร', 'ลงทุนเดือนละ 1,000 ได้ไหม']) {
+  const a = await CO.ask(q, C.engine[0].p, null, null); K13.push({ name: q + ` → riskBox=${!!a.riskBox}`, ok: !!a.riskBox && /การลงทุนมีความเสี่ยง/.test(a.riskText || '') });
+}
+score('K13_risk_box_on_invest_answers', K13, (x) => x.ok);
 R._k7 = realRes.map((c) => c.name);
 score('K8_real_kb_miss', ['สูตรต้มยำกุ้ง', 'เส้นทางรถเมล์สาย 8', 'วิธีเลี้ยงแมว', 'ผลบอลเมื่อคืน'].map((q) => ({ name: q, r: W.kbSearch(REAL, q) })),
   (c) => { c.name += ' → ' + (c.r.map((x) => x.file.slice(0, 3) + x.coverage + '/' + x.score).join(',') || 'ไม่พบ'); return !c.r.length; });
