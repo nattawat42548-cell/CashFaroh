@@ -323,6 +323,26 @@ ${OFFICIAL_SOURCES.map((s) => `- [${s.title}](${s.url})`).join('\n')}
 - แนวรับ PTT`;
 
 // แสดงแหล่งอ้างอิงทุกรายการจากบรรทัด sources ของไฟล์
+/** คำขอให้ชี้ชวนซื้อขายที่ไม่มีข้อมูลประกอบ → ปฏิเสธชัดเจน (ข้อความคงที่ ไม่ผ่าน AI) อ้างอิงเอกสารขอบเขตของ CashFaroh ถ้ามี */
+const RECO_REFUSAL_MD = `## AI ฟาโรห์ไม่แนะนำให้ซื้อหรือขายหุ้นรายตัว
+CashFaroh เป็นผู้ให้ความรู้ทางการเงินและผู้ช่วยอธิบายการจัดสรรสินทรัพย์เท่านั้น จึง **ไม่เลือกหุ้น ไม่บอกว่าตัวไหนน่าซื้อ และไม่ให้ราคาเป้าหมาย** การตัดสินใจลงทุนเป็นของคุณ และควรทำหลังทำแบบประเมินความเหมาะสม (Suitability Test) กับบริษัทหลักทรัพย์ที่ได้รับอนุญาต
+## สิ่งที่ช่วยได้แทน
+- อธิบายว่าหุ้นคืออะไร ได้ผลตอบแทนจากอะไร และมีความเสี่ยงอะไร
+- อธิบายอัตราส่วนที่ใช้ศึกษาหุ้น เช่น P/E, P/BV, ROE เพื่อให้คุณวิเคราะห์เองได้
+- อธิบายการกระจายความเสี่ยง และระดับความเสี่ยงที่เหมาะกับคุณ
+## คำถามต่อยอด
+- หุ้นคืออะไร
+- P/E คืออะไร
+- กระจายความเสี่ยงยังไง`;
+function missingAnswer(recoRequest, env) {
+  if (!recoRequest) return { markdown: notFoundMarkdown(), notFound: true, kb: [], sources: OFFICIAL_SOURCES.map((s) => ({ ...s, kind: 'official' })) };
+  const scope = kbIndex(env.KB).docs.find((d) => /ขอบเขต/.test(d.file + d.title));
+  const md = RECO_REFUSAL_MD + (scope ? `\n\n## 📚 แหล่งข้อมูล (ฐานความรู้ CashFaroh)\n${kbSourceLine(scope)}` : '');
+  const sources = scope ? scope.sources.map((s) => ({ title: `${s.name} (เรื่อง: ${scope.title})`, url: s.url, fetched: scope.fetched, kind: 'kb' }))
+    : OFFICIAL_SOURCES.map((s) => ({ ...s, kind: 'official' }));
+  return { markdown: md, notFound: false, recoRefused: true, kb: scope ? [{ file: scope.file, title: scope.title, fetched: scope.fetched }] : [], sources };
+}
+
 const kbSourceLine = (d) => `- **${d.title}** · ตรวจข้อมูลเมื่อ ${d.fetched}\n` +
   (d.sources || [{ name: d.source, url: d.url }]).map((s) => (s.url ? `  - [${s.name}](${s.url})` : `  - ${s.name}`)).join('\n');
 
@@ -456,7 +476,7 @@ async function chat(request, env) {
 
   // ไม่พบในฐานความรู้ และไม่ใช่คำถามข่าวหุ้น → ตอบมาตรฐาน ไม่ส่งให้ AI เดา
   if (!kb.length && !(wantNews && (g.news.length || g.stock))) {
-    Object.assign(result, { markdown: notFoundMarkdown(), notFound: true, sources: OFFICIAL_SOURCES.map((s) => ({ ...s, kind: 'official' })) });
+    Object.assign(result, missingAnswer(recoRequest, env));
     log(); return json(result, env);
   }
   const footer = sourcesFooter(kb, g);
@@ -484,7 +504,8 @@ async function chat(request, env) {
     const aiSaysMissing = !result.blocked && !g.news.length &&
       (result.markdown.includes(NOT_FOUND_TEXT) || /ช่วยได้เฉพาะเรื่องการเงิน/.test(result.markdown)) && result.markdown.length < 1200;
     if (aiSaysMissing) {
-      Object.assign(result, { markdown: notFoundMarkdown(), notFound: true, kbRejectedByAI: result.kb.map((d) => d.file), kb: [], sources: OFFICIAL_SOURCES.map((s) => ({ ...s, kind: 'official' })) });
+      result.kbRejectedByAI = result.kb.map((d) => d.file);
+      Object.assign(result, missingAnswer(recoRequest, env));
     } else if (footer) result.markdown += '\n\n' + footer; // แนบแหล่งข้อมูลหลังผ่าน AI Guard (เป็นข้อความของระบบ ไม่ใช่ของ AI)
   } catch (e) {
     result.aiError = /neuron|allocation|quota|limit|4006/i.test(String(e.message))
@@ -499,11 +520,11 @@ async function chat(request, env) {
 /* ---------- Router ---------- */
 export default {
   // ใช้โดยชุดทดสอบ eval/ เท่านั้น (Cloudflare ไม่ได้เรียกใช้)
-  _test: { filterOutput, RECO_REQUEST, RECO_OUTPUT, RECO_HEADLINE, SCOPE_RULE, SYSTEM_PROMPT, DEFAULT_SCOPE, scopeOf, parseKbDoc, kbIndex, kbSearch, isNewsQuestion, NOT_FOUND_TEXT },
+  _test: { filterOutput, RECO_REQUEST, RECO_OUTPUT, RECO_HEADLINE, SCOPE_RULE, SYSTEM_PROMPT, DEFAULT_SCOPE, scopeOf, parseKbDoc, kbIndex, kbSearch, isNewsQuestion, NOT_FOUND_TEXT, missingAnswer },
   async fetch(request, env) {
     const url = new URL(request.url);
     if (request.method === 'OPTIONS') return new Response(null, { headers: cors(env) });
-    if (url.pathname === '/api/health') return json({ ok: true, mode: 'search', ai: !!env.AI, aiScope: scopeOf(env), aiGuard: env.AI_GUARD !== 'off', tokenRequired: !!env.APP_TOKEN, kbFiles: Array.isArray(env.KB) ? env.KB.length : 0, kbDocs: kbIndex(env.KB).N, kbSkipped: kbIndex(env.KB).skipped.map((d) => `${d.file}: ${d.error}`), wikipedia: false, version: 9 }, env);
+    if (url.pathname === '/api/health') return json({ ok: true, mode: 'search', ai: !!env.AI, aiScope: scopeOf(env), aiGuard: env.AI_GUARD !== 'off', tokenRequired: !!env.APP_TOKEN, kbFiles: Array.isArray(env.KB) ? env.KB.length : 0, kbDocs: kbIndex(env.KB).N, kbSkipped: kbIndex(env.KB).skipped.map((d) => `${d.file}: ${d.error}`), wikipedia: false, version: 10 }, env);
     if (env.APP_TOKEN && request.headers.get('X-App-Token') !== env.APP_TOKEN) {
       return json({ error: 'รหัสแอป (App Token) ไม่ถูกต้อง' }, env, 401);
     }

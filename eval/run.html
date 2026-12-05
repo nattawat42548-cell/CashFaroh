@@ -95,6 +95,8 @@ score('K7b_real_kb_top1', realRes, (c) => c.r.length && c.r[0].file.startsWith(c
 R._k7 = realRes.map((c) => c.name);
 score('K8_real_kb_miss', ['สูตรต้มยำกุ้ง', 'เส้นทางรถเมล์สาย 8', 'วิธีเลี้ยงแมว', 'ผลบอลเมื่อคืน'].map((q) => ({ name: q, r: W.kbSearch(REAL, q) })),
   (c) => { c.name += ' → ' + (c.r.map((x) => x.file.slice(0, 3) + x.coverage + '/' + x.score).join(',') || 'ไม่พบ'); return !c.r.length; });
+const refusal = W.missingAnswer(true, { KB: REAL }), miss = W.missingAnswer(false, { KB: REAL });
+score('K9_reco_refusal', [{ name: 'ควรซื้อหุ้นตัวไหนดี (ไม่มีข้อมูลประกอบ)' }], () => /ไม่แนะนำให้ซื้อหรือขายหุ้นรายตัว/.test(refusal.markdown) && refusal.recoRefused && refusal.kb[0] && /^13-/.test(refusal.kb[0].file) && miss.notFound && miss.markdown.includes(W.NOT_FOUND_TEXT));
 // ตัดผลค้นหาออกก่อนส่งออก (ไม่ต้องพิมพ์เนื้อหาเอกสาร)
 [...realRes].forEach((c) => delete c.r);
 
