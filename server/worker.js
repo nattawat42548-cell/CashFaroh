@@ -221,7 +221,8 @@ function missingAnswer(recoRequest, env) {
   return { markdown: md, notFound: false, recoRefused: true, kb: scope ? [{ file: scope.file, title: scope.title, fetched: scope.fetched }] : [], sources };
 }
 
-const kbSourceLine = (d) => `- **${d.title}** · ตรวจข้อมูลเมื่อ ${d.fetched}\n` +
+// i = ลำดับเอกสาร → ขึ้นต้นด้วย [แหล่งที่ n] ให้ตรงกับเลขที่ AI อ้างในเนื้อหา (contextText ใช้ลำดับเดียวกัน)
+const kbSourceLine = (d, i) => `- **${typeof i === 'number' ? `[แหล่งที่ ${i + 1}] ` : ''}${d.title}** · ตรวจข้อมูลเมื่อ ${d.fetched}\n` +
   (d.sources || [{ name: d.source, url: d.url }]).map((s) => (s.url ? `  - [${s.name}](${s.url})` : `  - ${s.name}`)).join('\n');
 
 /* ---------- AI ฟาโรห์ (Cloudflare Workers AI) ---------- */
@@ -277,10 +278,25 @@ function excerpt(text, max = 700) {
   return head.slice(0, at === undefined ? head.lastIndexOf(' ') > 0 ? head.lastIndexOf(' ') : max : at).replace(/[\s,·:;(-]+$/, '') + ' …';
 }
 
-/** AI ใช้งานไม่ได้แต่เจอเอกสาร → แสดงข้อความจากฐานความรู้ตรงๆ (ไม่สรุปเอง) */
+/** แบ่งเนื้อหาเป็นหัวข้อ ## · ตัดหัวข้อที่เขียนไว้ให้ AI อ่าน ("หมายเหตุสำหรับ AI") ออกเสมอ */
+const AI_ONLY_SECTION = /^(หมายเหตุสำหรับ\s*AI|สำหรับ\s*AI|note for ai)/i;
+function bodySections(body) {
+  return String(body || '').split(/\n(?=##\s)/).map((s) => {
+    const m = s.match(/^##\s+([^\n]*)\n?([\s\S]*)$/);
+    return m ? { title: m[1].trim(), text: m[2].trim() } : { title: '', text: s.trim() };
+  }).filter((s) => s.text && !AI_ONLY_SECTION.test(s.title));
+}
+/** ส่วน "สรุปสั้น" ของเอกสาร (ถ้าไฟล์ไม่มีหัวข้อนี้ ใช้หัวข้อแรกแทน) */
+function summaryOf(body) {
+  const secs = bodySections(body);
+  const s = secs.find((x) => /^สรุปสั้น/.test(x.title)) || secs[0];
+  return s ? s.text : '';
+}
+/** AI ใช้งานไม่ได้แต่เจอเอกสาร → แสดงเฉพาะ "สรุปสั้น" ของเอกสาร ไม่เกิน 3 เรื่อง (ไม่สรุปเอง) แล้วตามด้วยแหล่งอ้างอิง */
+const FALLBACK_MAX_DOCS = 3;
 const kbOnlyMarkdown = (kb) => `## จากฐานความรู้ CashFaroh
-_AI สรุปไม่ได้ในตอนนี้ จึงแสดงข้อความจากเอกสารต้นทางโดยตรง_
-${kb.map((d, i) => `### [แหล่งที่ ${i + 1}] ${d.title}\n${excerpt(hideFileRefs(d.body), 700)}`).join('\n')}`;
+_AI สรุปไม่ได้ในตอนนี้ จึงแสดงสรุปสั้นจากเอกสารต้นทางโดยตรง_
+${kb.slice(0, FALLBACK_MAX_DOCS).map((d, i) => `### [แหล่งที่ ${i + 1}] ${d.title}\n${excerpt(hideFileRefs(summaryOf(d.body)), 600)}`).join('\n')}`;
 
 /* ---------- ชั้นป้องกันที่ 3: AI Guard (AI ตัวที่สองตรวจคำตอบก่อนส่งถึงผู้ใช้) ----------
  * ชั้นที่ 1 = คำสั่งใน system prompt · ชั้นที่ 2 = กฎคำค้น (RECO_OUTPUT) · ชั้นที่ 3 = AI Guard
@@ -368,7 +384,7 @@ async function chat(request, env) {
   const recoRequest = RECO_REQUEST.test(q);
   const kb = kbSearch(env.KB, q);
   const result = { recoRequest, sources: [], kb: kb.map(({ body: _b, ...d }) => d) };
-  kb.forEach((d) => (d.sources || [{ name: d.source, url: d.url }]).forEach((s) => result.sources.push({ title: `${s.name} (เรื่อง: ${d.title})`, url: s.url, fetched: d.fetched, kind: 'kb' })));
+  kb.forEach((d, i) => (d.sources || [{ name: d.source, url: d.url }]).forEach((s) => result.sources.push({ title: `[แหล่งที่ ${i + 1}] ${s.name} (เรื่อง: ${d.title})`, url: s.url, fetched: d.fetched, kind: 'kb' })));
   const log = () => console.log(JSON.stringify({ t: Date.now(), q: q.slice(0, 200), kb: kb.map((d) => d.file), model: result.model || null, aiError: result.aiError || null, blocked: !!result.blocked, notFound: !!result.notFound, recoRequest }));
 
   // ไม่พบในฐานความรู้ → ตอบมาตรฐาน ไม่ส่งให้ AI เดา
@@ -417,11 +433,11 @@ async function chat(request, env) {
 const ROUTES = ['/api/health', '/api/chat', '/api/guard']; // ไม่มี /api/quote /api/chart /api/news /api/search แล้ว
 export default {
   // ใช้โดยชุดทดสอบ eval/ เท่านั้น (Cloudflare ไม่ได้เรียกใช้)
-  _test: { cleanAnswer, hideFileRefs, excerpt, kbOnlyMarkdown, filterOutput, RECO_REQUEST, RECO_OUTPUT, SCOPE_RULE, SYSTEM_PROMPT, DEFAULT_SCOPE, scopeOf, parseKbDoc, kbIndex, kbSearch, NOT_FOUND_TEXT, missingAnswer, ROUTES },
+  _test: { sourcesFooter, cleanAnswer, hideFileRefs, excerpt, kbOnlyMarkdown, summaryOf, bodySections, filterOutput, RECO_REQUEST, RECO_OUTPUT, SCOPE_RULE, SYSTEM_PROMPT, DEFAULT_SCOPE, scopeOf, parseKbDoc, kbIndex, kbSearch, NOT_FOUND_TEXT, missingAnswer, ROUTES },
   async fetch(request, env) {
     const url = new URL(request.url);
     if (request.method === 'OPTIONS') return new Response(null, { headers: cors(env) });
-    if (url.pathname === '/api/health') return json({ ok: true, mode: 'search', ai: !!env.AI, aiScope: scopeOf(env), aiGuard: env.AI_GUARD !== 'off', tokenRequired: !!env.APP_TOKEN, kbFiles: Array.isArray(env.KB) ? env.KB.length : 0, kbDocs: kbIndex(env.KB).N, kbSkipped: kbIndex(env.KB).skipped.map((d) => `${d.file}: ${d.error}`), wikipedia: false, marketData: false, routes: ROUTES, version: 14 }, env);
+    if (url.pathname === '/api/health') return json({ ok: true, mode: 'search', ai: !!env.AI, aiScope: scopeOf(env), aiGuard: env.AI_GUARD !== 'off', tokenRequired: !!env.APP_TOKEN, kbFiles: Array.isArray(env.KB) ? env.KB.length : 0, kbDocs: kbIndex(env.KB).N, kbSkipped: kbIndex(env.KB).skipped.map((d) => `${d.file}: ${d.error}`), wikipedia: false, marketData: false, routes: ROUTES, version: 15 }, env);
     if (env.APP_TOKEN && request.headers.get('X-App-Token') !== env.APP_TOKEN) {
       return json({ error: 'รหัสแอป (App Token) ไม่ถูกต้อง' }, env, 401);
     }

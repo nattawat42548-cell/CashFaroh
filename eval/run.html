@@ -191,6 +191,26 @@ score('K20_certificate_trinity_consent', [
   { name: 'หน้าจำลองมีป้าย "หน้าจำลองสำหรับเดโม" + ต้องทำ e-KYC กับ Trinity', ok: /function trinity\(\)[\s\S]{0,600}หน้าจำลองสำหรับเดโม/.test(APPSRC) && /เปิดบัญชีจริงต้องทำ e-KYC กับ Trinity/.test(APPSRC) },
   { name: 'ถอนความยินยอมได้ (ล้างข้อมูล + บันทึก Audit Log) และมีในตาราง PDPA', ok: /case 'trinity-withdraw':\s*S\.trinityShare = null;[\s\S]{0,200}audit\(/.test(APPSRC) && /<tr><td>โปรไฟล์ความพร้อม/.test(APPSRC) },
 ], (x) => x.ok);
+// K21 · ตรวจรอบสุดท้าย: ข้อความสำรองแสดงเฉพาะ "สรุปสั้น" ≤ 3 เรื่อง ไม่มี "หมายเหตุสำหรับ AI" · รายการแหล่งมีเลข [แหล่งที่ n] ตรงลำดับ
+const K21 = [];
+const aiNoteDocs = realIdx.docs.filter((d) => /##\s*หมายเหตุสำหรับ\s*AI/.test(d.body));
+for (const d of realIdx.docs) {
+  const fb1 = W.kbOnlyMarkdown([d]);
+  const aiNote = (d.body.split(/##\s*หมายเหตุสำหรับ\s*AI/)[1] || '').trim().split('\n')[0].trim().slice(0, 25);
+  const sum = W.summaryOf(d.body);
+  const sumHead = /##\s*สรุปสั้น/.test(d.body) ? (d.body.split(/##\s*สรุปสั้น[^\n]*\n/)[1] || '').trim().split('\n')[0].slice(0, 20) : '';
+  const ok = !/หมายเหตุสำหรับ\s*AI/.test(fb1) && !(aiNote && fb1.includes(aiNote)) && !/ไฟล์\s*\d/.test(fb1) && !!sum && (!sumHead || fb1.includes(W.hideFileRefs(sumHead).slice(0, 10)));
+  if (!ok) K21.push({ name: `${d.file.slice(0, 3)} ข้อความสำรองไม่ผ่าน`, ok });
+}
+K21.unshift({ name: `เอกสาร ${realIdx.docs.length} เรื่อง (มีหมายเหตุสำหรับ AI ${aiNoteDocs.length} เรื่อง) · ไม่มีหมายเหตุ AI/เลขไฟล์ในข้อความสำรอง และใช้ส่วนสรุปสั้น`, ok: !K21.length && realIdx.docs.length > 0 });
+const five = realIdx.docs.slice(0, 5), fb5 = W.kbOnlyMarkdown(five);
+K21.push({ name: `ส่งเอกสาร 5 เรื่อง → แสดง ${(fb5.match(/^### /gm) || []).length} เรื่อง`, ok: (fb5.match(/^### /gm) || []).length === 3 });
+const foot = W.sourcesFooter(realIdx.docs.slice(0, 3));
+K21.push({ name: 'รายการแหล่งท้ายคำตอบมี [แหล่งที่ 1..3] ตรงลำดับเอกสาร', ok: [0, 1, 2].every((i) => foot.includes(`[แหล่งที่ ${i + 1}] ${realIdx.docs[i].title}`)) });
+const COACHSRC = await fetch('../app/js/coach.js?' + Date.now()).then((r) => r.text());
+K21.push({ name: 'ไม่มีโน้ตนักพัฒนาบนจอ: "(1 กล่องต่อคำตอบ)" / "ทีมยังเลือกระหว่าง"', ok: !/1 กล่องต่อคำตอบ/.test(APPSRC) && !/ทีมยังเลือกระหว่าง/.test(COACHSRC) });
+K21.push({ name: 'ระยะเก็บ Audit Log มาจาก config (audit_retention_days)', ok: CFG.audit_retention_days === 90 && !/90 \* 864e5/.test(APPSRC) && /AUDIT_DAYS = C\.audit_retention_days/.test(APPSRC) });
+score('K21_final_audit_fixes', K21, (x) => x.ok);
 R._k7 = realRes.map((c) => c.name);
 score('K8_real_kb_miss', ['สูตรต้มยำกุ้ง', 'เส้นทางรถเมล์สาย 8', 'วิธีเลี้ยงแมว', 'ผลบอลเมื่อคืน'].map((q) => ({ name: q, r: W.kbSearch(REAL, q) })),
   (c) => { c.name += ' → ' + (c.r.map((x) => x.file.slice(0, 3) + x.coverage + '/' + x.score).join(',') || 'ไม่พบ'); return !c.r.length; });

@@ -24,7 +24,7 @@
   try { S = Object.assign(defaults(), JSON.parse(localStorage.getItem(KEY) || '{}')); } catch { S = defaults(); }
   S.chat = (S.chat || []).filter((c) => !c.typing);
   S.ai = Object.assign(defaults().ai, S.ai || {}, { provider: 'search', shareFacts: false });
-  S.audit = (S.audit || []).filter((a) => a.t >= Date.now() - 90 * 864e5); // PDPA: ลบ log ที่เก่ากว่า 90 วันทุกครั้งที่เปิดแอป
+  S.audit = (S.audit || []).filter((a) => a.t >= Date.now() - C.audit_retention_days * 864e5); // PDPA: ลบ log ที่เก่ากว่า 90 วันทุกครั้งที่เปิดแอป
   S.discover = Object.assign(defaults().discover, S.discover || {});
   ['symbol', 'market', 'newsQ'].forEach((k) => delete S.discover[k]); // ข้อมูลหุ้นรายตัวเดิม (เลิกใช้แล้ว)
   ['alerts', 'alertsDismissed', 'marketSeen', 'notify'].forEach((k) => delete S[k]);
@@ -134,6 +134,7 @@
         <button class="btn btn-gold btn-sm" data-ask="จัดการหนี้ยังไงดี">📋 แผนจัดการหนี้ของฉัน</button>
         <a class="btn btn-ghost btn-sm" href="https://www.debtclinicbysam.com/" target="_blank" rel="noopener noreferrer">🏥 คลินิกแก้หนี้</a>
         <a class="btn btn-ghost btn-sm" href="tel:1213">☎ ศคง. ธปท. 1213</a>
+      </div><div class="tiny" style="margin-top:6px">ที่มา: <a href="https://www.bot.or.th/th/news-and-media/news/news-20230428.html" target="_blank" rel="noopener noreferrer">ธปท. เรื่องคลินิกแก้หนี้</a> (คลังความรู้ CashFaroh: หนี้และทางช่วยเหลือ)
       </div></section>`;
   }
 
@@ -173,10 +174,10 @@
     <h2 class="sec-title"><span class="glyph">𓉴</span>My Wealth Journey</h2>
     <section class="card">
       <div class="journey">
-        ${steps.map((s, i) => `<div class="j-step ${i < stepIdx ? 'done' : i === stepIdx ? 'now' : ''}" style="width:${100 - i * 11}%"><span class="n">${i < stepIdx ? '✓' : i + 1}</span>${s}</div>`).join('')}
+        ${steps.map((s, i) => `<div class="j-step ${i < stepIdx ? 'done' : i === stepIdx ? 'now' : ''}" style="width:${100 - i * 11}%"><span class="n">${i < stepIdx ? '✓' : i + 1}</span>${s}${i === 2 && i >= stepIdx ? ` <small class="tiny">(บทเรียน ${lessonsPassed(p).length}/${D.lessons.length})</small>` : ''}</div>`).join('')}
       </div>
       <p class="tiny" style="text-align:center;margin:10px 0 0">ไต่ขึ้นทีละขั้น จากฐานสู่ยอดพีระมิด</p>
-      <button class="btn btn-lapis btn-block btn-sm" style="margin-top:10px" data-go="learn">${I.book} บทเรียน + ควิซความรู้ 5 ข้อ ${p.quizCorrect == null ? '(ยังไม่ได้ทำ)' : `(ถูก ${p.quizCorrect}/${C.quiz_total})`}</button>
+      <button class="btn btn-lapis btn-block btn-sm" style="margin-top:10px" data-go="learn">${I.book} บทเรียน 1 นาที · ผ่านแล้ว ${lessonsPassed(p).length}/${D.lessons.length} บท${p.quizCorrect != null ? ` · ผลควิซล่าสุด ${p.quizCorrect}/${C.quiz_total}` : ''}</button>
     </section>
 
     <section class="card">
@@ -330,7 +331,7 @@
         ${q.options.map(([k, l]) => `<button class="opt ${a == null ? '' : k === q.answer ? 'ok' : k === a ? 'bad' : ''}" data-lq="${q.key}" data-la="${k}" ${a != null ? 'disabled' : ''}><span class="rd"></span>${l}</button>`).join('')}
         ${a != null ? `<div class="callout ${a === q.answer ? 'green' : 'lapis'} small">${a === q.answer ? '✓ ถูกต้อง' : '✕ ยังไม่ถูก'} · ${q.explain} <button class="link" data-jargon="${q.jargon}">📖 Jargon Buster</button></div>` : ''}`; };
     return `${hero({ eyebrow: 'บทเรียน · LEARN', title: 'บทเรียน 1 นาที', sub: '5 บท ใช้ตัวเลขของคุณเป็นตัวอย่าง · ควิซท้ายบทละ 1 ข้อ (ผ่าน ' + C.quiz_pass + '/' + C.quiz_total + ' = เกณฑ์ความรู้)', back: 'home' })}
-      <h2 class="sec-title"><span class="glyph">𓂀</span>ความคืบหน้า ${done == null ? `· ตอบแล้ว 0/${C.quiz_total}` : `· ถูก ${done}/${C.quiz_total} ${done >= C.quiz_pass ? '<span class="pill ready">ผ่าน</span>' : '<span class="pill building">ยังไม่ผ่าน</span>'}`}</h2>
+      <h2 class="sec-title"><span class="glyph">𓂀</span>ความคืบหน้า ${done == null ? `· ตอบแล้ว ${quiz.filter((q) => qa[q.key] != null).length}/${C.quiz_total} · ผ่าน ${lessonsPassed(p).length} บท${p.quizCorrect != null ? ` <span class="tiny">(ผลควิซล่าสุด ${p.quizCorrect}/${C.quiz_total} ยังใช้เป็นเกณฑ์จนกว่าจะตอบครบรอบใหม่)</span>` : ''}` : `· ถูก ${done}/${C.quiz_total} ${done >= C.quiz_pass ? '<span class="pill ready">ผ่าน</span>' : '<span class="pill building">ยังไม่ผ่าน</span>'}`}</h2>
       ${D.lessons.map((L, i) => { const q = quizOf(L.quizKey); return `<section class="card lesson" id="lesson-${L.key}">
         <div class="q-sec">บทที่ ${i + 1} · ⏱ 1 นาที</div>
         <h2 style="margin:2px 0 8px">${L.icon} ${esc(L.title)}</h2>
@@ -383,12 +384,12 @@
         <div><b>สมมติฐาน</b><ul>${r.assumptions.map((x) => `<li>${x}</li>`).join('')}</ul></div>
         <div><b>หลักการ</b><ul>${r.principles.map((x) => `<li>${x}</li>`).join('')}</ul></div>
         <div><b>ที่มา</b><ul>${r.sources.map((x) => `<li>${x}</li>`).join('')}</ul></div>
-        ${a.riskBox ? '<div><b>คำเตือนความเสี่ยง</b>ดูกล่อง ⚠️ คำเตือนความเสี่ยงใต้คำตอบ (1 กล่องต่อคำตอบ)</div>' : `<div class="risk"><b>คำเตือนความเสี่ยง</b>${r.risk}</div>`}</div>` : ''}
+        ${a.riskBox ? '<div><b>คำเตือนความเสี่ยง</b>ดูกล่อง ⚠️ คำเตือนความเสี่ยงใต้คำตอบ</div>' : `<div class="risk"><b>คำเตือนความเสี่ยง</b>${r.risk}</div>`}</div>` : ''}
       ${a.followups?.length ? `<div class="followups">${a.followups.map((f) => `<button data-ask="${f}">${f}</button>`).join('')}</div>` : ''}
     </div></div>`;
   }
   /** Audit log: เก็บไม่เกิน 90 วัน (PDPA: จำกัดระยะเวลาเก็บ) และไม่เกิน 200 รายการ */
-  const AUDIT_DAYS = 90;
+  const AUDIT_DAYS = C.audit_retention_days;
   function pruneAudit() { const cut = Date.now() - AUDIT_DAYS * 864e5; S.audit = (S.audit || []).filter((a) => a.t >= cut).slice(0, 200); }
   function audit(entry) { S.audit.unshift(entry); pruneAudit(); }
   const plain = (html) => { const d = document.createElement('div'); d.innerHTML = html; return d.textContent.replace(/\s+/g, ' ').trim(); };
@@ -855,7 +856,7 @@
         <p class="small">เวอร์ชันสาธิต: เลือกผลลัพธ์ระดับความเสี่ยงที่ได้รับ</p>
         <div class="seg">${[1, 2, 3, 4, 5, 6, 7, 8].map((i) => `<button data-suit="${i}">${i}</button>`).join('')}</div>`;
     } else if (s.type === 'info') {
-      inner = `<h3>${s.title}</h3><p class="small" style="line-height:1.7">${s.body}</p><button class="btn btn-gold btn-block" data-act="close">เข้าใจแล้ว</button>`;
+      inner = `${s.demo ? '<div class="demo-banner" role="note">🧪 หน้าจำลองสำหรับเดโม · ยังไม่ได้เชื่อมต่อระบบจริง</div>' : ''}<h3>${s.title}</h3><p class="small" style="line-height:1.7">${s.body}</p><button class="btn btn-gold btn-block" data-act="close">เข้าใจแล้ว</button>`;
     }
     return `<div class="sheet-bg" data-act="close-bg"><div class="sheet" role="dialog" aria-modal="true"><div class="grab"></div>${inner}</div></div>`;
   }
@@ -941,7 +942,7 @@
         if (AS.i === D.questions.length - 1) { finishAssess(); return go('assess'); }
         AS.i++; return go('assess');
       case 'clearchat': S.chat = []; openWhy.clear(); save(); return render();
-      case 'handoff': return openSheet({ type: 'info', title: '👤 ส่งต่อเจ้าหน้าที่', body: 'ระบบได้บันทึกคำถามของคุณใน Audit Log แล้ว ในเวอร์ชันจริง เจ้าหน้าที่ผู้แนะนำการลงทุนที่ได้รับใบอนุญาตของ Trinity Securities จะติดต่อกลับภายใน 1 วันทำการ (สาธิต: ยังไม่ได้เชื่อมต่อจริง)' });
+      case 'handoff': return openSheet({ type: 'info', demo: true, title: '👤 ส่งต่อเจ้าหน้าที่', body: 'ระบบได้บันทึกคำถามของคุณใน Audit Log แล้ว ในเวอร์ชันจริง เจ้าหน้าที่ผู้แนะนำการลงทุนที่ได้รับใบอนุญาตของ Trinity Securities จะติดต่อกลับภายใน 1 วันทำการ' });
       case 'compare': return openSheet({ type: 'compare' });
       case 'drop': S.sim.incomeDrop = !S.sim.incomeDrop; save(); return keepScroll();
       case 'crash': S.sim.crash = !S.sim.crash; save(); return keepScroll();
@@ -958,7 +959,7 @@
         S.trinityShare = null; trinityTick = false;
         audit({ t: Date.now(), q: 'ถอนความยินยอมส่งโปรไฟล์ความพร้อมให้ Trinity', intent: 'PDPA: ถอนความยินยอม', kind: 'consent' });
         save(); toast('ถอนความยินยอมแล้ว'); return route === 'trinity' ? go('ready') : keepScroll();
-      case 'openacct': return openSheet({ type: 'info', title: '🔗 เชื่อมต่อ Trinity Securities', body: 'ในเวอร์ชันจริง ปุ่มนี้จะพาคุณไปยังขั้นตอนเปิดบัญชีของ Trinity Securities พร้อมยืนยันตัวตนผ่าน e-KYC / NDID โดยส่งเฉพาะข้อมูลที่คุณยินยอม · ตอนนี้เป็นการสาธิต ยังไม่ได้ส่งข้อมูลใดๆ ออกไป' });
+      case 'openacct': return openSheet({ type: 'info', demo: true, title: '🔗 เชื่อมต่อ Trinity Securities', body: 'ในเวอร์ชันจริง ปุ่มนี้จะพาคุณไปยังขั้นตอนเปิดบัญชีของ Trinity Securities พร้อมยืนยันตัวตนผ่าน e-KYC / NDID โดยส่งเฉพาะข้อมูลที่คุณยินยอม · ตอนนี้เป็นการสาธิต ยังไม่ได้ส่งข้อมูลใดๆ ออกไป' });
       case 'export': {
         const data = { app: 'CashFaroh', exportedAt: new Date().toISOString(), profile: S.profile, consent: S.consent, trinityShare: S.trinityShare, chat: S.chat, audit: S.audit, aiServer: S.ai.url ? '(ตั้งค่าไว้)' : '' };
         const a = document.createElement('a');
