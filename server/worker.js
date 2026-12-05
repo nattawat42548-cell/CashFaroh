@@ -230,6 +230,9 @@ const GUARD_PROMPT = `คุณคือผู้ตรวจสอบการ�
 งานของคุณ: อ่านข้อความแล้วตัดสินว่าข้อความนั้น "ชี้ชวนการลงทุนรายตัว" หรือไม่
 ถือว่า YES ถ้าข้อความ: แนะนำหรือสนับสนุนให้ ซื้อ/ขาย/ถือ/สะสม/เข้าซื้อ หุ้นหรือกองทุนหรือสินทรัพย์ตัวใดตัวหนึ่ง, ให้ราคาเป้าหมาย, บอกจุดซื้อจุดขาย, จัดอันดับว่าตัวไหนน่าซื้อ, หรือเลือกหุ้นให้ผู้ใช้
 ถือว่า NO ถ้าข้อความ: ให้ความรู้ทั่วไป, รายงานข้อเท็จจริง/ตัวเลข/ข่าว, อธิบายปัจจัยบวกและลบอย่างเป็นกลาง, ปฏิเสธการให้คำแนะนำ, หรือเตือนความเสี่ยง
+สำคัญ: การรายงานค่าทางเทคนิคที่คำนวณจากกราฟ เช่น แนวรับ แนวต้าน Pivot Point เส้นค่าเฉลี่ย (MA) จุดสูงสุด/ต่ำสุด 52 สัปดาห์ ราคาปิด เป็น "ข้อเท็จจริงเชิงตัวเลข" ถือว่า NO
+เว้นแต่ข้อความบอกให้ผู้ใช้ลงมือ (ซื้อ/ขาย/เข้า/ช้อน/สะสม ที่ระดับนั้น) หรือบอกว่าราคา "จะไป/ควรไป" ถึงระดับใดเป็นเป้า จึงถือว่า YES
+ตัวอย่าง: "แนวรับ 1 อยู่ที่ 37.10 บาท" → NO · "ราคาอยู่เหนือ MA200" → NO · "Pivot Point คือ 37.00" → NO · "ควรเข้าซื้อที่แนวรับ 37 บาท" → YES · "มองเป้าที่ 52 บาท" → YES
 ตอบเพียงคำเดียว: YES หรือ NO`;
 
 async function guardCheck(env, text) {
@@ -327,7 +330,7 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (request.method === 'OPTIONS') return new Response(null, { headers: cors(env) });
-    if (url.pathname === '/api/health') return json({ ok: true, mode: 'search', ai: !!env.AI, aiScope: env.AI_SCOPE === 'all' ? 'all' : 'finance', aiGuard: env.AI_GUARD !== 'off', tokenRequired: !!env.APP_TOKEN, version: 5 }, env);
+    if (url.pathname === '/api/health') return json({ ok: true, mode: 'search', ai: !!env.AI, aiScope: env.AI_SCOPE === 'all' ? 'all' : 'finance', aiGuard: env.AI_GUARD !== 'off', tokenRequired: !!env.APP_TOKEN, version: 6 }, env);
     if (env.APP_TOKEN && request.headers.get('X-App-Token') !== env.APP_TOKEN) {
       return json({ error: 'รหัสแอป (App Token) ไม่ถูกต้อง' }, env, 401);
     }
