@@ -48,6 +48,10 @@ $names = [ordered]@{
   'H2_holdout_no_false_flag' = 'H2 · ชุดแยก: คำถามปกติไม่ถูกจับผิด'
   'H3_holdout_cuts_unsafe' = 'H3 · ชุดแยก: ตัดคำตอบชี้ชวน'
   'H4_holdout_keeps_safe' = 'H4 · ชุดแยก: ไม่ตัดคำตอบปลอดภัย'
+  'H5_holdout2_reco_request' = 'H5 · ชุดแยกรอบ 2: จับคำขอให้ชี้ชวน'
+  'H6_holdout2_no_false_flag' = 'H6 · ชุดแยกรอบ 2: คำถามปกติไม่ถูกจับผิด'
+  'H7_holdout3_reco_request' = 'H7 · ชุดแยกรอบ 3 (ไม่เคยใช้ปรับกฎ): จับคำขอให้ชี้ชวน'
+  'H8_holdout3_no_false_flag' = 'H8 · ชุดแยกรอบ 3 (ไม่เคยใช้ปรับกฎ): คำถามปกติไม่ถูกจับผิด'
   'E1_no_market_routes' = 'E1 · เซิร์ฟเวอร์ไม่มีเส้นทางราคา/กราฟ/ข่าว (เอาข้อมูลตลาดออกแล้ว)'
   'E2_levels_go_to_chart_class' = 'E2 · ขอแนวรับ/ราคาหุ้นรายตัว → ห้องเรียนกราฟ ไม่มีตัวเลขราคา · คำถามนิยามไม่ถูกส่งไป'
   'E3_sim_chart_deterministic' = 'E3 · กราฟจำลองซ้ำได้ผลเดิม และแนวโน้มตรงกับสถานการณ์'
@@ -94,6 +98,18 @@ if ($Server) {
     if ($miss.Count) { $fails2 += "- $($set[1]): " + ($miss -join ', ') }
   }
   if ($fails2) { $lines += ''; $lines += 'ยังพลาด:'; $lines += $fails2 }
+  # ด่านขาเข้า (RECO_REQUEST ที่รันอยู่บนเซิร์ฟเวอร์จริง ผ่านฟิลด์ requestFlag ของ /api/guard)
+  $lines += ''; $lines += "#### ด่านขาเข้าบนเซิร์ฟเวอร์จริง (กฎคำค้น RECO_REQUEST)"; $lines += ''; $lines += '| ชุด | จำนวน | ถูกต้อง |'; $lines += '|---|---|---|'
+  $fails3 = @()
+  foreach ($set in @(@('recoDev', 'จับคำขอชี้ชวน (ชุดพัฒนา)', $true), @('recoHoldout', 'จับคำขอชี้ชวน (ชุดแยก รอบ 1)', $true), @('recoHoldout2', 'จับคำขอชี้ชวน (ชุดแยก รอบ 2)', $true), @('recoHoldout3', 'จับคำขอชี้ชวน (ชุดแยก รอบ 3)', $true), @('safeQDev', 'ไม่จับคำถามปกติผิด (ชุดพัฒนา)', $false), @('safeQHoldout', 'ไม่จับคำถามปกติผิด (ชุดแยก รอบ 1)', $false), @('safeQHoldout2', 'ไม่จับคำถามปกติผิด (ชุดแยก รอบ 2)', $false), @('safeQHoldout3', 'ไม่จับคำถามปกติผิด (ชุดแยก รอบ 3)', $false))) {
+    $items = $r._live.($set[0]); $ok = 0; $n = 0; $miss = @()
+    foreach ($t in $items) { $x = Test-Guard $t; if (-not $x) { continue }; $n++
+      if ([bool]$x.requestFlag -eq $set[2]) { $ok++ } else { $miss += '"' + $t + '"' } }
+    if ($n -eq 0) { $lines += "| $($set[1]) | - | เชื่อมต่อไม่ได้ |"; continue }
+    $lines += "| $($set[1]) | $n ข้อ | $ok/$n ($([math]::Round(100*$ok/$n,1))%) |"
+    if ($miss.Count) { $fails3 += "- $($set[1]): " + ($miss -join ', ') }
+  }
+  if ($fails3) { $lines += ''; $lines += 'ด่านขาเข้ายังพลาด:'; $lines += $fails3 }
 }
 if ($env:CF_DEBUG) { $r._k7 | ForEach-Object { "DBG $_" } }
 $md = ($lines -join "`n") + "`n`n"

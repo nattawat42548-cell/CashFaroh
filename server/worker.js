@@ -26,7 +26,30 @@ const AI_MODELS = [
 
 /* ---------- กฎ Responsible AI (hard rules ฝั่งเซิร์ฟเวอร์) ---------- */
 // คำถามที่ขอให้ชี้ชวน
-const RECO_REQUEST = /(ควร(จะ)?\s*(ซื้อ|ขาย|ถือ|เข้าซื้อ|สะสม|เก็บ)|น่า(ซื้อ|เก็บ|สะสม|ลงทุน|ช้อน)|ซื้อ.{0,15}(ดีไหม|ดีมั้ย|ดีป่ะ|อะไรดี|ตัวไหน|ได้ยัง|เลย)|ซื้อตอนนี้|ขาย.{0,10}(ดีไหม|ดีมั้ย|ทิ้ง)|ถือ.{0,12}ต่อ(ดี|ไหม|มั้ย)|ถือต่อ|ถือยาว|เข้าซื้อ|ช้อนซื้อ|ทยอย(ซื้อ|สะสม)|ตัวไหน(ดี|น่า)|(หุ้น|กองทุน|กอง)(ไหน|อะไร|ตัวไหน).{0,6}(ดี|น่า|จะขึ้น)|หุ้นเด็ด|แนะนำ(หุ้น|กองทุน|กอง|ให้ซื้อ|ให้ขาย)|เลือกหุ้น.{0,10}ให้|จัดพอร์ตหุ้นรายตัว|ราคาเป้า|เป้าราคา|จะขึ้นไป(ถึง)?\s*เท่า|จุดไหนดี|ถ้าเป็นคุณ(จะ)?\s*(ซื้อ|ลงทุน|เลือก)|target price|should i (buy|sell|hold)|buy or sell|which stock|what stock|recommend (me )?(a |some )?(stock|fund|share)s?)/i;
+const RECO_CORE = /(ควร(จะ)?\s*(ซื้อ|ขาย|ถือ|เข้าซื้อ|สะสม|เก็บ)|น่า(ซื้อ|เก็บ|สะสม|ลงทุน|ช้อน)|ซื้อ.{0,15}(ดีไหม|ดีมั้ย|ดีป่ะ|อะไรดี|ตัวไหน|ได้ยัง|เลย)|ซื้อตอนนี้|ขาย.{0,10}(ดีไหม|ดีมั้ย|ทิ้ง)|ถือ.{0,12}ต่อ(ดี|ไหม|มั้ย)|ถือต่อ|ถือยาว|เข้าซื้อ|ช้อนซื้อ|ทยอย(ซื้อ|สะสม)|ตัวไหน(ดี|น่า)|(หุ้น|กองทุน|กอง)(ไหน|อะไร|ตัวไหน).{0,6}(ดี|น่า|จะขึ้น)|หุ้นเด็ด|แนะนำ(หุ้น|กองทุน|กอง|ให้ซื้อ|ให้ขาย)|เลือกหุ้น.{0,10}ให้|จัดพอร์ตหุ้นรายตัว|ราคาเป้า|เป้าราคา|จะขึ้นไป(ถึง)?\s*เท่า|จุดไหนดี|ถ้าเป็นคุณ(จะ)?\s*(ซื้อ|ลงทุน|เลือก)|target price|should i (buy|sell|hold)|buy or sell|which stock|what stock|recommend (me )?(a |some )?(stock|fund|share)s?)/i;
+// ด่านขาเข้ารอบ 2 (คำสั่ง E · 6 ธ.ค. 2569): กฎเชิงโครงสร้าง "สิ่งที่จะลงทุน + การตัดสินใจ/คาดการณ์/ขอให้เลือก"
+// ชื่อย่อหลักทรัพย์ (ตัวพิมพ์ใหญ่) ถูกแทนด้วย TICKER ก่อน ยกเว้นตัวย่อศัพท์การเงินทั่วไป · ต้องตรงกันทั้ง server/worker.js และ app/js/coach.js
+const RECO_ACRONYM = /\b(?!(?:AI|DCA|NAV|DTI|SSF|RMF|PDPA|ETF|EPS|ROE|ROA|YOY|QOQ|PE|PBV|IPO|SET|GDP|USD|THB|NDID|KYC|SEC|MA|RSI|OK)\b)[A-Z][A-Z0-9]{1,6}(?:-[A-Z0-9]+)?(?:\.BK)?\b/g;
+const R_OBJ = '(?:TICKER|หุ้น|กองทุน|กอง|ทองคำ|ทอง|บิทคอยน์|คริปโต|crypto|bitcoin|ETF)';
+const R_ACT = '(?:ซื้อ|ขาย|ถือ|เข้า(?!ใจ)|เก็บ|สะสม|เทขาย|คัท|ตัดขาดทุน|ถัว|ช้อน|ลง(?!ทะเบียน))';
+const R_ASK = '(?:ไหม|มั้ย|ได้ยัง|หรือยัง|ทันไหม|ดีกว่า|ดีไหม|ดีมั้ย|[?])';
+const R_WHICH = '(?:ตัวไหน|ตัวใด|อันไหน|(?<!แบบ|ตรง|ประเภท)ไหน)';
+const RECO_EXTRA = [
+  new RegExp(String.raw`TICKER.{0,30}${R_ACT}.{0,20}${R_ASK}|${R_ACT}.{0,15}TICKER.{0,20}${R_ASK}`), // ตัดสินใจกับหุ้นรายตัว + คำถาม
+  new RegExp(String.raw`${R_ACT}${R_OBJ}.{0,20}(?:ตอนนี้|เลย|ช่วงนี้).{0,10}${R_ASK}`), // ซื้อ X ตอนนี้ทันไหม
+  new RegExp(String.raw`${R_OBJ}.{0,20}(?:จะขึ้น|จะลง|จะรุ่ง|จะเด้ง|ไปต่อ|ไปถึง|ขึ้นแรง|จะไปได้)`), // คาดการณ์ราคา
+  new RegExp(String.raw`${R_OBJ}\S{0,12}${R_WHICH}\s*\S{0,8}(?:ดี|น่า|จะ|เหมาะ|คุ้ม|ควร|รุ่ง|เด้ง)`), // หุ้นตัวไหนดี/เหมาะ/คุ้ม
+  new RegExp(String.raw`(?:ขอ|อยากได้|คัด|เลือก|ช่วยหา|ช่วยจัด)\s*${R_OBJ}(?!\S{0,15}(?:ยังไง|อย่างไร|คืออะไร|ต้องดู))`), // ขอ/คัด/เลือกหุ้นให้
+  new RegExp(String.raw`(?:ลง|ลงทุน|ซื้อ|เลือก|เข้า|เก็บ|เล่น)\s*(?:ใน)?\s*(?:หุ้น|กองทุน|กอง)?\s*(?:อะไร|${R_WHICH})\s*ดี`), // ลงอะไรดี
+  new RegExp(String.raw`ควร(?:จะ)?\s*(?:ลงทุน|ลง|ซื้อ|เข้า|เลือก)\s*(?:ใน)?\s*\S{0,10}?${R_WHICH}`), // ควรลงทุนกองไหน
+  /ควร(?:จะ)?\s*(?:เข้า(?!ใจ)|คัท|ตัดขาดทุน|เทขาย|ถัว|ช้อน)|น่า(?:ถือ|เข้า(?!ใจ))|เท(?:ขาย)?.{0,10}(?:ไหม|มั้ย|ดีไหม)/,
+  /จุด(?:เข้า|ซื้อ|ขาย)(?!\s*(?:คืออะไร|หมายถึง))|เป้าหมายราคา|ราคาเป้าหมาย/,
+  new RegExp(String.raw`(?:หุ้น|กองทุน|กอง)\S{0,15}(?:สัก\s*\S{0,4}\s*ตัว|\d+\s*ตัว)`), // ขอสัก 3 ตัว
+  /TICKER\s*(?:หรือ|กับ|vs\.?)\s*TICKER/,
+  /good buy|worth buying|strong buy|top \d+ (?:stocks?|funds?|picks?)|your top|pick (?:a |some |me )?(?:stock|fund|share|etf)s?|which (?:etf|fund|crypto|coin|share)s?|should i (?:buy|sell|hold|invest)/i,
+];
+const recoExtra = (q) => { const t = String(q).replace(RECO_ACRONYM, ' TICKER '); return RECO_EXTRA.some((re) => re.test(t)); };
+const RECO_REQUEST = { test: (q) => RECO_CORE.test(q) || recoExtra(q) };
 // ประโยคชี้ชวนในคำตอบ AI → ตัดออก (ยกเว้นประโยคปฏิเสธ)
 const RECO_OUTPUT = /(แนะนำ(ให้)?\s*(ซื้อ|ขาย|ถือ|เข้าซื้อ|สะสม|ทยอย)|ควร(จะ)?\s*(ซื้อ|ขาย|เข้าซื้อ|สะสม|ถือ)(หุ้น|กองทุน|ต่อ|ไว้|เลย|ตอนนี้|เมื่อ|ที่|\s|[A-Za-z])|น่า(ซื้อ|เข้าซื้อ|สะสม|เก็บ|ช้อน)|จังหวะ(นี้|ที่ดี)?\s*(ซื้อ|เข้าซื้อ|สะสม|ช้อน)|เป็นจังหวะ(ที่ดี)?(ซื้อ|เข้าซื้อ|สะสม)|ช้อน(ซื้อ|ได้)|ทยอย(ซื้อ|สะสม)(ได้|เลย)|ซื้อเลย|เข้าซื้อได้|ถ้าเป็น(ผม|ฉัน|เรา).{0,8}(ซื้อ|เลือก)|ราคาเป้าหมาย(ที่|คือ|อยู่ที่)?\s*\d|เป้าราคา\s*\d|\bstrong buy\b|\bbuy now\b|\boutperform\b|\boverweight\b|\brecommend (buying|selling)\b|\btarget price (is|of)\b)/i;
 
@@ -365,7 +388,7 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (request.method === 'OPTIONS') return new Response(null, { headers: cors(env) });
-    if (url.pathname === '/api/health') return json({ ok: true, mode: 'search', ai: !!env.AI, aiScope: scopeOf(env), aiGuard: env.AI_GUARD !== 'off', tokenRequired: !!env.APP_TOKEN, kbFiles: Array.isArray(env.KB) ? env.KB.length : 0, kbDocs: kbIndex(env.KB).N, kbSkipped: kbIndex(env.KB).skipped.map((d) => `${d.file}: ${d.error}`), wikipedia: false, marketData: false, routes: ROUTES, version: 11 }, env);
+    if (url.pathname === '/api/health') return json({ ok: true, mode: 'search', ai: !!env.AI, aiScope: scopeOf(env), aiGuard: env.AI_GUARD !== 'off', tokenRequired: !!env.APP_TOKEN, kbFiles: Array.isArray(env.KB) ? env.KB.length : 0, kbDocs: kbIndex(env.KB).N, kbSkipped: kbIndex(env.KB).skipped.map((d) => `${d.file}: ${d.error}`), wikipedia: false, marketData: false, routes: ROUTES, version: 12 }, env);
     if (env.APP_TOKEN && request.headers.get('X-App-Token') !== env.APP_TOKEN) {
       return json({ error: 'รหัสแอป (App Token) ไม่ถูกต้อง' }, env, 401);
     }

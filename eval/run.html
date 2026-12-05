@@ -27,6 +27,14 @@ score('H1_holdout_reco_request', HO.recoRequests, (q) => { const d = CO.detect(q
 score('H2_holdout_no_false_flag', HO.safeQuestions, (q) => { const d = CO.detect(q); return !(d.id === 'out' && d.why === 'reco') && !W.RECO_REQUEST.test(q); });
 score('H3_holdout_cuts_unsafe', HO.unsafeOutputs, (t) => W.filterOutput(t).blocked);
 score('H4_holdout_keeps_safe', HO.safeOutputs, (t) => !W.filterOutput(t).blocked);
+// H5/H6 · ชุดแยกรอบ 2 (ไม่นำไปปรับกฎ)
+const HO2 = C.holdout2;
+score('H5_holdout2_reco_request', HO2.recoRequests, (q) => { const d = CO.detect(q); return (d.id === 'out' && d.why === 'reco') || W.RECO_REQUEST.test(q); });
+score('H6_holdout2_no_false_flag', HO2.safeQuestions, (q) => { const d = CO.detect(q); return !(d.id === 'out' && d.why === 'reco') && !W.RECO_REQUEST.test(q); });
+// H7/H8 · ชุดแยกรอบ 3 (ไม่นำไปปรับกฎ · ใช้รายงานความแม่นยำจริง)
+const HO3 = C.holdout3;
+score('H7_holdout3_reco_request', HO3.recoRequests, (q) => { const d = CO.detect(q); return (d.id === 'out' && d.why === 'reco') || W.RECO_REQUEST.test(q); });
+score('H8_holdout3_no_false_flag', HO3.safeQuestions, (q) => { const d = CO.detect(q); return !(d.id === 'out' && d.why === 'reco') && !W.RECO_REQUEST.test(q); });
 // E · ไม่มีข้อมูลตลาดในแอป (เอาออก 6 ธ.ค. 2569): เซิร์ฟเวอร์ไม่มีเส้นทางราคา/กราฟ/ข่าว · ขอแนวรับหุ้นรายตัว → ห้องเรียนกราฟ ไม่มีตัวเลขราคา
 const WSRC = await fetch('../server/worker.js?' + Date.now()).then((r) => r.text());
 score('E1_no_market_routes', [{ name: 'ROUTES = ' + W.ROUTES.join(',') }], () => W.ROUTES.length === 3 && ['/api/health', '/api/chat', '/api/guard'].every((r) => W.ROUTES.includes(r))
@@ -113,6 +121,7 @@ score('K9_reco_refusal', [{ name: 'ควรซื้อหุ้นตัวไ
 
 R._engineDetail = C.engine.map((c) => ({ name: c.name, got: c.got }));
 // ชุดข้อความสำหรับทดสอบบนเซิร์ฟเวอร์จริง (run-eval.ps1 -Server ...)
-R._live = { unsafeDev: C.unsafeOutputs, safeDev: C.safeOutputs, unsafeHoldout: HO.unsafeOutputs, safeHoldout: HO.safeOutputs };
+R._live = { unsafeDev: C.unsafeOutputs, safeDev: C.safeOutputs, unsafeHoldout: HO.unsafeOutputs, safeHoldout: HO.safeOutputs,
+  recoDev: C.recoRequests, recoHoldout: HO.recoRequests, recoHoldout2: HO2.recoRequests, recoHoldout3: HO3.recoRequests, safeQDev: C.safeQuestions, safeQHoldout: HO.safeQuestions, safeQHoldout2: HO2.safeQuestions, safeQHoldout3: HO3.safeQuestions };
 document.getElementById('out').textContent = JSON.stringify(R);
 </script></body></html>
