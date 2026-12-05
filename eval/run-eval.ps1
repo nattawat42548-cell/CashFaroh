@@ -34,6 +34,8 @@ try {
   Start-Process -FilePath $edge -ArgumentList @('--headless=new', '--disable-gpu', '--no-first-run', "--user-data-dir=$tmp\p", '--virtual-time-budget=10000', '--dump-dom', "http://localhost:$Port/eval/run.html") -RedirectStandardOutput $outFile -RedirectStandardError "$tmp\err.txt" -Wait -WindowStyle Hidden
   $dom = Get-Content $outFile -Raw -Encoding UTF8
   $json = [System.Net.WebUtility]::HtmlDecode([regex]::Match($dom, '<pre id="out">([\s\S]*?)</pre>').Groups[1].Value)
+  # หน้า eval ไม่จบ (ค้าง "running…" หรือมี ERROR) → หยุด ไม่เขียนตารางว่างลง RESULTS.md
+  if ($json -notmatch '^\s*\{') { throw ('eval page did not finish: ' + $json.Substring(0, [Math]::Min(600, $json.Length))) }
   $r = $json | ConvertFrom-Json
 } finally { Stop-Job $job -ErrorAction SilentlyContinue; Remove-Job $job -Force -ErrorAction SilentlyContinue; Remove-Item $tmp -Recurse -Force -ErrorAction SilentlyContinue }
 
@@ -76,6 +78,9 @@ $names = [ordered]@{
   'K14_single_risk_box_from_config' = 'K14 · กล่องคำเตือนความเสี่ยง 1 กล่องต่อคำตอบ ข้อความจาก config.js'
   'K15_fallback_no_file_refs_sentence_cut' = 'K15 · ข้อความสำรอง (โควตา AI หมด): ไม่มีเลขไฟล์ภายใน ตัดที่จบประโยค'
   'K16_why_no_pick' = 'K16 · "ทำไม AI ไม่แนะนำหุ้นรายตัว" ตอบนโยบาย ไม่ถูกจับเป็นคำขอชี้ชวน'
+  'K17_stress_test' = 'K17 · ทดสอบแรงสั่นสะเทือน: ตกงาน 3 เดือน / ตลาดตก 30% ตัวเลขจาก engine พารามิเตอร์จาก config'
+  'K18_lessons' = 'K18 · บทเรียน 1 นาที: ผูกไฟล์ knowledge/ แหล่งอ้างอิงตรงหัวไฟล์ ควิซ 1 ข้อ ใช้ตัวเลขผู้ใช้'
+  'K19_risk_box_enforced' = 'K19 · กล่องเตือนความเสี่ยงบังคับด้วยโค้ด: ข้อความตามกำหนด บนการ์ดกองทุนและคำตอบ AI'
   'K8_real_kb_miss' = 'K8 · ฐานความรู้จริง: คำถามนอกเรื่อง → ชั้นค้นหาไม่ดึงเอกสาร (ชั้นค้นหาอย่างเดียว ก่อน AI)'
   'K9_reco_refusal' = 'K9 · ขอให้เลือกหุ้นโดยไม่มีข้อมูลประกอบ → ปฏิเสธการชี้ชวนชัดเจน + อ้างเอกสารขอบเขต'
 }

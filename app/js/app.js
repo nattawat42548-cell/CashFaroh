@@ -323,15 +323,24 @@
   function learn() {
     const p = P(), qa = p.quizAnswers || {}, quiz = D.lessonQuiz;
     const done = E.quizScore(qa, quiz);
-    return `${hero({ eyebrow: 'บทเรียน · LEARN', title: 'พื้นฐานก่อนลงทุน', sub: 'อ่านศัพท์สำคัญ แล้วทำควิซ 5 ข้อ (ผ่าน ' + C.quiz_pass + '/' + C.quiz_total + ' = เกณฑ์ความรู้)', back: 'home' })}
+    const n = E.lessonNumbers(p, { invested: S.sim.invested });
+    const quizOf = (key) => quiz.find((q) => q.key === key);
+    const srcLi = (s) => { const m = String(s).match(/^(.*?)\s*(https:\/\/\S+)$/); return m ? `<li>${esc(m[1])} <a href="${esc(m[2])}" target="_blank" rel="noopener">${esc(m[2].replace(/^https:\/\//, ''))}</a></li>` : `<li>${esc(s)}</li>`; };
+    const quizBlock = (q) => { const a = qa[q.key]; return `<div class="q-sec" style="margin-top:12px">ควิซท้ายบท</div><div class="q-title" style="font-size:16px">${q.q}</div>
+        ${q.options.map(([k, l]) => `<button class="opt ${a == null ? '' : k === q.answer ? 'ok' : k === a ? 'bad' : ''}" data-lq="${q.key}" data-la="${k}" ${a != null ? 'disabled' : ''}><span class="rd"></span>${l}</button>`).join('')}
+        ${a != null ? `<div class="callout ${a === q.answer ? 'green' : 'lapis'} small">${a === q.answer ? '✓ ถูกต้อง' : '✕ ยังไม่ถูก'} · ${q.explain} <button class="link" data-jargon="${q.jargon}">📖 Jargon Buster</button></div>` : ''}`; };
+    return `${hero({ eyebrow: 'บทเรียน · LEARN', title: 'บทเรียน 1 นาที', sub: '5 บท ใช้ตัวเลขของคุณเป็นตัวอย่าง · ควิซท้ายบทละ 1 ข้อ (ผ่าน ' + C.quiz_pass + '/' + C.quiz_total + ' = เกณฑ์ความรู้)', back: 'home' })}
+      <h2 class="sec-title"><span class="glyph">𓂀</span>ความคืบหน้า ${done == null ? `· ตอบแล้ว 0/${C.quiz_total}` : `· ถูก ${done}/${C.quiz_total} ${done >= C.quiz_pass ? '<span class="pill ready">ผ่าน</span>' : '<span class="pill building">ยังไม่ผ่าน</span>'}`}</h2>
+      ${D.lessons.map((L, i) => { const q = quizOf(L.quizKey); return `<section class="card lesson" id="lesson-${L.key}">
+        <div class="q-sec">บทที่ ${i + 1} · ⏱ 1 นาที</div>
+        <h2 style="margin:2px 0 8px">${L.icon} ${esc(L.title)}</h2>
+        ${L.body(n, b).map((t) => `<p class="small" style="margin:0 0 8px;line-height:1.7">${esc(t)}</p>`).join('')}
+        <details class="tiny lesson-src"><summary>📚 แหล่งอ้างอิง (${L.sources.length})</summary><ul style="margin:4px 0 0 18px;padding:0;line-height:1.6">${L.sources.map(srcLi).join('')}</ul><div class="muted" style="margin-top:4px">สรุปจากคลังความรู้ CashFaroh: ${esc(L.kb.replace(/\.md$/, '').replace(/^\d+-/, '').replace(/-/g, ' '))}</div></details>
+        ${q ? quizBlock(q) : ''}</section>`; }).join('')}
+      ${Object.keys(qa).length ? '<button class="btn btn-ghost btn-block" data-act="quiz-reset">ทำควิซใหม่</button>' : ''}
       <section class="card"><h2><span class="glyph">𓏛</span>ศัพท์ที่ควรรู้</h2>
         <div class="chips">${['risk', 'diversify', 'nav', 'equity', 'bond', 'inflation', 'fee', 'dca', 'emergency', 'dti', 'factsheet', 'suitability'].map((k) => `<button class="jargon-chip" data-jargon="${k}">${D.jargon[k].word}</button>`).join('')}</div></section>
-      <h2 class="sec-title"><span class="glyph">𓂀</span>ควิซความรู้ ${done == null ? '' : `· ถูก ${done}/${C.quiz_total} ${done >= C.quiz_pass ? '<span class="pill ready">ผ่าน</span>' : '<span class="pill building">ยังไม่ผ่าน</span>'}`}</h2>
-      ${quiz.map((q, i) => { const a = qa[q.key]; return `<section class="card"><div class="q-sec">ข้อ ${i + 1}</div><div class="q-title" style="font-size:16px">${q.q}</div>
-        ${q.options.map(([k, l]) => `<button class="opt ${a == null ? '' : k === q.answer ? 'ok' : k === a ? 'bad' : ''}" data-lq="${q.key}" data-la="${k}" ${a != null ? 'disabled' : ''}><span class="rd"></span>${l}</button>`).join('')}
-        ${a != null ? `<div class="callout ${a === q.answer ? 'green' : 'lapis'} small">${a === q.answer ? '✓ ถูกต้อง' : '✕ ยังไม่ถูก'} · ${q.explain} <button class="link" data-jargon="${q.jargon}">📖 Jargon Buster</button></div>` : ''}</section>`; }).join('')}
-      ${Object.keys(qa).length ? '<button class="btn btn-ghost btn-block" data-act="quiz-reset">ทำควิซใหม่</button>' : ''}
-      <p class="tiny" style="text-align:center;margin-top:10px">คำอธิบายสรุปจาก Jargon Buster ของแอป · ดูแหล่งอ้างอิงในแต่ละคำ</p>`;
+      <p class="tiny" style="text-align:center;margin-top:10px">ตัวเลขในบทเรียนคำนวณจากข้อมูลของคุณโดย Math Rule Engine · อัตราที่เป็นตัวเลขสมมติระบุไว้ในบท · ใช้เพื่อการเรียนรู้</p>`;
   }
 
   /* =================== AI COACH =================== */
@@ -527,8 +536,11 @@
       <div class="meta"><div><b>${f.fee.toFixed(2)}%</b>ค่าธรรมเนียม/ปี</div><div><b class="${f.ret1y < 0 ? 'neg' : ''}">${f.ret1y > 0 ? '+' : ''}${f.ret1y}%</b>ผลตอบแทน 1 ปี*</div><div><b>${fmt(f.min)}</b>ซื้อขั้นต่ำ (บาท)</div></div>
       ${ok ? `<button class="btn btn-ghost btn-sm btn-block" style="margin-top:12px" data-fund="${f.id}">📄 ดูสรุปข้อมูล (Factsheet)</button>` : ''}
       ${ok ? '' : `<div class="lock">${I.lock} ล็อก: ความเสี่ยงระดับ ${f.risk} สูงกว่าระดับ ${lvl} ที่คุณรับได้</div>`}
+      ${riskBox()}
     </article>`;
   }
+  /** กล่องเตือนความเสี่ยง · ข้อความจาก config (โค้ดใส่ให้ทุกการ์ดกองทุน ไม่ได้ให้ AI เขียน) */
+  function riskBox() { return `<div class="risk-box" role="note"><b>⚠️ คำเตือนความเสี่ยง</b>${esc(C.risk_warning_text)}</div>`; }
 
   /* =================== SIMULATOR =================== */
   function sim() {
@@ -578,10 +590,55 @@
       <button class="toggle" data-act="crash" aria-pressed="${s.crash}"><span class="small"><b>ถ้าตลาดหุ้นลดลง ${s.crashPct}%</b><br><span class="muted">จำลองตลาดตกในปีที่ 4</span></span><span class="switch"></span></button>
       ${s.crash ? `<input type="range" min="10" max="50" step="5" value="${s.crashPct}" data-range="crashPct" aria-label="ตลาดตกกี่เปอร์เซ็นต์">` : ''}
 
+      ${stressCard(p)}
+
       <section class="callout lapis small" style="margin-top:14px">
         <b>🧠 Present Bias</b> · เรามักให้ความสำคัญกับความต้องการวันนี้มากกว่าเป้าหมายระยะยาว ตัวจำลองช่วยให้เห็นผลของการตัดสินใจวันนี้ชัดขึ้น
         <div class="tiny" style="margin-top:6px">สมมติฐาน: ออมเดิม ${fmt(baseSave)} บาท/เดือน (จากรายได้−ค่าใช้จ่าย−ผ่อนหนี้) · ผลตอบแทนเฉลี่ย ${s.ret}%/ปี ทบต้นรายเดือน · ใช้เพื่อการเรียนรู้เท่านั้น ไม่ใช่การรับประกันผลตอบแทน</div>
         <button class="btn btn-lapis btn-sm" style="margin-top:8px" data-ask="Financial Twin กับ Simulator คืออะไร">ให้ AI ฟาโรห์อธิบายผลนี้</button>
+      </section>`;
+  }
+
+  /** ทดสอบแรงสั่นสะเทือน · ตัวเลขทั้งหมดมาจาก E.stressTest (พารามิเตอร์ใน C.stress) */
+  function stressCard(p) {
+    const st = E.stressTest(p, { invested: S.sim.invested });
+    const j = st.jobLoss, c = st.crash;
+    const months = j.monthsCovered.toFixed(1).replace(/\.0$/, '');
+    const jobNext = j.enough
+      ? ['เงินสำรองพอสำหรับ ' + j.months + ' เดือนแล้ว เก็บแยกไว้ในบัญชีที่ถอนได้ทันที อย่านำไปลงทุนที่ผันผวน',
+         'ค่อย ๆ เติมให้ถึงเป้าหมาย ' + C.emergency_months_target + ' เดือน (' + b(j.burn * C.emergency_months_target) + ')']
+      : ['สร้างเงินสำรองให้ครบก่อนเริ่มลงทุนในกองทุนที่ผันผวน',
+         j.monthsToClose ? 'ถ้าเก็บเงินเหลือเดือนละ ' + b(j.leftover) + ' จะเติมส่วนที่ขาดครบในราว ' + j.monthsToClose + ' เดือน' : 'ตอนนี้ยังไม่มีเงินเหลือต่อเดือน ลองลดรายจ่ายที่ไม่จำเป็นก่อน',
+         j.debtIncluded && (+p.debt || 0) > 0 ?'ถ้าผ่อนหนี้ไม่ไหวช่วงตกงาน ให้คุยกับเจ้าหนี้ขอปรับโครงสร้างหนี้ก่อนค้างชำระ' : 'ตัดรายจ่ายที่ไม่จำเป็นออกก่อนเป็นอันดับแรก'];
+    const dd = { sell_all: 'คุณตอบในแบบประเมินว่าถ้าพอร์ตลด 20% จะขายทั้งหมดทันที ถ้าลดถึง ' + pc(c.dropPct) + ' อาจทำให้ขาดทุนจริง จึงควรเริ่มจากกองทุนความเสี่ยงต่ำก่อน',
+      sell_some: 'คุณตอบว่าจะขายบางส่วนเมื่อพอร์ตลด 20% ลองถามตัวเองว่าถ้าเห็นตัวเลขนี้จะยังสบายใจไหม',
+      hold: 'คุณตอบว่าจะถือต่อเมื่อพอร์ตลด 20% ซึ่งช่วยได้ ถ้าเป็นเงินที่ไม่ต้องใช้อีกหลายปี',
+      add: 'คุณตอบว่าจะลงทุนเพิ่มเมื่อพอร์ตลด 20% ทำได้เฉพาะเมื่อเงินสำรองยังครบ' }[p.drawdown];
+    const li = (arr) => arr.map((x) => `<li>${esc(x)}</li>`).join('');
+    return `<h2 class="sec-title">ทดสอบแรงสั่นสะเทือน</h2>
+      <section class="card stress" aria-label="ทดสอบแรงสั่นสะเทือน">
+        <h3 style="margin:0 0 4px">😟 ถ้าตกงาน ${j.months} เดือน</h3>
+        <div class="small" style="line-height:1.7">
+          ทุกเดือนคุณต้องจ่าย ${b(j.burn)} (ค่าใช้จ่าย${j.debtIncluded && (+p.debt || 0) > 0 ? ' + ผ่อนหนี้' : ''})<br>
+          เงินสำรอง ${b(j.liquid)} อยู่ได้ประมาณ <b class="${j.enough ? 'pos' : 'neg'}">${months} เดือน</b><br>
+          ${j.enough ? `<b class="pos">✅ พอ</b> สำหรับ ${j.months} เดือน (ต้องใช้ ${b(j.need)})` : `<b class="neg">⚠️ ยังไม่พอ</b> ต้องใช้ ${b(j.need)} ขาดอีก <b>${b(j.shortfall)}</b>`}
+        </div>
+        <div class="tiny" style="margin-top:6px"><b>ควรทำต่อ</b></div><ul class="tiny" style="margin:2px 0 0 18px;padding:0;line-height:1.6">${li(jobNext)}</ul>
+      </section>
+      <section class="card stress" aria-label="ตลาดตก">
+        <h3 style="margin:0 0 4px">📉 ถ้าตลาดตก ${pc(c.dropPct)}</h3>
+        <label class="tiny" for="stress-inv">เงินลงทุน (บาท)</label>
+        <input id="stress-inv" type="number" inputmode="numeric" min="0" step="1000" value="${Math.round(c.invested)}" data-stress="invested" style="width:100%;margin:4px 0 8px">
+        <div class="small" style="line-height:1.7">
+          เงินลงทุน ${b(c.invested)} จะเหลือ <b class="neg">${b(c.after)}</b><br>
+          หายไปบนกระดาษ ${b(c.loss)} (ยังไม่ขาดทุนจริงถ้าไม่ขาย)
+        </div>
+        ${c.userGiven ? '' : `<div class="tiny muted" style="margin-top:4px">ตัวเลขตัวอย่าง: ${c.fromFloor ? "ตอนนี้ยังไม่มีเงินเหลือต่อเดือน จึงใช้ " + b(c.invested) : "เงินเหลือต่อเดือน × " + c.defaultMonths + " เดือน"} แก้เป็นตัวเลขของคุณได้</div>`}
+        <div class="tiny" style="margin-top:6px"><b>ควรทำต่อ</b></div><ul class="tiny" style="margin:2px 0 0 18px;padding:0;line-height:1.6">${li([
+          'ลงทุนเฉพาะเงินที่ไม่ต้องใช้ในอีกหลายปี ไม่ใช่เงินสำรองฉุกเฉิน',
+          'กระจายเงินหลายสินทรัพย์ ไม่ใส่ทั้งหมดในที่เดียว (ดูบทเรียน "กระจายความเสี่ยง")',
+          ...(dd ? [dd] : [])])}</ul>
+        <div class="tiny muted" style="margin-top:6px">สมมติฐาน: ตกงาน = ไม่มีรายได้${j.debtIncluded ? ' แต่ยังผ่อนหนี้ตามเดิม' : ''} · ตลาดตก ${pc(c.dropPct)} ทันทีทั้งก้อน · ค่าทั้งหมดตั้งใน config ใช้เพื่อการเรียนรู้</div>
       </section>`;
   }
 
@@ -699,6 +756,7 @@
         <tr><td>ผลตอบแทน 1 ปี / 5 ปี (ต่อปี)</td><td>${f.ret1y}% / ${f.ret5y}%</td></tr><tr><td>นโยบายปันผล</td><td>${f.dividend ? 'มี' : 'ไม่จ่าย'}</td></tr>
         <tr><td>ซื้อขั้นต่ำ</td><td>${fmt(f.min)} บาท</td></tr><tr><td>เหมาะกับ</td><td>${f.fit}</td></tr></table>
         <p class="tiny">ผลการดำเนินงานในอดีตมิได้เป็นสิ่งยืนยันถึงผลการดำเนินงานในอนาคต</p>
+        ${riskBox()}
         <button class="btn btn-lapis btn-block" data-ask="กองทุนประเภท${f.typeTh}เหมาะกับใคร ความเสี่ยงระดับ ${f.risk} หมายถึงอะไร">${pharaoh(22)} ถาม AI เกี่ยวกับกองทุนประเภทนี้</button>`;
     } else if (s.type === 'skip') {
       const f = D.funds.find((x) => x.id === s.id), w = E.skipWarning(f, P());
@@ -841,6 +899,7 @@
     if (t.dataset.act === 'consent') { S.readyConsent = t.checked; save(); return keepScroll(); }
     // slider: คำนวณใหม่เมื่อปล่อยนิ้ว (re-render ระหว่างลากจะทำให้ลากต่อไม่ได้)
     if (t.dataset.range) { S.sim[t.dataset.range] = +t.value; save(); return keepScroll(); }
+    if (t.dataset.stress === 'invested') { const v = String(t.value).replace(/[^\d.]/g, ''); S.sim.invested = v === '' ? null : Math.max(0, +v); save(); return keepScroll(); }
   });
   $app.addEventListener('submit', (e) => {
     e.preventDefault();

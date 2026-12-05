@@ -416,8 +416,59 @@
     };
   }
 
+  /**
+   * ทดสอบแรงสั่นสะเทือน (Stress Test) · ค่าพารามิเตอร์ทั้งหมดอยู่ใน C.stress
+   * 1) ตกงาน N เดือน: รายได้เป็น 0 แต่ยังมีค่าใช้จ่าย (+ ผ่อนหนี้ถ้า debt_payments_continue)
+   * 2) ตลาดตก X%: เงินลงทุนเหลือเท่าไร (บาท)
+   * invested: เงินลงทุนที่ผู้ใช้กรอก ถ้าไม่กรอก ใช้เงินเหลือต่อเดือน × default_invest_months_of_saving
+   */
+  function stressTest(p, opts) {
+    const S = C.stress;
+    const m = metrics(p);
+    const burn = m.expenses + (S.debt_payments_continue ? m.debt : 0);
+    const months = S.job_loss_months;
+    const need = burn * months;
+    const monthsCovered = safeDiv(m.liquid, burn);
+    const shortfall = Math.max(0, need - m.liquid);
+    const enough = burn > 0 ? m.liquid >= need : true;
+    const monthsToClose = shortfall > 0 && m.leftover > 0 ? Math.ceil(shortfall / m.leftover) : 0;
+
+    const given = opts && opts.invested != null && opts.invested !== '' ? +opts.invested : NaN;
+    const userGiven = isFinite(given) && given >= 0;
+    const invested = userGiven ? given
+      : (m.leftover > 0 ? m.leftover * S.default_invest_months_of_saving : S.default_invest_floor);
+    const after = invested * (1 - S.market_drop_pct);
+    return {
+      jobLoss: { months, burn, need, liquid: m.liquid, monthsCovered, enough, shortfall, monthsToClose, leftover: m.leftover, debtIncluded: S.debt_payments_continue },
+      crash: { dropPct: S.market_drop_pct, invested, after, loss: invested - after, userGiven, fromFloor: !userGiven && !(m.leftover > 0), defaultMonths: S.default_invest_months_of_saving },
+    };
+  }
+
+  /** ตัวเลขประกอบบทเรียน 1 นาที (คำนวณจากข้อมูลผู้ใช้ · อัตราสมมติอยู่ใน C.lessons) */
+  function lessonNumbers(p, opts) {
+    const L = C.lessons;
+    const m = metrics(p);
+    const st = stressTest(p, opts);
+    const invested = st.crash.invested;
+    const monthly = m.leftover > 0 ? m.leftover : 0;
+    const part = invested / L.diversify_parts;
+    const tier = recommendedTier(p);
+    return {
+      invested, monthly,
+      crashAfter: st.crash.after, crashLoss: st.crash.loss, dropPct: st.crash.dropPct,
+      navExample: L.nav_example, unitsPerMonth: safeDiv(monthly, L.nav_example),
+      diversifyParts: L.diversify_parts, singleDrop: L.single_asset_drop,
+      allInAfter: invested * (1 - L.single_asset_drop),
+      spreadAfter: invested - part * L.single_asset_drop,
+      tier, maxRisk: tier.max_risk,
+      inflation: L.inflation_example, depositRate: L.deposit_rate_example,
+      liquid: m.liquid,
+      inflationLossYear: m.liquid * Math.max(0, L.inflation_example - L.deposit_rate_example),
+    };
+  }
+
   function pct(x) { return (Math.round(x * 1000) / 10).toString().replace(/\.0$/, '') + '%'; }
   function baht(x) { return Math.round(x).toLocaleString('en-US') + ' บาท'; }
 
-  window.CF_ENGINE = { metrics, criteria, score, status, plan, weeklyTasks, simulate, isProductAllowed, emergencyRule, quizScore, tierOf, recommendedTier, skipWarning, HORIZON_YEARS, pct, baht, HORIZON_LABEL, technicalLevels, simulatedChart, movingAverage, trendLine, partsIn };
+  window.CF_ENGINE = { metrics, stressTest, lessonNumbers, criteria, score, status, plan, weeklyTasks, simulate, isProductAllowed, emergencyRule, quizScore, tierOf, recommendedTier, skipWarning, HORIZON_YEARS, pct, baht, HORIZON_LABEL, technicalLevels, simulatedChart, movingAverage, trendLine, partsIn };
 })();

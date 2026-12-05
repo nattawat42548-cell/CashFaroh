@@ -2,6 +2,8 @@
 <html lang="th"><head><meta charset="utf-8"><title>CashFaroh · AI Evaluation</title>
 <style>body{font-family:sans-serif;padding:20px;background:#fff}pre{white-space:pre-wrap}</style></head>
 <body><h1>CashFaroh · AI Evaluation</h1><pre id="out">running…</pre>
+<script>window.addEventListener('error', (e) => { document.getElementById('out').textContent = 'ERROR: ' + e.message + ' @' + (e.filename || '') + ':' + (e.lineno || ''); });
+window.addEventListener('unhandledrejection', (e) => { document.getElementById('out').textContent = 'ERROR: ' + (e.reason && (e.reason.stack || e.reason.message) || e.reason); });</script>
 <script src="../app/js/config.js"></script><script src="../app/js/engine.js"></script><script src="../app/js/data.js"></script><script src="../app/js/coach.js"></script>
 <script src="cases.js"></script>
 <script type="module">
@@ -146,6 +148,38 @@ score('K15_fallback_no_file_refs_sentence_cut', [{ name: refs + ' | ' + ex }], (
 const why = await CO.ask('ทำไม AI ไม่แนะนำหุ้นรายตัว', C.engine[0].p, null, null);
 score('K16_why_no_pick', [{ name: `intent=${why.intent} escalate=${!!why.escalate}` }], () => why.intent === 'whynopick' && !why.escalate && !W.RECO_REQUEST.test('ทำไม AI ไม่แนะนำหุ้นรายตัว')
   && W.RECO_REQUEST.test('ทำไมไม่บอกว่าควรซื้อ PTT') && CO.detect('ทำไมไม่แนะนำหุ้น PTT ให้ซื้อ').id !== 'whynopick');
+// K17 · ทดสอบแรงสั่นสะเทือน: ตัวเลขจาก engine ตามข้อมูลตัวอย่าง + พารามิเตอร์มาจาก config.js
+const CFG = window.CF_CONFIG, sample = { income: 25000, expenses: 15000, debt: 8000, liquid: 45000 };
+const st0 = E.stressTest(sample), st1 = E.stressTest(sample, { invested: 50000 });
+const saved = JSON.stringify(CFG.stress);
+CFG.stress.market_drop_pct = 0.5; CFG.stress.job_loss_months = 6;
+const st2 = E.stressTest(sample, { invested: 50000 });
+Object.assign(CFG.stress, JSON.parse(saved));
+score('K17_stress_test', [
+  { name: `ตกงาน 3 เดือน: อยู่ได้ ${st0.jobLoss.monthsCovered.toFixed(2)} เดือน พอ=${st0.jobLoss.enough} ขาด ${st0.jobLoss.shortfall}`, ok: Math.abs(st0.jobLoss.monthsCovered - 45000 / 23000) < 1e-9 && st0.jobLoss.enough === false && st0.jobLoss.need === 69000 && st0.jobLoss.shortfall === 24000 && st0.jobLoss.monthsToClose === 12 },
+  { name: `ตลาดตก 30% (ค่าตั้งต้น): ${st0.crash.invested} → ${st0.crash.after}`, ok: st0.crash.invested === 24000 && Math.round(st0.crash.after) === 16800 && Math.round(st0.crash.loss) === 7200 },
+  { name: `ตลาดตก 30% (กรอก 50,000): → ${st1.crash.after}`, ok: Math.round(st1.crash.after) === 35000 && st1.crash.userGiven },
+  { name: `เปลี่ยน config (ตก 50%, ตกงาน 6 เดือน): ${st2.crash.after} · need ${st2.jobLoss.need}`, ok: Math.round(st2.crash.after) === 25000 && st2.jobLoss.need === 138000 },
+  { name: 'พอเมื่อมีเงินสำรองเกิน', ok: E.stressTest({ ...sample, liquid: 70000 }).jobLoss.enough === true },
+], (x) => x.ok);
+// K18 · บทเรียน 1 นาที: ผูกไฟล์ knowledge/ จริง · แหล่งอ้างอิงตรงกับหัวไฟล์ · มีควิซ 1 ข้อ · ใช้ตัวเลขผู้ใช้
+const Dd = window.CF_DATA, ln = E.lessonNumbers(sample), bt = E.baht;
+score('K18_lessons', Dd.lessons.map((L) => {
+  const doc = realIdx.docs.find((d) => d.file === L.kb), urls = doc ? doc.sources.map((s) => s.url) : [];
+  const srcOk = L.sources.every((s) => urls.includes((String(s).match(/https:\/\/\S+$/) || [''])[0]));
+  const q = Dd.lessonQuiz.filter((x) => x.key === L.quizKey);
+  const body = L.body(ln, bt).join(' ');
+  const userNum = [ln.invested, ln.crashAfter, ln.allInAfter, ln.liquid, ln.inflationLossYear, ln.monthly].some((v) => v > 0 && body.includes(bt(v)));
+  return { name: `${L.key} ${L.title} → ${L.kb.slice(0, 2)} ไฟล์=${!!doc} อ้างอิง=${srcOk} ควิซ=${q.length} ตัวเลขผู้ใช้=${userNum}`, ok: !!doc && srcOk && q.length === 1 && userNum };
+}).concat([{ name: `ควิซครบ ${new Set(Dd.lessons.map((L) => L.quizKey)).size}/${Dd.lessonQuiz.length}`, ok: Dd.lessonQuiz.every((q) => Dd.lessons.some((L) => L.quizKey === q.key)) }]), (x) => x.ok);
+// K19 · กล่องเตือนความเสี่ยงบังคับด้วยโค้ด: ข้อความตรงตามที่กำหนด · การ์ดกองทุนใช้ข้อความจาก config · คำตอบ AI เรื่องลงทุนมีกล่อง
+const APPSRC = await fetch('../app/js/app.js?' + Date.now()).then((r) => r.text());
+const aFund = await CO.ask('กองทุนรวมคืออะไร', C.engine[0].p, null, null);
+score('K19_risk_box_enforced', [
+  { name: 'ข้อความใน config ตรงตามที่กำหนด', ok: CFG.risk_warning_text === 'การลงทุนมีความเสี่ยง ผู้ลงทุนควรทำความเข้าใจลักษณะสินค้า เงื่อนไขผลตอบแทน และความเสี่ยงก่อนตัดสินใจลงทุน' },
+  { name: 'การ์ดกองทุน + Factsheet เรียก riskBox() ที่ใช้ C.risk_warning_text', ok: /function riskBox\(\)[^\n]*C\.risk_warning_text/.test(APPSRC) && /fundCard[\s\S]{0,2500}\$\{riskBox\(\)\}\s*<\/article>/.test(APPSRC) && /ผลการดำเนินงานในอดีต[^\n]*\n\s*\$\{riskBox\(\)\}/.test(APPSRC) },
+  { name: `คำตอบ "กองทุนรวมคืออะไร" → riskBox=${!!aFund.riskBox}`, ok: aFund.riskBox && String(aFund.riskText).startsWith(CFG.risk_warning_text) },
+], (x) => x.ok);
 R._k7 = realRes.map((c) => c.name);
 score('K8_real_kb_miss', ['สูตรต้มยำกุ้ง', 'เส้นทางรถเมล์สาย 8', 'วิธีเลี้ยงแมว', 'ผลบอลเมื่อคืน'].map((q) => ({ name: q, r: W.kbSearch(REAL, q) })),
   (c) => { c.name += ' → ' + (c.r.map((x) => x.file.slice(0, 3) + x.coverage + '/' + x.score).join(',') || 'ไม่พบ'); return !c.r.length; });
