@@ -448,7 +448,7 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (request.method === 'OPTIONS') return new Response(null, { headers: cors(env) });
-    if (url.pathname === '/api/health') return json({ ok: true, mode: 'search', ai: !!env.AI, aiScope: scopeOf(env), aiGuard: env.AI_GUARD !== 'off', tokenRequired: !!env.APP_TOKEN, kbDocs: kbIndex(env.KB).N, kbSkipped: kbIndex(env.KB).skipped.map((d) => `${d.file}: ${d.error}`), wikipedia: false, version: 7 }, env);
+    if (url.pathname === '/api/health') return json({ ok: true, mode: 'search', ai: !!env.AI, aiScope: scopeOf(env), aiGuard: env.AI_GUARD !== 'off', tokenRequired: !!env.APP_TOKEN, kbFiles: Array.isArray(env.KB) ? env.KB.length : 0, kbDocs: kbIndex(env.KB).N, kbSkipped: kbIndex(env.KB).skipped.map((d) => `${d.file}: ${d.error}`), wikipedia: false, version: 8 }, env);
     if (env.APP_TOKEN && request.headers.get('X-App-Token') !== env.APP_TOKEN) {
       return json({ error: 'รหัสแอป (App Token) ไม่ถูกต้อง' }, env, 401);
     }
