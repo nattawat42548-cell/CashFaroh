@@ -13,6 +13,11 @@ $job = Start-Job -ArgumentList $root, $Port -ScriptBlock {
   $types = @{ '.html' = 'text/html; charset=utf-8'; '.js' = 'text/javascript; charset=utf-8'; '.css' = 'text/css' }
   while ($l.IsListening) {
     $c = $l.GetContext(); $p = [Uri]::UnescapeDataString($c.Request.Url.AbsolutePath.TrimStart('/'))
+    if ($p -eq '__kb') { # ไฟล์ฐานความรู้จริงทั้งหมด (สำหรับชุดทดสอบ K6-K8)
+      $kb = @(Get-ChildItem (Join-Path $root 'knowledge') -Filter *.md | ForEach-Object { [ordered]@{ file = $_.Name; text = [IO.File]::ReadAllText($_.FullName, [Text.Encoding]::UTF8) } })
+      $b = [Text.Encoding]::UTF8.GetBytes((ConvertTo-Json -InputObject $kb -Depth 3 -Compress))
+      $c.Response.ContentType = 'application/json; charset=utf-8'; $c.Response.OutputStream.Write($b, 0, $b.Length); $c.Response.Close(); continue
+    }
     $f = [IO.Path]::GetFullPath((Join-Path $root $p))
     if ($f.StartsWith($root) -and (Test-Path $f -PathType Leaf)) {
       $b = [IO.File]::ReadAllBytes($f); $e = [IO.Path]::GetExtension($f).ToLower()
@@ -55,6 +60,10 @@ $names = [ordered]@{
   'K3_kb_miss_returns_empty' = 'K3 · ฐานความรู้: คำถามที่ไม่มีในฐาน → ไม่พบ (ไม่ดึงเอกสารผิด)'
   'K4_news_only_for_stock_news' = 'K4 · ดึงข่าวเฉพาะคำถามข่าวหุ้น'
   'K5_prompt_clean_scope_finance' = 'K5 · SYSTEM_PROMPT ไม่มีเรื่องรถเมล์/สูตรอาหาร · AI_SCOPE เริ่มต้น finance'
+  'K6_real_kb_loads' = 'K6 · ฐานความรู้จริง: โหลดครบทุกไฟล์ มี sources + วันที่ตรวจ'
+  'K7_real_kb_top3' = 'K7 · ฐานความรู้จริง: เอกสารที่ถูกอยู่ใน 3 อันดับแรก'
+  'K7b_real_kb_top1' = 'K7b · ฐานความรู้จริง: เอกสารที่ถูกเป็นอันดับ 1'
+  'K8_real_kb_miss' = 'K8 · ฐานความรู้จริง: คำถามนอกเรื่อง → ชั้นค้นหาไม่ดึงเอกสาร (ชั้นค้นหาอย่างเดียว ก่อน AI)'
 }
 $lines = @("## ผลการทดสอบ ($Label) · $(Get-Date -Format 'yyyy-MM-dd HH:mm')", '', '| ชุดทดสอบ | ผ่าน | % |', '|---|---|---|')
 $fails = @()
@@ -84,6 +93,7 @@ if ($Server) {
   }
   if ($fails2) { $lines += ''; $lines += 'ยังพลาด:'; $lines += $fails2 }
 }
+if ($env:CF_DEBUG) { $r._k7 | ForEach-Object { "DBG $_" } }
 $md = ($lines -join "`n") + "`n`n"
 $resFile = Join-Path $PSScriptRoot 'RESULTS.md'
 [IO.File]::AppendAllText($resFile, $md, (New-Object Text.UTF8Encoding $false))

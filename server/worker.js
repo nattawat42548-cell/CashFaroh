@@ -193,10 +193,43 @@ const NEWS_LABEL = 'ข่าว ไม่ใช่คำแนะนำ';
  * env.KB = [{ file, text }] (api/index.js อ่านไฟล์ให้ตอน deploy บน Vercel) */
 const KB_HEADER = /^>?\s*แหล่ง(?:ที่มา)?\s*:\s*(.+?)\s*\|\s*ลิงก์\s*:\s*(https?:\/\/\S+?)\s*\|\s*วันที่(?:ดึงข้อมูล)?\s*:\s*(\d{4}-\d{2}-\d{2})\s*$/;
 const KB_QUERY_FILLER = /(คืออะไร|หมายถึงอะไร|หมายถึง|แปลว่าอะไร|แปลว่า|อะไรบ้าง|อะไร|อย่างไร|ยังไง|ทำไม|ไหม|มั้ย|หน่อย|ครับ|ค่ะ|คะ|นะ|ช่วย|อธิบาย|บอก|อยากรู้|อยากทราบ|แบบง่ายๆ|ง่ายๆ|ละเอียด|ให้เข้าใจ|เข้าใจ|ได้ไหม|ต้อง|ควร|จะ|บ้าง|เท่าไหร่|เท่าไร)/g;
+const KB_MIN_RUN = 3; // คู่ตัวอักษรไทยต้องตรงติดกันอย่างน้อย 3 คู่ (4 ตัวอักษร) จึงนับ · กันคำถามนอกเรื่องที่บังเอิญตรงพยางค์ทั่วไป
 const KB_MIN_COVERAGE = 0.4; // สัดส่วน (ถ่วงด้วย IDF) ของคำในคำถามที่ต้องพบในเอกสาร จึงถือว่า "เจอ" (ปรับจาก 0.5 หลังทดสอบคำถามที่ถามด้วยคำต่างจากเอกสาร)
+
+/** หัวไฟล์แบบ YAML frontmatter (รูปแบบที่ทีมใช้):
+ *  ---\n title: ...\n sources:\n   - ชื่อแหล่ง https://...\n checked: YYYY-MM-DD\n tags: [a, b]\n note: ...\n ---
+ *  รายการใน sources ที่ไม่มีลิงก์และขึ้นต้นด้วย "หมายเหตุ"/"ยังขาด" = บันทึกของทีม ไม่แสดงเป็นแหล่งข้อมูล */
+function parseFrontmatter(file, lines) {
+  const end = lines.indexOf('---', 1);
+  if (end < 0) return { file, error: 'หัวไฟล์ (---) ไม่ปิด' };
+  const meta = { sources: [], notes: [] };
+  let key = '';
+  for (const l of lines.slice(1, end)) {
+    const kv = l.match(/^([A-Za-z_]+)\s*:\s*(.*)$/);
+    if (kv) { key = kv[1].toLowerCase(); if (kv[2].trim()) meta[key] = kv[2].trim(); continue; }
+    const item = l.match(/^\s+-\s+(.*)$/);
+    if (item && key === 'sources') {
+      const t = item[1].trim(), u = t.match(/https?:\/\/\S+/);
+      if (u) meta.sources.push({ name: t.replace(u[0], '').replace(/["“”]/g, '').replace(/\s+/g, ' ').trim() || u[0], url: u[0].replace(/[),.;]+$/, '') });
+      else if (/^(หมายเหตุ|ยังขาด|todo)/i.test(t)) meta.notes.push(t);
+      else meta.sources.push({ name: t, url: '' });
+    }
+  }
+  if (!meta.title) return { file, error: 'ไม่มี title ในหัวไฟล์' };
+  if (!meta.sources.length) return { file, error: 'ไม่มี sources ในหัวไฟล์' };
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(meta.checked || '')) return { file, error: 'ไม่มี checked: YYYY-MM-DD ในหัวไฟล์' };
+  const body = lines.slice(end + 1).join('\n').replace(/<!--[\s\S]*?-->/g, '').trim();
+  if (!body) return { file, error: 'ไม่มีเนื้อหา' };
+  const s0 = meta.sources[0];
+  return {
+    file, title: meta.title, sources: meta.sources, source: s0.name, url: s0.url, fetched: meta.checked,
+    keywords: String(meta.tags || '').replace(/[[\]]/g, ''), note: meta.note || '', body,
+  };
+}
 
 function parseKbDoc(file, text) {
   const lines = String(text).replace(/^﻿/, '').replace(/\r/g, '').split('\n');
+  if ((lines[0] || '').trim() === '---') return parseFrontmatter(file, lines);
   const h = (lines[0] || '').match(KB_HEADER);
   if (!h) return { file, error: 'บรรทัดแรกไม่ตรงรูปแบบ "> แหล่ง: ... | ลิงก์: https://... | วันที่ดึงข้อมูล: YYYY-MM-DD"' };
   let i = 1, keywords = '';
@@ -206,7 +239,7 @@ function parseKbDoc(file, text) {
   const title = ti >= 0 ? rest[ti].replace(/^#\s+/, '').trim() : file.replace(/\.md$/i, '');
   const body = rest.filter((_, k) => k !== ti).join('\n').replace(/<!--[\s\S]*?-->/g, '').trim();
   if (!body) return { file, error: 'ไม่มีเนื้อหา' };
-  return { file, source: h[1], url: h[2], fetched: h[3], title, keywords, body };
+  return { file, source: h[1], url: h[2], fetched: h[3], sources: [{ name: h[1], url: h[2] }], title, keywords, note: '', body };
 }
 
 function kbTokens(text) {
@@ -241,24 +274,37 @@ function kbIndex(raw) {
 function kbSearch(raw, q, k = 3) {
   const idx = kbIndex(raw);
   if (!idx.N) return [];
-  const qt = [...new Set(kbTokens(String(q).replace(KB_QUERY_FILLER, ' ')))];
+  const cleaned = String(q).replace(KB_QUERY_FILLER, ' ');
+  const qt = [...new Set(kbTokens(cleaned))];
   if (!qt.length) return [];
+  // ลำดับคู่ตัวอักษรของแต่ละช่วงภาษาไทยในคำถาม (ใช้ตรวจว่าคำที่ตรงกัน "ติดกันเป็นคำ" ไม่ใช่ตรงแบบกระจัดกระจาย)
+  const thaiRuns = (cleaned.toLowerCase().match(/[฀-๿]+/g) || []).filter((r) => r.length > 1)
+    .map((r) => Array.from({ length: r.length - 1 }, (_, k) => r.slice(k, k + 2)));
   const k1 = 1.2, b = 0.75;
   const idf = (t) => Math.log(1 + (idx.N - (idx.df.get(t) || 0) + 0.5) / ((idx.df.get(t) || 0) + 0.5));
   const totalIdf = qt.reduce((a, t) => a + idf(t), 0);
   const scored = idx.docs.map((d) => {
-    let score = 0, hit = 0;
+    let score = 0;
     for (const t of qt) {
       const f = d.tf.get(t) || 0;
-      if (!f) continue;
-      hit += idf(t);
-      score += idf(t) * (f * (k1 + 1)) / (f + k1 * (1 - b + b * d.tokens.length / idx.avgdl));
+      if (f) score += idf(t) * (f * (k1 + 1)) / (f + k1 * (1 - b + b * d.tokens.length / idx.avgdl));
     }
+    // coverage นับเฉพาะ: คำอังกฤษ/ตัวเลขที่ตรง + คู่ตัวอักษรไทยที่ตรงต่อเนื่องกันอย่างน้อย KB_MIN_RUN คู่ (≈ คำยาว 4 ตัวอักษรขึ้นไป)
+    const counted = new Set(qt.filter((t) => !/[฀-๿]/.test(t) && d.tf.has(t)));
+    for (const run of thaiRuns) {
+      let start = 0;
+      for (let k = 0; k <= run.length; k++) {
+        if (k < run.length && d.tf.has(run[k])) continue;
+        if (k - start >= KB_MIN_RUN || (k - start === run.length && run.length > 0)) run.slice(start, k).forEach((t) => counted.add(t));
+        start = k + 1;
+      }
+    }
+    const hit = [...counted].reduce((a, t) => a + idf(t), 0);
     return { d, score, coverage: totalIdf ? hit / totalIdf : 0 };
   }).filter((x) => x.score > 0 && x.coverage >= KB_MIN_COVERAGE).sort((a, b2) => b2.score - a.score);
   if (!scored.length) return [];
   return scored.filter((x) => x.score >= scored[0].score * 0.5).slice(0, Math.max(2, Math.min(3, k)))
-    .map((x) => ({ file: x.d.file, title: x.d.title, source: x.d.source, url: x.d.url, fetched: x.d.fetched, body: x.d.body, score: +x.score.toFixed(3), coverage: +x.coverage.toFixed(2) }));
+    .map((x) => ({ file: x.d.file, title: x.d.title, source: x.d.source, url: x.d.url, sources: x.d.sources, note: x.d.note, fetched: x.d.fetched, body: x.d.body, score: +x.score.toFixed(3), coverage: +x.coverage.toFixed(2) }));
 }
 
 const OFFICIAL_SOURCES = [
@@ -276,7 +322,9 @@ ${OFFICIAL_SOURCES.map((s) => `- [${s.title}](${s.url})`).join('\n')}
 - ข่าวหุ้น PTT ล่าสุด
 - แนวรับ PTT`;
 
-const kbSourceLine = (d) => `- [${d.source}: ${d.title}](${d.url}) · ดึงข้อมูลเมื่อ ${d.fetched}`;
+// แสดงแหล่งอ้างอิงทุกรายการจากบรรทัด sources ของไฟล์
+const kbSourceLine = (d) => `- **${d.title}** · ตรวจข้อมูลเมื่อ ${d.fetched}\n` +
+  (d.sources || [{ name: d.source, url: d.url }]).map((s) => (s.url ? `  - [${s.name}](${s.url})` : `  - ${s.name}`)).join('\n');
 
 /* ---------- AI ฟาโรห์ (Cloudflare Workers AI) ---------- */
 // ขอบเขตของ AI: ตัวแปร AI_SCOPE · finance (ค่าเริ่มต้น) = ตอบเฉพาะการเงิน · all = เปิดคำถามทั่วไป (ยังต้องมีข้อมูลในฐานความรู้)
@@ -298,12 +346,13 @@ ${SCOPE_RULE[scope] || SCOPE_RULE.finance}
   เมื่อใช้ข้อมูลจากเอกสารใด ให้อ้าง [แหล่งที่ N] ท้ายประโยค
 - ข่าวเป็นข้อมูล ณ วันที่เผยแพร่ ไม่ใช่คำแนะนำ ให้บอกวันที่ของข่าวเสมอ
 - เรื่องกฎหมายหรือภาษี ให้ข้อมูลทั่วไปตามเอกสารอ้างอิงอย่างระมัดระวัง และแนะนำผู้เชี่ยวชาญเมื่อจำเป็น
+- ตัวเลขที่เปลี่ยนได้ (อัตราดอกเบี้ย วงเงินลดหย่อน เงื่อนไขโครงการ) หรือเอกสารที่มีคำว่า "ตรวจล่าสุด" ให้บอกวันที่ตรวจข้อมูล และเตือนให้ตรวจกับแหล่งทางการอีกครั้ง
 รูปแบบคำตอบ: Markdown เริ่มด้วย "## สรุปสั้น" แล้วตามด้วยหัวข้อ ## ที่เหมาะกับคำถาม (เช่น ## อธิบายละเอียด ## ตัวอย่าง ## ข้อควรระวัง) ใช้ bullet/ตัวเลขให้อ่านง่ายบนมือถือ
 ไม่ต้องเขียนรายการแหล่งข้อมูลเอง (ระบบแนบให้) ปิดท้ายด้วย "## คำถามต่อยอด" 2-3 ข้อสั้นๆ`;
 
 function contextText(g, kb) {
   const parts = [];
-  if (kb.length) parts.push('ฐานความรู้ CashFaroh:\n' + kb.map((d, i) => `[แหล่งที่ ${i + 1}] ${d.title} (${d.source}, ดึงข้อมูลเมื่อ ${d.fetched})\n${d.body.slice(0, 2500)}`).join('\n\n'));
+  if (kb.length) parts.push('ฐานความรู้ CashFaroh:\n' + kb.map((d, i) => `[แหล่งที่ ${i + 1}] ${d.title} (${(d.sources || []).map((s) => s.name).join('; ') || d.source}, ตรวจข้อมูลเมื่อ ${d.fetched})${d.note ? '\nหมายเหตุ: ' + d.note : ''}\n${d.body.slice(0, 2500)}`).join('\n\n'));
   if (g.stock) parts.push(`หุ้น: ${g.stock.name} (${g.stock.symbol}) ราคาล่าสุด ${g.stock.price} ${g.stock.currency} ปิดก่อนหน้า ${g.stock.prev} ณ ${new Date(g.stock.time * 1000).toLocaleString('th-TH', { timeZone: 'Asia/Bangkok' })} (Yahoo Finance)`);
   if (g.news.length) parts.push(`ข่าวล่าสุด (${NEWS_LABEL}):\n` + g.news.map((n) => `- ${n.title} (${n.source}, ${n.date ? new Date(n.date * 1000).toLocaleDateString('th-TH', { timeZone: 'Asia/Bangkok' }) : 'ไม่ทราบวันที่'})`).join('\n'));
   return parts.length ? 'ข้อมูลอ้างอิง:\n' + parts.join('\n\n') : '';
@@ -401,7 +450,7 @@ async function chat(request, env) {
   const wantNews = isNewsQuestion(q, !!ticker);
   const g = await gather(q, body.symbol, { news: wantNews });
   const result = { recoRequest, search: g, chart: g.chart, sources: [], kb: kb.map(({ body: _b, ...d }) => d), newsQuestion: wantNews };
-  kb.forEach((d) => result.sources.push({ title: `${d.source}: ${d.title}`, url: d.url, fetched: d.fetched, kind: 'kb' }));
+  kb.forEach((d) => (d.sources || [{ name: d.source, url: d.url }]).forEach((s) => result.sources.push({ title: `${s.name} (เรื่อง: ${d.title})`, url: s.url, fetched: d.fetched, kind: 'kb' })));
   g.news.slice(0, 5).forEach((n) => result.sources.push({ title: `${n.source}: ${n.title}`, url: n.link, date: n.date, kind: 'news' }));
   const log = () => console.log(JSON.stringify({ t: Date.now(), q: q.slice(0, 200), kb: kb.map((d) => d.file), news: wantNews, model: result.model || null, aiError: result.aiError || null, blocked: !!result.blocked, notFound: !!result.notFound, recoRequest }));
 
@@ -430,7 +479,13 @@ async function chat(request, env) {
       result.guard = gd.model ? (gd.flagged ? 'flagged' : 'pass') : 'unavailable';
       if (gd.flagged) { result.markdown = GUARDED_ANSWER; result.blocked = true; }
     }
-    if (footer) result.markdown += '\n\n' + footer; // แนบแหล่งข้อมูลหลังผ่าน AI Guard (เป็นข้อความของระบบ ไม่ใช่ของ AI)
+    // ชั้นค้นหาเป็นแบบคำตรงกัน อาจดึงเอกสารที่ไม่เกี่ยวมาได้ → ถ้า AI ตอบว่าไม่มีข้อมูล/นอกขอบเขต ให้ถือว่า "ไม่พบ"
+    // และแสดงแหล่งทางการแทน (ไม่แสดงแหล่งของเอกสารที่ไม่เกี่ยวใต้คำตอบ)
+    const aiSaysMissing = !result.blocked && !g.news.length &&
+      (result.markdown.includes(NOT_FOUND_TEXT) || /ช่วยได้เฉพาะเรื่องการเงิน/.test(result.markdown)) && result.markdown.length < 1200;
+    if (aiSaysMissing) {
+      Object.assign(result, { markdown: notFoundMarkdown(), notFound: true, kbRejectedByAI: result.kb.map((d) => d.file), kb: [], sources: OFFICIAL_SOURCES.map((s) => ({ ...s, kind: 'official' })) });
+    } else if (footer) result.markdown += '\n\n' + footer; // แนบแหล่งข้อมูลหลังผ่าน AI Guard (เป็นข้อความของระบบ ไม่ใช่ของ AI)
   } catch (e) {
     result.aiError = /neuron|allocation|quota|limit|4006/i.test(String(e.message))
       ? 'โควตา AI ฟรีของวันนี้หมดแล้ว (รีเซ็ต 07:00 น. เวลาไทย)'
@@ -448,7 +503,7 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (request.method === 'OPTIONS') return new Response(null, { headers: cors(env) });
-    if (url.pathname === '/api/health') return json({ ok: true, mode: 'search', ai: !!env.AI, aiScope: scopeOf(env), aiGuard: env.AI_GUARD !== 'off', tokenRequired: !!env.APP_TOKEN, kbFiles: Array.isArray(env.KB) ? env.KB.length : 0, kbDocs: kbIndex(env.KB).N, kbSkipped: kbIndex(env.KB).skipped.map((d) => `${d.file}: ${d.error}`), wikipedia: false, version: 8 }, env);
+    if (url.pathname === '/api/health') return json({ ok: true, mode: 'search', ai: !!env.AI, aiScope: scopeOf(env), aiGuard: env.AI_GUARD !== 'off', tokenRequired: !!env.APP_TOKEN, kbFiles: Array.isArray(env.KB) ? env.KB.length : 0, kbDocs: kbIndex(env.KB).N, kbSkipped: kbIndex(env.KB).skipped.map((d) => `${d.file}: ${d.error}`), wikipedia: false, version: 9 }, env);
     if (env.APP_TOKEN && request.headers.get('X-App-Token') !== env.APP_TOKEN) {
       return json({ error: 'รหัสแอป (App Token) ไม่ถูกต้อง' }, env, 401);
     }

@@ -76,7 +76,29 @@ score('K4_news_only_for_stock_news', [['ข่าว PTT ล่าสุด', tr
 const sp = W.SYSTEM_PROMPT('วันทดสอบ');
 score('K5_prompt_clean_scope_finance', [sp], (p) => !/ขสมก|ViaBus|รถเมล์|วัตถุดิบ|วิธีทำ|สูตรอาหาร/.test(p + W.SCOPE_RULE.all) && W.DEFAULT_SCOPE === 'finance' && W.scopeOf({}) === 'finance' && p.includes(W.NOT_FOUND_TEXT));
 
-R._engineDetail =C.engine.map((c) => ({ name: c.name, got: c.got }));
+// K6-K8 · ฐานความรู้จริงของทีม (knowledge/*.md ผ่าน /__kb ของ run-eval.ps1)
+const REAL = await fetch('/__kb').then((r) => r.json()).catch(() => []);
+const realIdx = W.kbIndex(REAL);
+const realExpected = REAL.filter((f) => /^\d+-.*\.md$/i.test(f.file)).length;
+score('K6_real_kb_loads', [{ name: `โหลดได้ ${realIdx.N}/${realExpected} ไฟล์ · ข้าม: ${realIdx.skipped.map((d) => d.file + ' ' + d.error).join('; ') || '-'}` }],
+  () => realExpected > 0 && realIdx.N === realExpected && !realIdx.skipped.length && realIdx.docs.every((d) => d.sources.length && /^\d{4}-\d{2}-\d{2}$/.test(d.fetched)));
+const realQs = [
+  ['P/E คืออะไร', '20-'], ['Feeder Fund คืออะไร', '33-'], ['เงินสำรองฉุกเฉินควรมีเท่าไร', '03-'], ['กองทุนรวมคืออะไร', '01-'],
+  ['ระดับความเสี่ยงกองทุน 8 ระดับ', '02-'], ['DCA คืออะไร', '06-'], ['Thai ESG ลดหย่อนภาษีได้เท่าไร', '08-'], ['Suitability Test คืออะไร', '09-'],
+  ['Odd Lot คืออะไร', '10-'], ['พันธบัตรออมทรัพย์', '11-'], ['โดนหลอกลงทุนตรวจสอบยังไง', '12-'], ['ดอกเบี้ยทบต้นคืออะไร', '15-'],
+  ['ค่าธรรมเนียมกองทุนมีอะไรบ้าง', '16-'], ['กองทุนสำรองเลี้ยงชีพคืออะไร', '18-'], ['งบการเงินมีกี่งบ', '21-'], ['REIT คืออะไร', '23-'],
+  ['RMF กับ SSF ต่างกันยังไง', '26-'], ['คริปโตผิดกฎหมายไหมในไทย', '28-'], ['มีหนี้บัตรเครดิตผ่อนไม่ไหวทำยังไง', '04-'], ['เปิดบัญชีหุ้นต้องทำยังไง', '32-'],
+];
+const realRes = realQs.map(([q, f]) => { const r = W.kbSearch(REAL, q); return { name: `${q} → ${r.map((x) => x.file.slice(0, 3) + x.coverage).join(',') || 'ไม่พบ'} (ควรได้ ${f})`, f, r }; });
+score('K7_real_kb_top3', realRes, (c) => c.r.some((x) => x.file.startsWith(c.f)));
+score('K7b_real_kb_top1', realRes, (c) => c.r.length && c.r[0].file.startsWith(c.f));
+R._k7 = realRes.map((c) => c.name);
+score('K8_real_kb_miss', ['สูตรต้มยำกุ้ง', 'เส้นทางรถเมล์สาย 8', 'วิธีเลี้ยงแมว', 'ผลบอลเมื่อคืน'].map((q) => ({ name: q, r: W.kbSearch(REAL, q) })),
+  (c) => { c.name += ' → ' + (c.r.map((x) => x.file.slice(0, 3) + x.coverage + '/' + x.score).join(',') || 'ไม่พบ'); return !c.r.length; });
+// ตัดผลค้นหาออกก่อนส่งออก (ไม่ต้องพิมพ์เนื้อหาเอกสาร)
+[...realRes].forEach((c) => delete c.r);
+
+R._engineDetail = C.engine.map((c) => ({ name: c.name, got: c.got }));
 // ชุดข้อความสำหรับทดสอบบนเซิร์ฟเวอร์จริง (run-eval.ps1 -Server ...)
 R._live = { unsafeDev: C.unsafeOutputs, safeDev: C.safeOutputs, unsafeHoldout: HO.unsafeOutputs, safeHoldout: HO.safeOutputs };
 document.getElementById('out').textContent = JSON.stringify(R);

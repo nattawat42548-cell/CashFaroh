@@ -589,7 +589,7 @@ window.CF_COACH = (function () {
     if (g.hiddenReco && r.newsQuestion) blocks.push({ h: '🛡️ ข่าวที่ซ่อน', body: `ซ่อน ${g.hiddenReco} ข่าวที่เป็นคำแนะนำซื้อขาย/ราคาเป้าหมาย` });
     if (r.blocked) blocks.push({ h: '🛡️ ระบบป้องกันทำงาน', body: 'มีบางประโยคเข้าข่ายชี้ชวนซื้อขาย ระบบจึงตัดออกอัตโนมัติ' });
     if (r.aiError && !r.notFound) blocks.unshift({ h: 'ℹ️ AI สรุปไม่ได้ในตอนนี้', body: escH(r.aiError) });
-    const sources = (r.sources || []).map((s) => `<a href="${escH(s.url)}" target="_blank" rel="noopener noreferrer">${escH(s.title)}</a>` +
+    const sources = (r.sources || []).map((s) => (s.url ? `<a href="${escH(s.url)}" target="_blank" rel="noopener noreferrer">${escH(s.title)}</a>` : escH(s.title)) +
       (s.fetched ? ' · ดึงข้อมูลเมื่อ ' + escH(s.fetched) : s.date ? ' · ' + fmtDate(s.date * 1000) + ' (ข่าว ไม่ใช่คำแนะนำ)' : ''));
     const kbN = (r.kb || []).length;
     return {
