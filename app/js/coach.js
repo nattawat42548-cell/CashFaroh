@@ -111,7 +111,8 @@ window.CF_COACH = (function () {
     return { m, st, sc, crit, pl };
   }
 
-  const statusChip = (st) => `<b class="st-${st.key}">${st.label}</b> (${st.th})`;
+  // Investing Ready = พร้อมทางการเงิน ไม่ใช่ผล Suitability (ข้อความจาก config แสดงทุกที่ที่แสดงสถานะนี้)
+  const statusChip = (st) => `<b class="st-${st.key}">${st.label}</b> (${st.th})${st.key === 'ready' ? ` <span class="tiny">· ${C.ready_meaning_text}</span>` : ''}`;
   const li = (arr) => '<ul>' + arr.map((x) => `<li>${x}</li>`).join('') + '</ul>';
   const ol = (arr) => '<ol>' + arr.map((x) => `<li>${x}</li>`).join('') + '</ol>';
 

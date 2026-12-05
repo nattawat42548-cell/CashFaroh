@@ -130,12 +130,31 @@
     return `<section class="callout protect" style="margin-bottom:12px">
       <b>🛡️ โหมดปกป้องการเงินเปิดอยู่</b><br>
       <span class="small">สถานะของคุณคือ <b>Preparing</b> (${esc(st.reasons[0] || '')}) แอปจะ<b>ยังไม่ชวนลงทุนหรือเปิดบัญชี</b>จนกว่าพื้นฐานการเงินจะพร้อม${where === 'discover' ? ' ห้องเรียนกราฟด้านล่างใช้เพื่อการเรียนรู้เท่านั้น' : ''}</span>
-      <div class="row" style="flex-wrap:wrap;gap:8px;margin-top:8px">
+      ${helpLinks()}</section>`;
+  }
+  /** ช่องทางช่วยเรื่องหนี้ (ศคง. 1213 + คลินิกแก้หนี้) ใช้ในโหมดปกป้องและเมื่อส่งต่อ Trinity ไม่ได้ */
+  function helpLinks() {
+    return `<div class="row" style="flex-wrap:wrap;gap:8px;margin-top:8px">
         <button class="btn btn-gold btn-sm" data-ask="จัดการหนี้ยังไงดี">📋 แผนจัดการหนี้ของฉัน</button>
         <a class="btn btn-ghost btn-sm" href="https://www.debtclinicbysam.com/" target="_blank" rel="noopener noreferrer">🏥 คลินิกแก้หนี้</a>
         <a class="btn btn-ghost btn-sm" href="tel:1213">☎ ศคง. ธปท. 1213</a>
       </div><div class="tiny" style="margin-top:6px">ที่มา: <a href="https://www.bot.or.th/th/news-and-media/news/news-20230428.html" target="_blank" rel="noopener noreferrer">ธปท. เรื่องคลินิกแก้หนี้</a> (คลังความรู้ CashFaroh: หนี้และทางช่วยเหลือ)
-      </div></section>`;
+      </div>`;
+  }
+  /** ความหมายของ Investing Ready (ข้อความจาก config) · แสดงทุกหน้าที่แสดงสถานะ */
+  function readyNote(style = '') { return `<p class="tiny ready-note" role="note" style="${style}">ℹ️ ${esc(C.ready_meaning_text)}</p>`; }
+  /** แผน 3 ข้อตามสถานะ (การกระทำ ไม่ใช่ผลิตภัณฑ์) · ข้อความและตัวเลขจาก E.statusPlan */
+  function planCard(p) {
+    const st = E.status(p), items = E.statusPlan(p, { invested: S.sim.invested });
+    return `<section class="card" aria-label="แผน 3 ข้อของคุณ"><h2><span class="glyph">𓋹</span>แผน 3 ข้อสำหรับสถานะ ${esc(st.label)}</h2>
+      <ol class="plan3">${items.map((it) => `<li><b>${esc(it.title)}</b><div class="small" style="line-height:1.6">${esc(it.detail)}</div><button class="link" data-go="${it.go}">ไปทำ →</button></li>`).join('')}</ol>
+      <p class="tiny" style="margin:6px 0 0">ตัวเลขคำนวณจากข้อมูลของคุณโดย Math Rule Engine · เป็นการกระทำที่ควรทำ ไม่ใช่คำแนะนำให้ซื้อผลิตภัณฑ์ใด</p></section>`;
+  }
+  /** ส่งต่อ Trinity ไม่ได้: บอกเหตุผล + ช่องทางช่วยเหลือ (โหมดปกป้อง) */
+  function trinityBlocked(el) {
+    return `<section class="callout protect" aria-label="ส่งต่อ Trinity ไม่ได้"><b>🛡️ ส่งต่อ Trinity ไม่ได้ในตอนนี้</b><br>
+      <span class="small">${el.protect ? 'คุณอยู่ใน<b>โหมดปกป้องการเงิน</b> แอปจึงไม่ส่งโปรไฟล์ให้ Trinity และไม่ชวนเปิดบัญชี' : `สถานะตอนนี้คือ <b>${esc(el.status.label)}</b> ส่งต่อ Trinity ได้เมื่อถึง Investing Ready`} · เหตุผล: ${el.reasons.map(esc).join(' · ')}</span>
+      ${el.protect ? helpLinks() : ''}</section>`;
   }
 
   /* =================== HOME =================== */
@@ -161,7 +180,8 @@
           </ul>
         </div>
       </div>
-      <p class="small muted" style="margin:12px 0">${nm}</p>
+      <p class="small muted" style="margin:12px 0 6px">${nm}</p>
+      ${readyNote('margin:0 0 12px')}
       <div class="grid2">
         <button class="btn btn-gold" data-go="health">ดูสุขภาพการเงิน</button>
         <button class="btn btn-ghost" data-go="assess">ประเมินอีกครั้ง</button>
@@ -170,6 +190,7 @@
     </section>
 
     ${protectNote(st, 'home')}
+    ${planCard(p)}
 
     <h2 class="sec-title"><span class="glyph">𓉴</span>My Wealth Journey</h2>
     <section class="card">
@@ -240,6 +261,7 @@
       <div class="gauge"><div class="num ${m.saving_rate >= C.min_saving_rate ? 'pos' : ''}">${pc(m.saving_rate)}</div><div class="tiny">อัตราการออม · เป้า ${pc(C.min_saving_rate)}</div></div>
       <div class="gauge"><div class="num">${st.score}</div><div class="tiny">Readiness · <span class="st-${st.key}">${st.label}</span></div></div>
     </div>
+    ${readyNote('margin:8px 2px 0')}
 
     <h2 class="sec-title"><span class="glyph">𓂀</span>เกณฑ์ความพร้อม 6 ข้อ</h2>
     <section class="card">
@@ -309,7 +331,10 @@
         <span class="pill ${st.key}">${st.label} · ${st.th}</span>
         <ul style="text-align:left;font-size:13px;margin:12px 0 0;padding-left:18px">${st.reasons.map((r) => `<li>${esc(r)}</li>`).join('')}</ul>
         <p class="tiny" style="margin:10px 0 0">ตัวเลขมาจากช่วงที่คุณเลือก (ค่ากลางของช่วง) · DTI ${pc(m.dti)} · เงินสำรอง ${m.emergency_months.toFixed(1)} เดือน (ขั้นต่ำ ${m.emergency_min_months}${m.irregular ? ' เพราะรายได้ไม่แน่นอน' : ''}) · <button class="link" data-go="health">แก้เป็นตัวเลขจริง</button></p>
+        ${readyNote('text-align:left;margin:8px 0 0')}
       </section>
+      ${protectNote(st, 'assess')}
+      ${planCard(p)}
       <section class="card"><h2><span class="glyph">𓉴</span>เริ่มเล็ก โตตามฐาน</h2>
         <p class="small" style="margin:0">ขั้นที่แนะนำตอนนี้: <b>${rec.th}</b> (กองทุนความเสี่ยงไม่เกินระดับ ${rec.max_risk}) · ${esc(rec.desc)}</p></section>
       ${p.quizCorrect == null || p.quizCorrect < C.quiz_pass ? `<section class="callout lapis small"><b>📚 ควิซความรู้ 5 ข้อ</b> ย้ายไปอยู่ในหน้าบทเรียนแล้ว ${p.quizCorrect == null ? 'ยังไม่ได้ทำ' : `ล่าสุดถูก ${p.quizCorrect}/${C.quiz_total}`} · ต้องผ่านจึงจะถึง Investing Ready<br><button class="btn btn-lapis btn-sm" style="margin-top:8px" data-go="learn">ไปหน้าบทเรียน →</button></section>` : ''}
@@ -511,8 +536,8 @@
       ${list.map((f) => fundCard(f, p)).join('')}
       <p class="tiny">* กองทุนทั้งหมดเป็นข้อมูลสมมติเพื่อสาธิต ไม่ใช่กองทุนจริง · ผลการดำเนินงานในอดีตมิได้เป็นสิ่งยืนยันผลในอนาคต</p>
       ${E.status(p).key === 'ready'
-        ? '<section class="callout green" style="margin-top:10px"><b>คุณถึง Investing Ready แล้ว</b><br><span class="small">ถ้าสนใจ ดูขั้นตอนเปิดบัญชีกับ Trinity Securities ได้ (ตามความสมัครใจ ไม่มีกำหนดเวลา)</span><br><button class="btn btn-green btn-sm" style="margin-top:8px" data-go="ready">ดูขั้นตอนเปิดบัญชี →</button></section>'
-        : `<section class="callout gold small" style="margin-top:10px">🔒 ปุ่มเปิดบัญชีจะปรากฏเมื่อคุณถึง <b>Investing Ready</b> · ตอนนี้โฟกัสที่ ${esc(E.plan(p).steps[0] ? E.plan(p).steps[0].title : 'แผนของคุณ')} ก่อน</section>`}`;
+        ? '<section class="callout green" style="margin-top:10px"><b>คุณถึง Investing Ready แล้ว</b><br><span class="small">ถ้าสนใจ ดูขั้นตอนเปิดบัญชีกับ Trinity Securities ได้ (ตามความสมัครใจ ไม่มีกำหนดเวลา)</span>' + readyNote('margin:6px 0 0') + '<button class="btn btn-green btn-sm" style="margin-top:8px" data-go="ready">ดูขั้นตอนเปิดบัญชี →</button></section>'
+        : `<section class="callout gold small" style="margin-top:10px">🔒 ปุ่มเปิดบัญชีจะปรากฏเมื่อคุณถึง <b>Investing Ready</b> · ตอนนี้โฟกัสที่ ${esc(E.plan(p).steps[0] ? E.plan(p).steps[0].title : 'แผนของคุณ')} ก่อน${readyNote('margin:6px 0 0')}</section>`}`;
   }
   /** พีระมิด ฐาน → กลาง → ยอด: แสดงขั้นที่แนะนำตามตัวเลขของผู้ใช้ (คำนวณใน engine) */
   function pyramidGuide(p) {
@@ -653,7 +678,9 @@
           <div style="display:flex;justify-content:center">${pyramidSVG(st.score, st.key)}</div>
           <div class="pyr-score">${st.score}<small>/${C.status_bands.ready_min} ที่ต้องการ</small></div>
           <span class="pill ${st.key}">${st.label}</span>
+          ${readyNote('margin:8px 0 0')}
         </section>
+        ${trinityBlocked(E.trinityEligibility(p))}
         <section class="card"><h2>${I.lock} สิ่งที่ยังขาด</h2>${miss.map((c) => `<div class="crit"><span class="badge ${c.state}">!</span><div><div class="t">${c.name}</div><div class="d">${c.rule} · ตอนนี้: <b>${c.value}</b></div></div></div>`).join('')}</section>
         <div class="callout gold small">"การลงทุนที่ดีไม่ใช่การรีบเริ่ม แต่คือการเริ่มต้นในเวลาที่เหมาะสม" · Everyone starts somewhere.</div>
         <div class="grid2" style="margin-top:12px"><button class="btn btn-ghost" data-go="health">ดูสุขภาพการเงิน</button><button class="btn btn-gold" data-ask="อยากเริ่มลงทุน ต้องทำอะไรก่อน">ขอแผนจาก AI</button></div>`;
@@ -663,6 +690,7 @@
       <section class="card lift egypt" style="text-align:center">
         <div style="display:flex;justify-content:center">${pyramidSVG(st.score, st.key)}</div>
         <div class="pyr-score">${st.score}<small>/100</small></div><span class="pill ready">Investing Ready</span>
+        ${readyNote('margin:8px 0 0')}
       </section>
       <section class="card"><h2>ขั้นตอนต่อไป</h2>
         <div class="steps-v">
@@ -698,6 +726,8 @@
         <div class="tbl"><table class="mini">${fieldRows(rp.fields.filter((f) => ['status', 'saving_rate', 'dti', 'emergency', 'quiz'].includes(f.key)))}</table></div>
         <div class="small" style="margin-top:10px"><b>📚 บทเรียนที่ผ่าน (${passed.length}/${D.lessons.length})</b></div>
         ${passed.length ? `<ul class="small" style="margin:4px 0 0 18px;padding:0;line-height:1.7">${passed.map((t) => `<li>✓ ${esc(t)}</li>`).join('')}</ul>` : `<p class="tiny" style="margin:4px 0 0">ยังไม่มีบทที่ตอบควิซท้ายบทถูก <button class="link" data-go="learn">ไปเรียน</button></p>`}
+        <p class="small cert-not-suit" role="note" style="text-align:center;margin:10px 0 0"><b>⚠️ ${esc(C.certificate_not_suitability_text)}</b></p>
+        ${readyNote('text-align:center;margin:6px 0 0')}
         <p class="tiny muted" style="text-align:center;margin:10px 0 0">ออกให้เมื่อ ${date} · ใบนี้ออกโดยแอปเพื่อการเรียนรู้ ไม่ใช่เอกสารรับรองทางการ</p>
       </section>`;
   }
@@ -705,7 +735,8 @@
   /** ส่งโปรไฟล์ความพร้อมให้ Trinity: ยินยอมแยก ไม่ติ๊กไว้ล่วงหน้า บอกชัดว่าส่งอะไร และถอนได้ */
   let trinityTick = false; // ไม่เก็บถาวร: เปิดหน้าใหม่ช่องยินยอมจะว่างเสมอ
   function trinityShareCard(p) {
-    const rp = E.readinessProfile(p, lessonsPassed(p)), sh = S.trinityShare;
+    const rp = E.readinessProfile(p, lessonsPassed(p)), sh = S.trinityShare, el = E.trinityEligibility(p);
+    if (!el.ok) return trinityBlocked(el); // hard rule: ส่งได้เฉพาะ Investing Ready (รับทราบความเสี่ยงข้ามขั้นไม่ปลดล็อก)
     if (sh) {
       return `<section class="card"><h2>📤 ส่งโปรไฟล์ความพร้อมให้ Trinity</h2>
         <p class="small" style="margin:0 0 10px">✅ คุณยินยอมแล้วเมื่อ ${new Date(sh.t).toLocaleString('th-TH', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</p>
@@ -719,14 +750,21 @@
         <div class="tiny" style="margin-top:8px"><b>ข้อมูลที่ไม่ส่ง</b></div>
         <ul class="tiny" style="margin:2px 0 0 18px;padding:0;line-height:1.6">${rp.notSent.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
         <label class="consent" style="margin-top:10px"><input type="checkbox" id="trinity-consent" data-act="trinity-consent" ${trinityTick ? 'checked' : ''}><span>ฉันยินยอมให้ส่ง "โปรไฟล์ความพร้อม" ตามรายการข้างบนให้ Trinity Securities เพื่อเริ่มเปิดบัญชี (ความยินยอมนี้แยกจากความยินยอมใช้งานแอป) และรู้ว่าถอนความยินยอมได้ทุกเมื่อที่หน้านี้หรือ ⚙️ ตั้งค่า → PDPA</span></label>
-        <button class="btn btn-green btn-block" style="margin-top:12px" data-act="trinity-send" ${trinityTick ? '' : 'disabled'}>ส่งโปรไฟล์ความพร้อมให้ Trinity</button>
+        <button class="btn btn-green btn-block" style="margin-top:12px" data-act="trinity-send" ${trinityTick ? '' : 'disabled'} aria-describedby="trinity-handoff-note">ส่งโปรไฟล์ความพร้อมให้ Trinity</button>
+        <p class="small" id="trinity-handoff-note" style="margin:8px 0 0;text-align:center">🪪 ${esc(C.trinity_handoff_text)}</p>
       </section>`;
   }
 
   /** หน้าจำลองหลังส่งโปรไฟล์ (ไม่มีการส่งข้อมูลจริง) */
   function trinity() {
-    const sh = S.trinityShare;
+    const sh = S.trinityShare, el = E.trinityEligibility(P());
     const banner = '<div class="demo-banner" role="note">🧪 หน้าจำลองสำหรับเดโม · ยังไม่มีการส่งข้อมูลจริง และไม่ได้เชื่อมต่อระบบของ Trinity Securities</div>';
+    if (!el.ok) { // เช่น ยินยอมไว้แล้วแต่ภายหลังตัวเลขเปลี่ยนจนเข้าโหมดปกป้อง → ไม่ส่งต่อ แต่ยังถอนความยินยอมได้
+      return `${hero({ eyebrow: 'TRINITY SECURITIES · DEMO', title: 'ยังส่งต่อ Trinity ไม่ได้', back: 'home' })}${banner}
+        ${trinityBlocked(el)}
+        ${sh ? '<section class="card"><h2>↩️ ถอนความยินยอม</h2><p class="small" style="margin:0 0 8px">คุณเคยยินยอมไว้ ถอนได้ทุกเมื่อ</p><button class="btn btn-ghost btn-block" data-act="trinity-withdraw">ถอนความยินยอมส่งโปรไฟล์</button></section>' : ''}
+        <button class="btn btn-ghost btn-block" data-go="home">กลับหน้าหลัก</button>`;
+    }
     if (!sh) {
       return `${hero({ eyebrow: 'TRINITY SECURITIES · DEMO', title: 'ยังไม่ได้ส่งโปรไฟล์', back: 'ready' })}${banner}
         <section class="card"><p class="small">ยังไม่มีความยินยอมให้ส่งโปรไฟล์ความพร้อม (หรือถอนความยินยอมแล้ว)</p><button class="btn btn-ghost btn-block" data-go="ready">กลับหน้าความพร้อม</button></section>`;
@@ -744,6 +782,7 @@
           <li>คุณเลือกไม่เปิดบัญชีได้ ไม่มีผลกับการใช้ CashFaroh</li>
         </ul>
         <button class="btn btn-gold btn-block" style="margin-top:12px" data-act="openacct">ไปเปิดบัญชีจริง (e-KYC กับ Trinity)</button>
+        <p class="small" style="margin:8px 0 0;text-align:center">🪪 ${esc(C.trinity_handoff_text)}</p>
       </section>
       <section class="card"><h2>↩️ ถอนความยินยอม</h2>
         <p class="small" style="margin:0 0 8px">ถอนได้ทุกเมื่อ ระบบจริงจะแจ้ง Trinity ให้หยุดใช้และลบโปรไฟล์ตามนโยบายของ Trinity</p>
@@ -841,6 +880,7 @@
         <p class="small">กองทุนนี้อยู่ขั้น <b>${w.tier.th}</b> (ความเสี่ยงระดับ ${f.risk}) แต่ขั้นที่แนะนำสำหรับคุณตอนนี้คือ <b>${w.recommended.th}</b> (ไม่เกินระดับ ${w.recommended.max_risk})</p>
         <div class="callout red small"><b>ตัวเลขของคุณ</b><ul style="margin:6px 0 0;padding-left:18px">${w.reasons.map((r) => `<li>${esc(r)}</li>`).join('')}</ul></div>
         <p class="tiny">แอปไม่ห้าม คุณดูข้อมูลต่อได้ แต่ควรสร้างฐานให้มั่นคงก่อน · การกดรับทราบจะถูกบันทึกใน Audit Log</p>
+        <div class="callout lapis small" role="note">🔓 การรับทราบนี้ปลดล็อกได้แค่<b>การเรียนรู้</b>: บทเรียน ห้องเรียนกราฟ การจำลอง และการดูสรุปข้อมูลกองทุนนี้ · <b>ไม่ปลดล็อกการส่งต่อ Trinity</b> ซึ่งต้องถึง Investing Ready ก่อน</div>
         <button class="btn btn-gold btn-block" data-act="skip-ack" data-id="${f.id}" data-next="${s.next || 'fund'}">รับทราบความเสี่ยง และดูต่อ</button>
         <button class="btn btn-ghost btn-block" style="margin-top:8px" data-act="close">กลับไปขั้นที่แนะนำ</button>`;
     } else if (s.type === 'compare') {
@@ -949,6 +989,12 @@
       case 'suit': return openSheet({ type: 'suit' });
       case 'trinity-send': {
         if (!trinityTick) return; // ต้องติ๊กยินยอมเองก่อนทุกครั้ง
+        const el = E.trinityEligibility(P());
+        if (!el.ok) { // hard rule: โหมดปกป้อง/ยังไม่ Ready ส่งไม่ได้ (skipAck ไม่มีผล)
+          trinityTick = false;
+          audit({ t: Date.now(), q: 'พยายามส่งโปรไฟล์ให้ Trinity แต่ระบบไม่อนุญาต: ' + el.reasons.join(' · '), intent: 'ส่งต่อ Trinity ถูกปฏิเสธ', kind: 'consent' });
+          save(); toast(el.protect ? 'โหมดปกป้องการเงิน: ส่งต่อ Trinity ไม่ได้' : 'ต้องถึง Investing Ready ก่อน'); return render();
+        }
         const rp = E.readinessProfile(P(), lessonsPassed(P()));
         S.trinityShare = { t: Date.now(), fields: rp.fields, demo: true };
         trinityTick = false;

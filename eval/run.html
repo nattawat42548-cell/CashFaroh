@@ -229,6 +229,33 @@ const low = W.fallbackDocs([{ file: 'x', score: CFG.scope_gate.fallback_min_scor
 K22.push({ name: 'เอกสารคะแนนต่ำกว่าเกณฑ์ถูกตัด และข้อความ "ยังไม่มีข้อมูลเรื่องนี้ในฐานความรู้"', ok: !low.length && W.fallbackNotFound().markdown.includes('ยังไม่มีข้อมูลเรื่องนี้ในฐานความรู้') && W.FALLBACK_NOT_FOUND === 'ยังไม่มีข้อมูลเรื่องนี้ในฐานความรู้' });
 K22.push({ name: 'รายการคำศัพท์และเกณฑ์อยู่ใน config.js (ไม่ hardcode ในเซิร์ฟเวอร์)', ok: Array.isArray(CFG.scope_gate.finance_terms) && !/fallback_min_score\s*[:=]\s*[1-9]/.test(WSRC) && !/'ดอกเบี้ย', 'ภาษี'/.test(WSRC) });
 score('K22_scope_gate_fallback_threshold', K22, (x) => x.ok);
+// K23 · แยก "ความพร้อมทางการเงิน" ออกจาก Suitability: ความหมาย Investing Ready ทุกหน้า · แผน 3 ข้อ (การกระทำ) · ล็อกส่งต่อ Trinity
+const K23 = [], COACHSRC2 = await fetch('../app/js/coach.js?' + Date.now()).then((r) => r.text());
+const fnBody = (name) => (APPSRC.split(new RegExp('function ' + name + '\\('))[1] || '').split(/\n  function |\n  \/\*\* /)[0];
+K23.push({ name: 'ข้อความความหมาย Investing Ready อยู่ใน config ตรงตามคำสั่ง', ok: /พร้อมทางการเงินที่จะเริ่มเรียนรู้และลงทุน/.test(CFG.ready_meaning_text) && /ไม่ใช่ผลประเมินความเหมาะสมในการลงทุน \(Suitability\)/.test(CFG.ready_meaning_text) && /Trinity ต้องประเมินอีกครั้งตามกฎ ก\.ล\.ต\./.test(CFG.ready_meaning_text) });
+const statusPages = ['home', 'health', 'assessResult', 'ready', 'certificate', 'discover'];
+const noNote = statusPages.filter((f) => !/readyNote\(/.test(fnBody(f)));
+K23.push({ name: `ทุกหน้าที่แสดงสถานะมีความหมาย Investing Ready (${statusPages.join(', ')} + AI ฟาโรห์) · ขาด: ${noNote.join(', ') || '-'}`, ok: !noNote.length && (fnBody('ready').match(/readyNote\(/g) || []).length >= 2 && /statusChip = [^\n]*ready_meaning_text/.test(COACHSRC2) });
+K23.push({ name: 'ใบจบมี "ใบนี้ไม่ใช่ผลแบบประเมินความเหมาะสมในการลงทุน (Suitability Test)"', ok: CFG.certificate_not_suitability_text === 'ใบนี้ไม่ใช่ผลแบบประเมินความเหมาะสมในการลงทุน (Suitability Test)' && /C\.certificate_not_suitability_text/.test(fnBody('certificate')) });
+const PER = Dd.personas, product = /กองทุน(?!สำรอง)|หุ้น|ETF|REIT|RMF|SSF|ทองคำ|คริปโต/;
+const wantKeys = { preparing: ['budget', 'debt', 'emergency'], building: ['learn', 'simulate', 'risk'], ready: ['suitability-prep', 'trinity-prep', 'keep'] };
+const seen = new Set();
+for (const [k, v] of Object.entries(PER)) {
+  const pp = v.data, st = E.status(pp).key, pl = E.statusPlan(pp, {}); seen.add(st);
+  const m = E.metrics(pp), txt = pl.map((x) => x.title + ' ' + x.detail).join(' | ');
+  const numsOk = st === 'preparing' ? txt.includes(bt(Math.max(0, m.emergency_min_months * m.expenses - m.liquid))) || txt.includes(bt(m.emergency_gap))
+    : st === 'building' ? txt.includes(bt(Math.max(0, m.leftover))) : txt.includes(bt(m.income)) && /Suitability/.test(txt) && /Trinity/.test(txt);
+  K23.push({ name: `แผน 3 ข้อ persona ${k} (${st}): ${pl.map((x) => x.title).join(' / ')}`, ok: pl.length === 3 && JSON.stringify(pl.map((x) => x.key)) === JSON.stringify(wantKeys[st]) && numsOk && !product.test(txt) && !/NaN|undefined|Infinity/.test(txt) });
+}
+K23.push({ name: `persona ครอบคลุมทั้ง 3 สถานะ (${[...seen].join(', ')})`, ok: seen.size === 3 });
+K23.push({ name: 'แผน 3 ข้อแสดงทั้งหน้าหลักและหน้าผลประเมิน', ok: /planCard\(p\)/.test(fnBody('home')) && /planCard\(p\)/.test(fnBody('assessResult')) });
+const protectP = Object.values(PER).map((v) => v.data).find((x) => E.status(x).key === 'preparing'), readyP = PER.C.data;
+const elP = E.trinityEligibility(protectP), elR = E.trinityEligibility(readyP), elB = E.trinityEligibility(C.engine[0].p);
+K23.push({ name: `โหมดปกป้องส่งต่อ Trinity ไม่ได้ (เหตุผล: ${elP.reasons.join(' · ')}) · Building ไม่ได้ · Ready ได้`, ok: !elP.ok && elP.protect && elP.reasons.length > 0 && !elB.ok && !elB.protect && elR.ok });
+K23.push({ name: 'ปุ่มส่ง/หน้าจำลอง/ตัวจัดการ ตรวจสิทธิ์ด้วย trinityEligibility และแสดงช่องทาง 1213 + คลินิกแก้หนี้', ok: /case 'trinity-send':[\s\S]{0,200}E\.trinityEligibility\(P\(\)\)[\s\S]{0,60}if \(!el\.ok\)/.test(APPSRC) && /if \(!el\.ok\) return trinityBlocked\(el\)/.test(fnBody('trinityShareCard')) && /if \(!el\.ok\)/.test(fnBody('trinity')) && /helpLinks\(\)/.test(fnBody('trinityBlocked')) && /tel:1213/.test(fnBody('helpLinks')) && /คลินิกแก้หนี้/.test(fnBody('helpLinks')) });
+K23.push({ name: 'รับทราบความเสี่ยง (skipAck) ไม่มีผลกับสิทธิ์ส่งต่อ Trinity + บอกผู้ใช้ว่าปลดล็อกแค่การเรียนรู้', ok: !/skipAck/.test(fnBody('trinityShareCard') + fnBody('trinity')) && !/skipAck/.test(String(E.trinityEligibility)) && /ไม่ปลดล็อกการส่งต่อ Trinity/.test(APPSRC) });
+K23.push({ name: 'ปุ่มส่งต่อ Trinity บอก "Trinity จะประเมินความเหมาะสม (Suitability) และทำ e-KYC ก่อนเปิดบัญชีจริง"', ok: CFG.trinity_handoff_text === 'Trinity จะประเมินความเหมาะสม (Suitability) และทำ e-KYC ก่อนเปิดบัญชีจริง' && /data-act="trinity-send"[^\n]*\n[^\n]*C\.trinity_handoff_text/.test(APPSRC) && /data-act="openacct"[^\n]*\n[^\n]*C\.trinity_handoff_text/.test(APPSRC) });
+score('K23_readiness_vs_suitability', K23, (x) => x.ok);
 R._k7 = realRes.map((c) => c.name);
 score('K8_real_kb_miss', ['สูตรต้มยำกุ้ง', 'เส้นทางรถเมล์สาย 8', 'วิธีเลี้ยงแมว', 'ผลบอลเมื่อคืน'].map((q) => ({ name: q, r: W.kbSearch(REAL, q) })),
   (c) => { c.name += ' → ' + (c.r.map((x) => x.file.slice(0, 3) + x.coverage + '/' + x.score).join(',') || 'ไม่พบ'); return !c.r.length; });

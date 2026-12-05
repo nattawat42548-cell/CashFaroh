@@ -249,6 +249,76 @@
     return { steps: steps.slice(0, 3), proposedSaving };
   }
 
+  /**
+   * แผน 3 ข้อตามสถานะ (หน้าผลประเมิน + หน้าหลัก) · เป็น "การกระทำ" ไม่ใช่ตัวผลิตภัณฑ์ · ตัวเลขจากข้อมูลผู้ใช้
+   * Preparing: วางแผนรายรับรายจ่าย / ลดหนี้ดอกเบี้ยสูง / สร้างเงินสำรอง
+   * Building: เรียนรู้การลงทุน / ทดลองจำลองพอร์ต / ศึกษาความเสี่ยง
+   * Investing Ready: เตรียมข้อมูลเข้าสู่การประเมิน Suitability และเปิดบัญชีกับ Trinity
+   */
+  function statusPlan(p, opts) {
+    const m = metrics(p), st = status(p);
+    const minAmt = m.emergency_min_months * m.expenses, gapMin = Math.max(0, minAmt - m.liquid);
+    if (st.key === 'preparing') {
+      const saveGoal = roundUp(m.income * C.min_saving_rate, 100);
+      const budget = m.income <= 0
+        ? `ยังไม่มีรายได้ต่อเดือน · จดรายจ่ายจำเป็น ${baht(m.expenses)}/เดือน และวางแผนหารายได้ก่อนเริ่มออมหรือลงทุน`
+        : m.leftover < 0
+          ? `รายจ่ายรวมผ่อนหนี้เกินรายได้ ${baht(-m.leftover)}/เดือน · ลดรายจ่ายไม่จำเป็นลงอย่างน้อย ${baht(roundUp(-m.leftover + 500, 500))}/เดือน`
+          : m.leftover === 0
+            ? `รายได้ ${baht(m.income)} ใช้หมดพอดีทุกเดือน · ตั้งงบให้เหลือออมอย่างน้อย ${baht(saveGoal)}/เดือน (${pct(C.min_saving_rate)} ของรายได้)`
+            : `รายได้ ${baht(m.income)} ใช้จ่าย ${baht(m.expenses)} ผ่อนหนี้ ${baht(m.debt)} เหลือ ${baht(m.leftover)}/เดือน · ตั้งเป้าออมอย่างน้อย ${baht(saveGoal)}/เดือน (${pct(C.min_saving_rate)})`;
+      const maxDebt = m.income * C.max_dti;
+      const debt = (p.arrears || p.unpaidCard)
+        ? `ปิดยอดค้างชำระ/บัตรที่จ่ายไม่เต็มจำนวนก่อน แล้วโปะหนี้ก้อนที่ดอกเบี้ยสูงสุด (ผ่อนรวมอยู่ ${baht(m.debt)}/เดือน)`
+        : m.debt > 0 && m.dti > C.max_dti
+          ? `ลดยอดผ่อนต่อเดือนลงอีก ${baht(roundUp(m.debt - maxDebt, 100))} (จาก ${baht(m.debt)} เหลือไม่เกิน ${baht(maxDebt)}) ให้ DTI ไม่เกิน ${pct(C.max_dti)}`
+          : m.debt > 0
+            ? `ผ่อนอยู่ ${baht(m.debt)}/เดือน (DTI ${pct(m.dti)}) · โปะก้อนที่ดอกเบี้ยสูงสุดก่อน และไม่ก่อหนี้ใหม่`
+            : 'ไม่มีหนี้ผ่อน · รักษาไว้ และหลีกเลี่ยงหนี้ดอกเบี้ยสูง เช่น บัตรเครดิตที่จ่ายไม่เต็มจำนวน';
+      const emergency = gapMin > 0
+        ? `เพิ่มเงินสำรองอีก ${baht(gapMin)} ให้ถึงขั้นต่ำ ${m.emergency_min_months} เดือน (${baht(minAmt)})${m.irregular ? ' เพราะรายได้ไม่แน่นอน' : ''}`
+        : m.emergency_gap > 0
+          ? `ถึงขั้นต่ำ ${m.emergency_min_months} เดือนแล้ว · เพิ่มอีก ${baht(m.emergency_gap)} ให้ถึงเป้าหมาย ${m.emergency_target_months} เดือน`
+          : `มีเงินสำรอง ${m.emergency_months.toFixed(1)} เดือนแล้ว · แยกบัญชีไว้ ไม่นำไปลงทุน`;
+      return [
+        { key: 'budget', title: 'วางแผนรายรับรายจ่าย', detail: budget, go: 'health' },
+        { key: 'debt', title: 'ลดหนี้ดอกเบี้ยสูง', detail: debt, go: 'health' },
+        { key: 'emergency', title: 'สร้างเงินสำรอง', detail: emergency, go: 'health' },
+      ];
+    }
+    if (st.key === 'building') {
+      const monthly = Math.max(0, m.leftover);
+      const sim = simulate({ monthly, annualReturn: C.sim.annual_return, years: C.sim.years });
+      const s = stressTest(p, opts), j = s.jobLoss, c = s.crash;
+      return [
+        { key: 'learn', title: 'เรียนรู้การลงทุน', go: 'learn',
+          detail: `อ่านบทเรียน 1 นาทีและทำควิซให้ได้ ${C.quiz_pass}/${C.quiz_total} ข้อ (${p.quizCorrect == null ? 'ยังไม่ได้ทำ' : `ล่าสุดถูก ${p.quizCorrect}/${C.quiz_total}`})` },
+        { key: 'simulate', title: 'ทดลองจำลองพอร์ต', go: 'sim',
+          detail: `จำลองออมเดือนละ ${baht(monthly)} (เงินเหลือของคุณ) ${C.sim.years} ปี ที่ผลตอบแทนสมมติ ${pct(C.sim.annual_return)}/ปี ≈ ${baht(sim.end)} ใน Wealth Simulator (ตัวเลขสมมติ ผลจริงอาจต่างไป)` },
+        { key: 'risk', title: 'ศึกษาความเสี่ยง', go: 'sim',
+          detail: `ทดสอบแรงสั่นสะเทือน: ถ้าตกงาน ${j.months} เดือน เงินสำรองของคุณ${j.enough ? 'พอ' : `ขาดอีก ${baht(j.shortfall)}`} · ถ้าตลาดตก ${pct(c.dropPct)} เงินลงทุน ${baht(c.invested)} จะเหลือ ${baht(c.after)}` },
+      ];
+    }
+    return [
+      { key: 'suitability-prep', title: 'เตรียมข้อมูลเข้าสู่การประเมิน Suitability', go: 'ready',
+        detail: `เตรียมข้อมูลรายได้ ${baht(m.income)}/เดือน ภาระหนี้ ${baht(m.debt)}/เดือน และระยะเวลาที่ไม่ต้องใช้เงิน (${p.horizon ? HORIZON_LABEL[p.horizon] : 'ยังไม่ได้ระบุ'}) สำหรับแบบประเมินความเหมาะสมตามมาตรฐาน ก.ล.ต.` },
+      { key: 'trinity-prep', title: 'เปิดบัญชีกับ Trinity (ตามความสมัครใจ)', go: 'ready',
+        detail: 'เตรียมบัตรประชาชนและแอปธนาคารสำหรับ e-KYC/NDID · Trinity จะประเมินความเหมาะสม (Suitability) และทำ e-KYC ก่อนเปิดบัญชีจริง' },
+      { key: 'keep', title: 'รักษาความพร้อมไว้', go: 'health',
+        detail: `รักษาเงินสำรอง ${m.emergency_months.toFixed(1)} เดือน (ขั้นต่ำ ${m.emergency_min_months}) และ DTI ${pct(m.dti)} (ไม่เกิน ${pct(C.max_dti)}) · ประเมินใหม่ทุก ${C.reassess_months} เดือน` },
+    ];
+  }
+
+  /**
+   * ส่งต่อ Trinity ได้หรือไม่ (hard rule ในโค้ด):
+   * ได้เฉพาะสถานะ Investing Ready · โหมดปกป้อง (Preparing: หนี้สูง/ค้างชำระ/ขาดดุล) ส่งไม่ได้
+   * การกด "รับทราบความเสี่ยง" เพื่อข้ามขั้นพีระมิด (skipAck) ไม่มีผลกับการตัดสินนี้
+   */
+  function trinityEligibility(p) {
+    const st = status(p);
+    return { ok: st.key === 'ready', protect: st.key === 'preparing', status: st, reasons: st.key === 'ready' ? [] : st.reasons };
+  }
+
   /** งานประจำสัปดาห์ (สร้างจากแผน) */
   function weeklyTasks(p) {
     const pl = plan(p).steps;
@@ -491,5 +561,5 @@
   function pct(x) { return (Math.round(x * 1000) / 10).toString().replace(/\.0$/, '') + '%'; }
   function baht(x) { return Math.round(x).toLocaleString('en-US') + ' บาท'; }
 
-  window.CF_ENGINE = { metrics, stressTest, lessonNumbers, readinessProfile, criteria, score, status, plan, weeklyTasks, simulate, isProductAllowed, emergencyRule, quizScore, tierOf, recommendedTier, skipWarning, HORIZON_YEARS, pct, baht, HORIZON_LABEL, technicalLevels, simulatedChart, movingAverage, trendLine, partsIn };
+  window.CF_ENGINE = { metrics, statusPlan, trinityEligibility, stressTest, lessonNumbers, readinessProfile, criteria, score, status, plan, weeklyTasks, simulate, isProductAllowed, emergencyRule, quizScore, tierOf, recommendedTier, skipWarning, HORIZON_YEARS, pct, baht, HORIZON_LABEL, technicalLevels, simulatedChart, movingAverage, trendLine, partsIn };
 })();
