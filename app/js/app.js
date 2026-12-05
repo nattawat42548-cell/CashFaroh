@@ -17,7 +17,7 @@
     tasksDone: {}, chat: [], audit: [], lastAssessed: null,
     sim: { extra: 500, crash: false, crashPct: 20, incomeDrop: false, dropPct: 20, ret: 5 },
     discover: { type: 'all', compare: [], cls: { sc: 'up', layer: 'trend', guess: {} } },
-    readyConsent: false, skipAck: {},
+    readyConsent: false, trinityShare: null, skipAck: {},
     ai: { url: '', token: '', provider: 'search', shareFacts: false },
   });
   let S;
@@ -90,7 +90,7 @@
   let route = 'home';
   const sheetState = { open: null };
 
-  function go(r) { route = r; render(); const sc = document.querySelector('.screen'); if (sc) sc.scrollTop = 0; }
+  function go(r) { if (r !== route) trinityTick = false; route = r; render(); const sc = document.querySelector('.screen'); if (sc) sc.scrollTop = 0; }
   window.addEventListener('hashchange', () => {
     const r = location.hash.slice(1);
     if (r && r !== route && SCREENS[r]) { if (r === 'assess') startAssess(); go(r); }
@@ -671,10 +671,84 @@
           <div class="sv"><span class="n">3</span><div><b>เริ่มลงทุนตามแผน</b><div class="tiny">DCA ในกองทุนที่ไม่เกินระดับความเสี่ยงของคุณ</div></div></div>
         </div>
       </section>
-      <label class="consent"><input type="checkbox" data-act="consent" ${S.readyConsent ? 'checked' : ''}><span>ฉันยินยอมให้ส่งข้อมูลที่จำเป็น (ชื่อ ผลประเมินความพร้อม) ไปยัง Trinity Securities เพื่อเปิดบัญชี ตาม พ.ร.บ.คุ้มครองข้อมูลส่วนบุคคล (PDPA) และสามารถถอนความยินยอมได้ทุกเมื่อ</span></label>
-      <button class="btn btn-green btn-block" style="margin-top:12px" data-act="openacct" ${S.readyConsent ? '' : 'disabled'}>ไปเปิดบัญชีกับ Trinity Securities</button>
+      ${certificate(p)}
+      ${trinityShareCard(p)}
       <button class="btn btn-ghost btn-block" style="margin-top:8px" data-go="home">ไว้ก่อน</button>
       <p class="tiny" style="text-align:center;margin-top:12px">⚠️ การลงทุนมีความเสี่ยง ผู้ลงทุนควรทำความเข้าใจลักษณะสินค้า เงื่อนไขผลตอบแทน และความเสี่ยงก่อนตัดสินใจลงทุน</p>`;
+  }
+
+  /** บทเรียนที่ผ่าน = ตอบควิซท้ายบทถูก */
+  function lessonsPassed(p) {
+    const qa = p.quizAnswers || {};
+    return D.lessons.filter((L) => { const q = D.lessonQuiz.find((x) => x.key === L.quizKey); return q && qa[q.key] === q.answer; }).map((L) => L.title);
+  }
+  const fieldRows = (fields) => fields.map((f) => `<tr><td>${esc(f.label)}</td><td><b>${esc(f.value)}</b></td></tr>`).join('');
+
+  /** ใบจบการศึกษา: แสดงเมื่อผู้ใช้ถึง Investing Ready (จบพีระมิดครบ) · ตัวเลขจาก E.readinessProfile */
+  function certificate(p) {
+    const passed = lessonsPassed(p), rp = E.readinessProfile(p, passed);
+    if (!rp.ready) return '';
+    const date = new Date().toLocaleDateString('th-TH', { day: 'numeric', month: 'long', year: 'numeric' });
+    return `<section class="card cert lift egypt" aria-label="ใบจบการศึกษา">
+        <div class="cert-seal">𓂀</div>
+        <div class="q-sec" style="text-align:center">CASHFAROH WEALTH JOURNEY</div>
+        <h2 style="text-align:center;margin:2px 0 4px">🎓 ใบจบการศึกษา</h2>
+        <p class="small" style="text-align:center;margin:0 0 10px;line-height:1.6">ผู้ใช้ CashFaroh ผ่านพีระมิดการเงินครบทั้ง 3 ขั้น<br>(ฐาน → กลาง → ยอด) และถึงสถานะ <span class="pill ready">${esc(rp.status.label)}</span></p>
+        <div class="tbl"><table class="mini">${fieldRows(rp.fields.filter((f) => ['status', 'saving_rate', 'dti', 'emergency', 'quiz'].includes(f.key)))}</table></div>
+        <div class="small" style="margin-top:10px"><b>📚 บทเรียนที่ผ่าน (${passed.length}/${D.lessons.length})</b></div>
+        ${passed.length ? `<ul class="small" style="margin:4px 0 0 18px;padding:0;line-height:1.7">${passed.map((t) => `<li>✓ ${esc(t)}</li>`).join('')}</ul>` : `<p class="tiny" style="margin:4px 0 0">ยังไม่มีบทที่ตอบควิซท้ายบทถูก <button class="link" data-go="learn">ไปเรียน</button></p>`}
+        <p class="tiny muted" style="text-align:center;margin:10px 0 0">ออกให้เมื่อ ${date} · ใบนี้ออกโดยแอปเพื่อการเรียนรู้ ไม่ใช่เอกสารรับรองทางการ</p>
+      </section>`;
+  }
+
+  /** ส่งโปรไฟล์ความพร้อมให้ Trinity: ยินยอมแยก ไม่ติ๊กไว้ล่วงหน้า บอกชัดว่าส่งอะไร และถอนได้ */
+  let trinityTick = false; // ไม่เก็บถาวร: เปิดหน้าใหม่ช่องยินยอมจะว่างเสมอ
+  function trinityShareCard(p) {
+    const rp = E.readinessProfile(p, lessonsPassed(p)), sh = S.trinityShare;
+    if (sh) {
+      return `<section class="card"><h2>📤 ส่งโปรไฟล์ความพร้อมให้ Trinity</h2>
+        <p class="small" style="margin:0 0 10px">✅ คุณยินยอมแล้วเมื่อ ${new Date(sh.t).toLocaleString('th-TH', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</p>
+        <div class="grid2"><button class="btn btn-green btn-sm" data-go="trinity">ดูหน้าส่งต่อ</button><button class="btn btn-ghost btn-sm" data-act="trinity-withdraw">ถอนความยินยอม</button></div>
+      </section>`;
+    }
+    return `<section class="card" aria-label="ส่งโปรไฟล์ความพร้อมให้ Trinity"><h2>📤 ส่งโปรไฟล์ความพร้อมให้ Trinity</h2>
+        <p class="small" style="margin:0 0 8px">ถ้ายินยอม แอปจะส่งข้อมูลต่อไปนี้ให้ Trinity Securities เพื่อเริ่มขั้นตอนเปิดบัญชี (ตามความสมัครใจ)</p>
+        <div class="tiny"><b>ข้อมูลที่ส่ง</b></div>
+        <div class="tbl"><table class="mini">${fieldRows(rp.fields)}</table></div>
+        <div class="tiny" style="margin-top:8px"><b>ข้อมูลที่ไม่ส่ง</b></div>
+        <ul class="tiny" style="margin:2px 0 0 18px;padding:0;line-height:1.6">${rp.notSent.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>
+        <label class="consent" style="margin-top:10px"><input type="checkbox" id="trinity-consent" data-act="trinity-consent" ${trinityTick ? 'checked' : ''}><span>ฉันยินยอมให้ส่ง "โปรไฟล์ความพร้อม" ตามรายการข้างบนให้ Trinity Securities เพื่อเริ่มเปิดบัญชี (ความยินยอมนี้แยกจากความยินยอมใช้งานแอป) และรู้ว่าถอนความยินยอมได้ทุกเมื่อที่หน้านี้หรือ ⚙️ ตั้งค่า → PDPA</span></label>
+        <button class="btn btn-green btn-block" style="margin-top:12px" data-act="trinity-send" ${trinityTick ? '' : 'disabled'}>ส่งโปรไฟล์ความพร้อมให้ Trinity</button>
+      </section>`;
+  }
+
+  /** หน้าจำลองหลังส่งโปรไฟล์ (ไม่มีการส่งข้อมูลจริง) */
+  function trinity() {
+    const sh = S.trinityShare;
+    const banner = '<div class="demo-banner" role="note">🧪 หน้าจำลองสำหรับเดโม · ยังไม่มีการส่งข้อมูลจริง และไม่ได้เชื่อมต่อระบบของ Trinity Securities</div>';
+    if (!sh) {
+      return `${hero({ eyebrow: 'TRINITY SECURITIES · DEMO', title: 'ยังไม่ได้ส่งโปรไฟล์', back: 'ready' })}${banner}
+        <section class="card"><p class="small">ยังไม่มีความยินยอมให้ส่งโปรไฟล์ความพร้อม (หรือถอนความยินยอมแล้ว)</p><button class="btn btn-ghost btn-block" data-go="ready">กลับหน้าความพร้อม</button></section>`;
+    }
+    return `${hero({ eyebrow: 'TRINITY SECURITIES · DEMO', title: 'ส่งโปรไฟล์ความพร้อมแล้ว (จำลอง)', sub: 'ขั้นต่อไปคือเปิดบัญชีจริงกับ Trinity Securities', back: 'ready' })}
+      ${banner}
+      <section class="card"><h2>📋 โปรไฟล์ที่ Trinity จะได้รับ</h2>
+        <div class="tbl"><table class="mini">${fieldRows(sh.fields)}</table></div>
+        <p class="tiny" style="margin:6px 0 0">ยินยอมเมื่อ ${new Date(sh.t).toLocaleString('th-TH')} · บันทึกไว้ใน Audit Log</p>
+      </section>
+      <section class="card"><h2>🪪 เปิดบัญชีจริงต้องทำ e-KYC กับ Trinity</h2>
+        <ul class="small" style="margin:0 0 0 18px;padding:0;line-height:1.7">
+          <li>การเปิดบัญชีจริงต้องยืนยันตัวตน (e-KYC / NDID) กับ Trinity Securities โดยตรง CashFaroh ไม่ได้เปิดบัญชีให้</li>
+          <li>Trinity จะให้ทำแบบประเมินความเหมาะสม (Suitability Test) ตามมาตรฐาน ก.ล.ต. อีกครั้ง</li>
+          <li>คุณเลือกไม่เปิดบัญชีได้ ไม่มีผลกับการใช้ CashFaroh</li>
+        </ul>
+        <button class="btn btn-gold btn-block" style="margin-top:12px" data-act="openacct">ไปเปิดบัญชีจริง (e-KYC กับ Trinity)</button>
+      </section>
+      <section class="card"><h2>↩️ ถอนความยินยอม</h2>
+        <p class="small" style="margin:0 0 8px">ถอนได้ทุกเมื่อ ระบบจริงจะแจ้ง Trinity ให้หยุดใช้และลบโปรไฟล์ตามนโยบายของ Trinity</p>
+        <button class="btn btn-ghost btn-block" data-act="trinity-withdraw">ถอนความยินยอมส่งโปรไฟล์</button>
+      </section>
+      <p class="tiny" style="text-align:center;margin-top:12px">⚠️ ${esc(C.risk_warning_text)}</p>`;
   }
 
   /* =================== SETTINGS =================== */
@@ -703,10 +777,12 @@
           <tr><td>ประวัติแชตกับ AI</td><td>แสดงบทสนทนาต่อเนื่อง</td><td>ในเครื่อง · 30 ข้อความล่าสุด</td></tr>
           <tr><td>บันทึกการทำงานของ AI (Audit Log)</td><td>ตรวจสอบย้อนหลังว่า AI ตอบอะไร</td><td>ในเครื่อง · ลบอัตโนมัติเมื่อครบ ${AUDIT_DAYS} วัน</td></tr>
           <tr><td>คำถามที่พิมพ์ถาม AI</td><td>ส่งไปค้นข้อมูล/ให้ AI ตอบ</td><td>ส่งผ่าน HTTPS · <b>ไม่แนบตัวเลขการเงินของคุณ</b> · ไม่ใช้ฝึก AI สาธารณะ</td></tr>
+          <tr><td>โปรไฟล์ความพร้อม (สถานะ คะแนน อัตราออม DTI เดือนเงินสำรอง ควิซ บทเรียนที่ผ่าน ขั้นพีระมิด) · <b>ไม่มีจำนวนเงินบาท</b></td><td>ส่งให้ Trinity Securities เพื่อเริ่มเปิดบัญชี</td><td><b>ส่งเมื่อติ๊กยินยอมแยกเท่านั้น</b> · เดโม: ไม่ได้ส่งจริง เก็บบันทึกการยินยอมในเครื่อง · ระบบจริง: ตามนโยบายของ Trinity · ถอนได้ทุกเมื่อ</td></tr>
         </table></div>
+        <div class="callout ${S.trinityShare ? 'gold' : 'lapis'} small" style="margin-top:8px">📤 ส่งโปรไฟล์ความพร้อมให้ Trinity: ${S.trinityShare ? `<b>ยินยอมแล้ว</b> (${new Date(S.trinityShare.t).toLocaleDateString('th-TH')}) <button class="link" data-act="trinity-withdraw">ถอนความยินยอม</button>` : '<b>ยังไม่ได้ยินยอม</b>'}</div>
         <ul class="small" style="padding-left:18px;line-height:1.7;margin:8px 0 0">
           <li>ไม่มีบัญชีผู้ใช้ ไม่เก็บชื่อ เบอร์ หรือเลขบัตรประชาชนในแอป (ใช้ข้อมูลเท่าที่จำเป็น)</li>
-          <li>เปิดบัญชีกับ Trinity Securities จะส่งข้อมูลก็ต่อเมื่อคุณติ๊กยินยอมในหน้าเปิดบัญชีเท่านั้น</li>
+          <li>โปรไฟล์ความพร้อมจะส่งให้ Trinity Securities ก็ต่อเมื่อคุณติ๊กยินยอมแยกในหน้าเปิดบัญชีเท่านั้น (ช่องไม่ติ๊กไว้ล่วงหน้า) และถอนได้ทุกเมื่อ</li>
           <li>ระบบจริง: เข้ารหัส AES-256 ขณะจัดเก็บ, TLS 1.3 ขณะส่ง, กำหนดสิทธิ์เข้าถึง</li>
         </ul>
         <div class="grid2" style="margin-top:12px">
@@ -786,7 +862,7 @@
   function openSheet(s) { sheetState.open = s; render(); }
 
   /* =================== Render =================== */
-  const SCREENS = { home, health, assess, learn, coach, discover, sim, ready, settings };
+  const SCREENS = { home, health, assess, learn, coach, discover, sim, ready, trinity, settings };
   function render() {
     if (!S.onboarded) { $app.innerHTML = welcome(); return; }
     const fn = SCREENS[route] || home;
@@ -837,7 +913,7 @@
     if (d.ret) { S.sim.ret = +d.ret; save(); return keepScroll(); }
     if (d.persona) {
       S.profile = { ...D.personas[d.persona].data, riskLevel: C.default_risk_level, suitabilityDone: false };
-      S.tasksDone = {}; S.chat = []; S.readyConsent = false; S.skipAck = {}; save(); toast('เปลี่ยนเป็น ' + D.personas[d.persona].label); return go('home');
+      S.tasksDone = {}; S.chat = []; S.readyConsent = false; S.trinityShare = null; trinityTick = false; S.skipAck = {}; save(); toast('เปลี่ยนเป็น ' + D.personas[d.persona].label); return go('home');
     }
     if (d.suit) { P().riskLevel = +d.suit; P().suitabilityDone = true; save(); sheetState.open = null; toast(`บันทึกผล: รับความเสี่ยงได้ระดับ ${d.suit}`); return render(); }
     if (d.opt !== undefined) {
@@ -870,9 +946,21 @@
       case 'drop': S.sim.incomeDrop = !S.sim.incomeDrop; save(); return keepScroll();
       case 'crash': S.sim.crash = !S.sim.crash; save(); return keepScroll();
       case 'suit': return openSheet({ type: 'suit' });
+      case 'trinity-send': {
+        if (!trinityTick) return; // ต้องติ๊กยินยอมเองก่อนทุกครั้ง
+        const rp = E.readinessProfile(P(), lessonsPassed(P()));
+        S.trinityShare = { t: Date.now(), fields: rp.fields, demo: true };
+        trinityTick = false;
+        audit({ t: Date.now(), q: 'ยินยอมส่งโปรไฟล์ความพร้อมให้ Trinity (หน้าจำลอง ไม่ได้ส่งจริง)', intent: 'PDPA: ให้ความยินยอม', kind: 'consent' });
+        save(); toast('บันทึกความยินยอมแล้ว (เดโม)'); return go('trinity');
+      }
+      case 'trinity-withdraw':
+        S.trinityShare = null; trinityTick = false;
+        audit({ t: Date.now(), q: 'ถอนความยินยอมส่งโปรไฟล์ความพร้อมให้ Trinity', intent: 'PDPA: ถอนความยินยอม', kind: 'consent' });
+        save(); toast('ถอนความยินยอมแล้ว'); return route === 'trinity' ? go('ready') : keepScroll();
       case 'openacct': return openSheet({ type: 'info', title: '🔗 เชื่อมต่อ Trinity Securities', body: 'ในเวอร์ชันจริง ปุ่มนี้จะพาคุณไปยังขั้นตอนเปิดบัญชีของ Trinity Securities พร้อมยืนยันตัวตนผ่าน e-KYC / NDID โดยส่งเฉพาะข้อมูลที่คุณยินยอม · ตอนนี้เป็นการสาธิต ยังไม่ได้ส่งข้อมูลใดๆ ออกไป' });
       case 'export': {
-        const data = { app: 'CashFaroh', exportedAt: new Date().toISOString(), profile: S.profile, consent: S.consent, chat: S.chat, audit: S.audit, aiServer: S.ai.url ? '(ตั้งค่าไว้)' : '' };
+        const data = { app: 'CashFaroh', exportedAt: new Date().toISOString(), profile: S.profile, consent: S.consent, trinityShare: S.trinityShare, chat: S.chat, audit: S.audit, aiServer: S.ai.url ? '(ตั้งค่าไว้)' : '' };
         const a = document.createElement('a');
         a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
         a.download = 'cashfaroh-my-data.json'; a.click(); URL.revokeObjectURL(a.href);
@@ -897,6 +985,7 @@
       save(); return keepScroll();
     }
     if (t.dataset.act === 'consent') { S.readyConsent = t.checked; save(); return keepScroll(); }
+    if (t.dataset.act === 'trinity-consent') { trinityTick = t.checked; return keepScroll(); }
     // slider: คำนวณใหม่เมื่อปล่อยนิ้ว (re-render ระหว่างลากจะทำให้ลากต่อไม่ได้)
     if (t.dataset.range) { S.sim[t.dataset.range] = +t.value; save(); return keepScroll(); }
     if (t.dataset.stress === 'invested') { const v = String(t.value).replace(/[^\d.]/g, ''); S.sim.invested = v === '' ? null : Math.max(0, +v); save(); return keepScroll(); }

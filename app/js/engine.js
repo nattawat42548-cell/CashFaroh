@@ -444,6 +444,27 @@
     };
   }
 
+  /**
+   * โปรไฟล์ความพร้อม (ใบจบการศึกษา + ข้อมูลที่ส่งให้ Trinity เมื่อผู้ใช้ยินยอม)
+   * ใช้ข้อมูลเท่าที่จำเป็น (PDPA): ส่งเป็น "อัตราส่วน/สถานะ" ไม่ส่งจำนวนเงินบาทของรายได้ ค่าใช้จ่าย หนี้ เงินออม
+   * lessonsPassed: รายชื่อบทเรียนที่ตอบควิซท้ายบทถูก (คำนวณจากคำตอบใน app)
+   */
+  function readinessProfile(p, lessonsPassed) {
+    const m = metrics(p), st = status(p), tier = recommendedTier(p);
+    const fields = [
+      { key: 'status', label: 'สถานะความพร้อม', value: `${st.label} · คะแนน ${st.score}/100` },
+      { key: 'saving_rate', label: 'อัตราการออม', value: pct(m.saving_rate) },
+      { key: 'dti', label: 'ภาระหนี้ต่อรายได้ (DTI)', value: pct(m.dti) },
+      { key: 'emergency', label: 'เงินสำรองฉุกเฉิน', value: `${m.emergency_months.toFixed(1)} เดือนของค่าใช้จ่าย` },
+      { key: 'quiz', label: 'ควิซความรู้', value: p.quizCorrect == null ? 'ยังไม่ได้ทำ' : `ถูก ${p.quizCorrect}/${C.quiz_total}` },
+      { key: 'lessons', label: 'บทเรียนที่ผ่าน', value: lessonsPassed && lessonsPassed.length ? lessonsPassed.join(', ') : 'ยังไม่มี' },
+      { key: 'tier', label: 'ขั้นพีระมิดที่แนะนำ', value: `ขั้น${tier.th} (ความเสี่ยงไม่เกินระดับ ${tier.max_risk})` },
+      { key: 'suitability', label: 'ระดับความเสี่ยงที่รับได้ (Suitability)', value: p.suitabilityDone ? `ระดับ ${p.riskLevel}` : 'ยังไม่ได้ทำ' },
+    ];
+    const notSent = ['จำนวนเงินรายได้ ค่าใช้จ่าย หนี้ และเงินออม (เป็นบาท)', 'ประวัติแชตกับ AI และ Audit Log', 'ชื่อ เบอร์โทร เลขบัตรประชาชน (แอปไม่ได้เก็บ)'];
+    return { ready: st.key === 'ready', status: st, fields, notSent };
+  }
+
   /** ตัวเลขประกอบบทเรียน 1 นาที (คำนวณจากข้อมูลผู้ใช้ · อัตราสมมติอยู่ใน C.lessons) */
   function lessonNumbers(p, opts) {
     const L = C.lessons;
@@ -470,5 +491,5 @@
   function pct(x) { return (Math.round(x * 1000) / 10).toString().replace(/\.0$/, '') + '%'; }
   function baht(x) { return Math.round(x).toLocaleString('en-US') + ' บาท'; }
 
-  window.CF_ENGINE = { metrics, stressTest, lessonNumbers, criteria, score, status, plan, weeklyTasks, simulate, isProductAllowed, emergencyRule, quizScore, tierOf, recommendedTier, skipWarning, HORIZON_YEARS, pct, baht, HORIZON_LABEL, technicalLevels, simulatedChart, movingAverage, trendLine, partsIn };
+  window.CF_ENGINE = { metrics, stressTest, lessonNumbers, readinessProfile, criteria, score, status, plan, weeklyTasks, simulate, isProductAllowed, emergencyRule, quizScore, tierOf, recommendedTier, skipWarning, HORIZON_YEARS, pct, baht, HORIZON_LABEL, technicalLevels, simulatedChart, movingAverage, trendLine, partsIn };
 })();

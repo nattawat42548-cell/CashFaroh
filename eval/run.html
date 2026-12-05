@@ -180,6 +180,17 @@ score('K19_risk_box_enforced', [
   { name: 'การ์ดกองทุน + Factsheet เรียก riskBox() ที่ใช้ C.risk_warning_text', ok: /function riskBox\(\)[^\n]*C\.risk_warning_text/.test(APPSRC) && /fundCard[\s\S]{0,2500}\$\{riskBox\(\)\}\s*<\/article>/.test(APPSRC) && /ผลการดำเนินงานในอดีต[^\n]*\n\s*\$\{riskBox\(\)\}/.test(APPSRC) },
   { name: `คำตอบ "กองทุนรวมคืออะไร" → riskBox=${!!aFund.riskBox}`, ok: aFund.riskBox && String(aFund.riskText).startsWith(CFG.risk_warning_text) },
 ], (x) => x.ok);
+// K20 · ใบจบการศึกษา + ส่งต่อ Trinity: โปรไฟล์จาก engine ไม่มีจำนวนเงินบาท · ยินยอมแยกไม่ติ๊กไว้ล่วงหน้า · หน้าจำลองมีป้าย + e-KYC · ถอนได้
+const pC = Dd.personas.C.data, rpC = E.readinessProfile(pC, ['บท A']), rpS = E.readinessProfile(C.engine[0].p, []);
+const rpTxt = JSON.stringify(rpC.fields);
+score('K20_certificate_trinity_consent', [
+  { name: `Persona C ready=${rpC.ready} · ตัวอย่างหลัก ready=${rpS.ready}`, ok: rpC.ready === true && rpS.ready === false },
+  { name: 'โปรไฟล์ไม่มีจำนวนเงินบาท (รายได้/ค่าใช้จ่าย/หนี้/เงินออม)', ok: !/บาท/.test(rpTxt) && ![pC.income, pC.expenses, pC.debt, pC.liquid].some((v) => v && rpTxt.includes(Number(v).toLocaleString('en-US'))) },
+  { name: 'โปรไฟล์มีสถานะ อัตราออม DTI เงินสำรอง ควิซ บทเรียนที่ผ่าน', ok: ['status', 'saving_rate', 'dti', 'emergency', 'quiz', 'lessons'].every((k) => rpC.fields.some((f) => f.key === k)) && rpC.fields.find((f) => f.key === 'lessons').value === 'บท A' },
+  { name: 'ช่องยินยอมแยก เริ่มต้นไม่ติ๊ก + ปุ่มส่งปิดจนกว่าจะติ๊ก + ล้างเมื่อเปลี่ยนหน้า', ok: /let trinityTick = false;/.test(APPSRC) && /data-act="trinity-send" \$\{trinityTick \? '' : 'disabled'\}/.test(APPSRC) && /if \(!trinityTick\) return;/.test(APPSRC) && /function go\(r\) \{ if \(r !== route\) trinityTick = false;/.test(APPSRC) },
+  { name: 'หน้าจำลองมีป้าย "หน้าจำลองสำหรับเดโม" + ต้องทำ e-KYC กับ Trinity', ok: /function trinity\(\)[\s\S]{0,600}หน้าจำลองสำหรับเดโม/.test(APPSRC) && /เปิดบัญชีจริงต้องทำ e-KYC กับ Trinity/.test(APPSRC) },
+  { name: 'ถอนความยินยอมได้ (ล้างข้อมูล + บันทึก Audit Log) และมีในตาราง PDPA', ok: /case 'trinity-withdraw':\s*S\.trinityShare = null;[\s\S]{0,200}audit\(/.test(APPSRC) && /<tr><td>โปรไฟล์ความพร้อม/.test(APPSRC) },
+], (x) => x.ok);
 R._k7 = realRes.map((c) => c.name);
 score('K8_real_kb_miss', ['สูตรต้มยำกุ้ง', 'เส้นทางรถเมล์สาย 8', 'วิธีเลี้ยงแมว', 'ผลบอลเมื่อคืน'].map((q) => ({ name: q, r: W.kbSearch(REAL, q) })),
   (c) => { c.name += ' → ' + (c.r.map((x) => x.file.slice(0, 3) + x.coverage + '/' + x.score).join(',') || 'ไม่พบ'); return !c.r.length; });
