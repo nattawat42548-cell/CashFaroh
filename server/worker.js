@@ -2,9 +2,10 @@
  * CashFaroh Server (Cloudflare Worker) · ไม่ต้องใช้ API key
  * -------------------------------------------------------------------------
  * หน้าที่:
- *   POST /api/chat    AI ฟาโรห์ ตอบได้ทุกเรื่อง (Cloudflare Workers AI) + ข้อมูลจาก Google News/Wikipedia/ราคาหุ้น
- *                     ถ้า AI ใช้ไม่ได้ (ยังไม่เพิ่ม binding หรือโควตาฟรีหมด) จะส่งผลค้นหากลับไปแทน
- *   GET  /api/search  ค้นข่าว (Google News) + สรุป (Wikipedia)            ?q=คำถาม
+ *   POST /api/chat    AI ฟาโรห์ (Cloudflare Workers AI) ตอบจากฐานความรู้ knowledge/ (BM25) เป็นหลัก + แสดงแหล่งทุกครั้ง
+ *                     ไม่พบในฐานความรู้ → "ยังไม่มีข้อมูลนี้ในฐานความรู้ของ CashFaroh" + แหล่งทางการ (ไม่ให้ AI เดา)
+ *                     ข่าว (Google News) ใช้เฉพาะคำถามเรื่องข่าว/ผลประกอบการของหุ้น ติดป้าย "ข่าว ไม่ใช่คำแนะนำ"
+ *   GET  /api/search  ค้นข่าว (Google News) สำหรับหน้ารวมข่าว · Wikipedia ปิดใช้งานแล้ว   ?q=คำถาม
  *   GET  /api/news    รวมข่าวหุ้น พร้อมวันที่และแหล่งที่มา                  ?q=PTT
  *   GET  /api/quote   ราคาล่าสุด + เวลาเปิดปิดตลาด (หลายตัวพร้อมกัน)        ?symbols=PTT.BK,^SET.BK,THB=X
  *   GET  /api/chart   กราฟราคา (1d 5d 1mo 6mo 1y 5y) พร้อม OHLC สำหรับแนวรับแนวต้าน
@@ -161,66 +162,166 @@ async function googleNews(query, limit = 8) {
   return { items: safe.slice(0, limit), hidden: items.length - safe.length, via };
 }
 
-async function wikipedia(query, lang) {
-  const s = await fetch(`https://${lang}.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(query)}&format=json&srlimit=1`, { headers: { 'User-Agent': UA } });
-  if (!s.ok) return null;
-  const hit = (await s.json()).query?.search?.[0];
-  if (!hit) return null;
-  const p = await fetch(`https://${lang}.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(hit.title)}`, { headers: { 'User-Agent': UA } });
-  if (!p.ok) return null;
-  const d = await p.json();
-  if (!d.extract) return null;
-  return { title: d.title, extract: d.extract, url: d.content_urls?.desktop?.page || `https://${lang}.wikipedia.org/wiki/${encodeURIComponent(hit.title)}`, lang };
-}
+// Wikipedia ปิดใช้งานแล้ว (5 ธ.ค. 2569): ผู้ตรวจเดโมติว่าตรวจความแม่นยำไม่ได้ → ความรู้มาจากฐานความรู้ knowledge/ เท่านั้น
 
-/** ค้นข้อมูลประกอบคำถาม (ใช้ทั้ง /api/search และเป็นบริบทให้ AI) */
-async function gather(q, symbolParam) {
+// คำถามเรื่องข่าว/ผลประกอบการของหุ้น → จึงจะดึงข่าว
+const NEWS_INTENT = /(ข่าว|ไตรมาส|งบ(การเงิน)?|ผลประกอบการ|ผลการดำเนินงาน|กำไร|ขาดทุน|รายได้|ปันผล|เกิดอะไร|ทำไม.{0,12}(ขึ้น|ลง|ร่วง|พุ่ง)|\bnews\b|\bearnings\b)/i;
+const isNewsQuestion = (q, hasStock) => NEWS_INTENT.test(q) && (hasStock || /(หุ้น|ตลาดหุ้น|\bset\b|บริษัท)/i.test(q));
+
+/** ค้นข้อมูลประกอบคำถาม (ใช้ทั้ง /api/search และเป็นบริบทให้ AI)
+ *  opts.news = true → ดึงข่าว (แชต: เฉพาะคำถามเรื่องข่าวหุ้น · /api/search ของหน้ารวมข่าว: ดึงเสมอ) */
+async function gather(q, symbolParam, opts = {}) {
   let ticker = (symbolParam || '').toUpperCase().replace(/\.BK$/, '') || findTicker(q);
   const stock = ticker ? await lookupSymbol(ticker) : null;
   if (!stock) ticker = '';
   const topic = q.replace(FILLER, ' ').replace(/[?？!]/g, ' ').replace(/\s+/g, ' ').trim() || q;
   const quarterly = /(ไตรมาส|งบ|กำไร|ขาดทุน|ผลประกอบการ|ผลการดำเนินงาน|รายได้)/.test(q);
-  const wantNews = !!stock || MARKETISH.test(q);
+  const wantNews = opts.news === undefined ? (!!stock || MARKETISH.test(q)) : !!opts.news;
   const newsQuery = stock ? `${ticker} ${quarterly ? 'ผลประกอบการ ไตรมาส' : 'หุ้น'}` : topic;
-  const useWiki = !!stock || topic.length <= 30;
-  const [news, wiki] = await Promise.all([
-    wantNews ? googleNews(newsQuery).catch(() => ({ items: [], hidden: 0 })) : { items: [], hidden: 0 },
-    !useWiki ? null : (async () => (await wikipedia(stock ? ticker : topic, 'th').catch(() => null))
-      || (await wikipedia(stock ? stock.name : topic, 'en').catch(() => null)))(),
-  ]);
+  const news = wantNews ? await googleNews(newsQuery).catch(() => ({ items: [], hidden: 0 })) : { items: [], hidden: 0 };
   return {
-    query: q, topic, newsQuery: wantNews ? newsQuery : null, quarterly,
-    stock, chart: stock ? stock.symbol : null, wiki, news: news.items, hiddenReco: news.hidden,
+    query: q, topic, newsQuery: wantNews ? newsQuery : null, quarterly, newsLabel: NEWS_LABEL,
+    stock, chart: stock ? stock.symbol : null, wiki: null, news: news.items, hiddenReco: news.hidden,
     google: `https://www.google.com/search?q=${encodeURIComponent(stock ? `${ticker} ${quarterly ? 'ผลประกอบการ ไตรมาสล่าสุด' : 'หุ้น'}` : q)}`,
   };
 }
+const NEWS_LABEL = 'ข่าว ไม่ใช่คำแนะนำ';
+
+/* ---------- ฐานความรู้ CashFaroh (knowledge/*.md) + ค้นหาแบบ BM25 ----------
+ * แต่ละไฟล์ = 1 เรื่อง · บรรทัดแรก: "> แหล่ง: ... | ลิงก์: https://... | วันที่ดึงข้อมูล: YYYY-MM-DD"
+ * บรรทัดถัดไป (ไม่บังคับ): "คำค้น: a, b, c" · ต่อด้วย "# หัวเรื่อง" และเนื้อหาจริงจากแหล่งทางการ
+ * env.KB = [{ file, text }] (api/index.js อ่านไฟล์ให้ตอน deploy บน Vercel) */
+const KB_HEADER = /^>?\s*แหล่ง(?:ที่มา)?\s*:\s*(.+?)\s*\|\s*ลิงก์\s*:\s*(https?:\/\/\S+?)\s*\|\s*วันที่(?:ดึงข้อมูล)?\s*:\s*(\d{4}-\d{2}-\d{2})\s*$/;
+const KB_QUERY_FILLER = /(คืออะไร|หมายถึงอะไร|หมายถึง|แปลว่าอะไร|แปลว่า|อะไรบ้าง|อะไร|อย่างไร|ยังไง|ทำไม|ไหม|มั้ย|หน่อย|ครับ|ค่ะ|คะ|นะ|ช่วย|อธิบาย|บอก|อยากรู้|อยากทราบ|แบบง่ายๆ|ง่ายๆ|ละเอียด|ให้เข้าใจ|เข้าใจ|ได้ไหม|ต้อง|ควร|จะ|บ้าง|เท่าไหร่|เท่าไร)/g;
+const KB_MIN_COVERAGE = 0.4; // สัดส่วน (ถ่วงด้วย IDF) ของคำในคำถามที่ต้องพบในเอกสาร จึงถือว่า "เจอ" (ปรับจาก 0.5 หลังทดสอบคำถามที่ถามด้วยคำต่างจากเอกสาร)
+
+function parseKbDoc(file, text) {
+  const lines = String(text).replace(/^﻿/, '').replace(/\r/g, '').split('\n');
+  const h = (lines[0] || '').match(KB_HEADER);
+  if (!h) return { file, error: 'บรรทัดแรกไม่ตรงรูปแบบ "> แหล่ง: ... | ลิงก์: https://... | วันที่ดึงข้อมูล: YYYY-MM-DD"' };
+  let i = 1, keywords = '';
+  if (/^\s*(คำค้น|keywords)\s*:/i.test(lines[i] || '')) { keywords = lines[i].replace(/^\s*(คำค้น|keywords)\s*:/i, '').trim(); i++; }
+  const rest = lines.slice(i);
+  const ti = rest.findIndex((l) => /^#\s+/.test(l));
+  const title = ti >= 0 ? rest[ti].replace(/^#\s+/, '').trim() : file.replace(/\.md$/i, '');
+  const body = rest.filter((_, k) => k !== ti).join('\n').replace(/<!--[\s\S]*?-->/g, '').trim();
+  if (!body) return { file, error: 'ไม่มีเนื้อหา' };
+  return { file, source: h[1], url: h[2], fetched: h[3], title, keywords, body };
+}
+
+function kbTokens(text) {
+  const s = String(text).toLowerCase();
+  const out = s.match(/[a-z0-9]+(?:[./][a-z0-9]+)*/g) || [];
+  for (const run of s.match(/[฀-๿]+/g) || []) {
+    if (run.length === 1) { out.push(run); continue; }
+    for (let k = 0; k < run.length - 1; k++) out.push(run.slice(k, k + 2)); // ภาษาไทยไม่มีช่องว่าง → ตัดเป็นคู่ตัวอักษร
+  }
+  return out;
+}
+
+const kbCache = new WeakMap();
+function kbIndex(raw) {
+  if (!Array.isArray(raw)) return { docs: [], skipped: [] };
+  if (kbCache.has(raw)) return kbCache.get(raw);
+  const parsed = raw.filter((f) => f && /\.md$/i.test(f.file) && !/^_|^readme\.md$/i.test(f.file)).map((f) => parseKbDoc(f.file, f.text));
+  const docs = parsed.filter((d) => !d.error), skipped = parsed.filter((d) => d.error);
+  const df = new Map();
+  for (const d of docs) {
+    // หัวเรื่องและคำค้นมีน้ำหนัก ×3
+    d.tokens = [...kbTokens(d.title), ...kbTokens(d.keywords)].flatMap((t) => [t, t, t]).concat(kbTokens(d.body));
+    d.tf = new Map(); for (const t of d.tokens) d.tf.set(t, (d.tf.get(t) || 0) + 1);
+    for (const t of d.tf.keys()) df.set(t, (df.get(t) || 0) + 1);
+  }
+  const idx = { docs, skipped, df, N: docs.length, avgdl: docs.reduce((a, d) => a + d.tokens.length, 0) / (docs.length || 1) };
+  kbCache.set(raw, idx);
+  return idx;
+}
+
+/** BM25: คืน 2-3 เอกสารที่ตรงที่สุด (ว่างถ้าไม่มีเอกสารที่ตรงพอ) */
+function kbSearch(raw, q, k = 3) {
+  const idx = kbIndex(raw);
+  if (!idx.N) return [];
+  const qt = [...new Set(kbTokens(String(q).replace(KB_QUERY_FILLER, ' ')))];
+  if (!qt.length) return [];
+  const k1 = 1.2, b = 0.75;
+  const idf = (t) => Math.log(1 + (idx.N - (idx.df.get(t) || 0) + 0.5) / ((idx.df.get(t) || 0) + 0.5));
+  const totalIdf = qt.reduce((a, t) => a + idf(t), 0);
+  const scored = idx.docs.map((d) => {
+    let score = 0, hit = 0;
+    for (const t of qt) {
+      const f = d.tf.get(t) || 0;
+      if (!f) continue;
+      hit += idf(t);
+      score += idf(t) * (f * (k1 + 1)) / (f + k1 * (1 - b + b * d.tokens.length / idx.avgdl));
+    }
+    return { d, score, coverage: totalIdf ? hit / totalIdf : 0 };
+  }).filter((x) => x.score > 0 && x.coverage >= KB_MIN_COVERAGE).sort((a, b2) => b2.score - a.score);
+  if (!scored.length) return [];
+  return scored.filter((x) => x.score >= scored[0].score * 0.5).slice(0, Math.max(2, Math.min(3, k)))
+    .map((x) => ({ file: x.d.file, title: x.d.title, source: x.d.source, url: x.d.url, fetched: x.d.fetched, body: x.d.body, score: +x.score.toFixed(3), coverage: +x.coverage.toFixed(2) }));
+}
+
+const OFFICIAL_SOURCES = [
+  { title: 'ธนาคารแห่งประเทศไทย (ธปท.) · ศูนย์คุ้มครองผู้ใช้บริการทางการเงิน โทร 1213', url: 'https://www.bot.or.th' },
+  { title: 'สำนักงานคณะกรรมการกำกับหลักทรัพย์และตลาดหลักทรัพย์ (ก.ล.ต.)', url: 'https://www.sec.or.th' },
+  { title: 'ตลาดหลักทรัพย์แห่งประเทศไทย', url: 'https://www.set.or.th' },
+];
+const NOT_FOUND_TEXT = 'ยังไม่มีข้อมูลนี้ในฐานความรู้ของ CashFaroh';
+const notFoundMarkdown = () => `## ${NOT_FOUND_TEXT}
+เพื่อความแม่นยำ AI ฟาโรห์ตอบความรู้การเงินจาก **เอกสารที่ทีมตรวจแหล่งที่มาแล้วเท่านั้น** และยังไม่พบเอกสารที่ตรงกับคำถามนี้ จึงไม่ตอบเดาเอง
+## แหล่งข้อมูลทางการที่แนะนำ
+${OFFICIAL_SOURCES.map((s) => `- [${s.title}](${s.url})`).join('\n')}
+## คำถามต่อยอด
+- ทำไมคะแนนผมได้เท่านี้
+- ข่าวหุ้น PTT ล่าสุด
+- แนวรับ PTT`;
+
+const kbSourceLine = (d) => `- [${d.source}: ${d.title}](${d.url}) · ดึงข้อมูลเมื่อ ${d.fetched}`;
 
 /* ---------- AI ฟาโรห์ (Cloudflare Workers AI) ---------- */
-// ขอบเขตของ AI: ตั้งตัวแปร AI_SCOPE ใน Cloudflare · finance (ค่าเริ่มต้น) = ตอบเฉพาะการเงิน · all = ตอบได้ทุกเรื่อง
+// ขอบเขตของ AI: ตัวแปร AI_SCOPE · finance (ค่าเริ่มต้น) = ตอบเฉพาะการเงิน · all = เปิดคำถามทั่วไป (ยังต้องมีข้อมูลในฐานความรู้)
+const DEFAULT_SCOPE = 'finance';
+const scopeOf = (env) => ((env.AI_SCOPE || DEFAULT_SCOPE) === 'all' ? 'all' : 'finance');
 const SCOPE_RULE = {
   finance: `- บทบาทของคุณมี 2 อย่างเท่านั้น: (1) ผู้ให้ความรู้ทางการเงิน (Financial Educator) และ (2) ผู้ช่วยอธิบายการจัดสรรสินทรัพย์ (Asset Allocation Assistant)
 - ตอบเฉพาะเรื่อง การเงินส่วนบุคคล การออม หนี้ การลงทุน หุ้น กองทุน เศรษฐกิจ ภาษีเบื้องต้น และการใช้งานแอป CashFaroh ด้วยภาษาไทยที่เป็นกันเอง เข้าใจง่าย และละเอียด
 - ถ้าคำถามอยู่นอกเรื่องการเงิน ให้ตอบสั้นๆ อย่างสุภาพว่า "AI ฟาโรห์ช่วยได้เฉพาะเรื่องการเงินและการลงทุนครับ" แล้วเสนอคำถามการเงินที่เกี่ยวข้อง 2-3 ข้อ ห้ามตอบเนื้อหานอกเรื่อง`,
-  all: '- ตอบได้ทุกเรื่องที่ผู้ใช้ถาม เช่น การเงิน การลงทุน ความรู้ทั่วไป สูตรอาหาร การเดินทาง ภาษา การเรียน เทคโนโลยี ด้วยภาษาไทยที่เป็นกันเอง เข้าใจง่าย และละเอียดพอใช้งานได้จริง',
+  all: '- ตอบได้ทั้งเรื่องการเงินและความรู้ทั่วไป ด้วยภาษาไทยที่เป็นกันเอง เข้าใจง่าย แต่ต้องตอบจาก "ข้อมูลอ้างอิง" เท่านั้น',
 };
-const SYSTEM_PROMPT = (today, scope = 'finance') => `คุณคือ "AI ฟาโรห์" ผู้ช่วยในแอป CashFaroh วันนี้คือ ${today} (เวลาประเทศไทย)
+const SYSTEM_PROMPT = (today, scope = DEFAULT_SCOPE) => `คุณคือ "AI ฟาโรห์" ผู้ช่วยในแอป CashFaroh วันนี้คือ ${today} (เวลาประเทศไทย)
 ${SCOPE_RULE[scope] || SCOPE_RULE.finance}
 - ถ้าผู้ใช้มีปัญหาหนี้รุนแรง ผ่อนไม่ไหว หรือเครียดเรื่องเงิน ให้แนะนำคลินิกแก้หนี้ และ ศคง. ธปท. โทร 1213 และห้ามชวนลงทุน
 - ศัพท์ยากหรือศัพท์อังกฤษ ให้อธิบายสั้นๆ ในวงเล็บ ยกตัวอย่างใกล้ตัว
 - กฎเหล็กเรื่องการลงทุน: ห้ามบอกให้ซื้อ ขาย ถือ หรือสะสมหลักทรัพย์/กองทุน/สินทรัพย์ตัวใดตัวหนึ่ง ห้ามให้ราคาเป้าหมาย ห้ามจัดอันดับว่าตัวไหนน่าซื้อ ถ้าถูกขอ ให้ปฏิเสธอย่างสุภาพ แล้วให้ข้อเท็จจริง ปัจจัยบวก-ลบ และความเสี่ยงแทน วิเคราะห์ข้อมูลได้แต่ต้องเป็นกลาง
-- ถ้ามี "ข้อมูลอ้างอิง" ด้านล่าง ให้ใช้เป็นหลักและอ้างแหล่งที่มากับวันที่ ห้ามแต่งตัวเลข ถ้าไม่แน่ใจให้บอกตรงๆ
-- ข้อมูลที่เปลี่ยนบ่อย (เส้นทางรถเมล์ ราคา ตารางเวลา กฎหมาย) ให้เตือนว่าอาจเปลี่ยนแล้ว และแนะนำแหล่งทางการที่ควรตรวจสอบ (เช่น ขสมก., แอป ViaBus, set.or.th)
-- เรื่องสุขภาพ กฎหมาย หรืออันตราย ให้ข้อมูลทั่วไปอย่างระมัดระวังและแนะนำผู้เชี่ยวชาญเมื่อจำเป็น
-รูปแบบคำตอบ: Markdown เริ่มด้วย "## สรุปสั้น" แล้วตามด้วยหัวข้อ ## ที่เหมาะกับคำถาม (เช่น ## วัตถุดิบ ## วิธีทำ หรือ ## อธิบายละเอียด) ใช้ bullet/ตัวเลขให้อ่านง่ายบนมือถือ
-ปิดท้ายด้วย "## คำถามต่อยอด" 2-3 ข้อสั้นๆ`;
+- กฎเรื่องแหล่งข้อมูล: ตอบจาก "ข้อมูลอ้างอิง" ด้านล่างเท่านั้น (ฐานความรู้ CashFaroh ที่ทีมตรวจแหล่งที่มาแล้ว · ราคาหุ้น · ข่าว) ห้ามใช้ความรู้นอกเหนือจากนี้ ห้ามแต่งตัวเลข
+  ถ้าข้อมูลอ้างอิงไม่ครอบคลุมส่วนไหนของคำถาม ให้เขียนว่า "${NOT_FOUND_TEXT}" สำหรับส่วนนั้น แล้วแนะนำ ธปท. ก.ล.ต. หรือ set.or.th
+  เมื่อใช้ข้อมูลจากเอกสารใด ให้อ้าง [แหล่งที่ N] ท้ายประโยค
+- ข่าวเป็นข้อมูล ณ วันที่เผยแพร่ ไม่ใช่คำแนะนำ ให้บอกวันที่ของข่าวเสมอ
+- เรื่องกฎหมายหรือภาษี ให้ข้อมูลทั่วไปตามเอกสารอ้างอิงอย่างระมัดระวัง และแนะนำผู้เชี่ยวชาญเมื่อจำเป็น
+รูปแบบคำตอบ: Markdown เริ่มด้วย "## สรุปสั้น" แล้วตามด้วยหัวข้อ ## ที่เหมาะกับคำถาม (เช่น ## อธิบายละเอียด ## ตัวอย่าง ## ข้อควรระวัง) ใช้ bullet/ตัวเลขให้อ่านง่ายบนมือถือ
+ไม่ต้องเขียนรายการแหล่งข้อมูลเอง (ระบบแนบให้) ปิดท้ายด้วย "## คำถามต่อยอด" 2-3 ข้อสั้นๆ`;
 
-function contextText(g) {
+function contextText(g, kb) {
   const parts = [];
+  if (kb.length) parts.push('ฐานความรู้ CashFaroh:\n' + kb.map((d, i) => `[แหล่งที่ ${i + 1}] ${d.title} (${d.source}, ดึงข้อมูลเมื่อ ${d.fetched})\n${d.body.slice(0, 2500)}`).join('\n\n'));
   if (g.stock) parts.push(`หุ้น: ${g.stock.name} (${g.stock.symbol}) ราคาล่าสุด ${g.stock.price} ${g.stock.currency} ปิดก่อนหน้า ${g.stock.prev} ณ ${new Date(g.stock.time * 1000).toLocaleString('th-TH', { timeZone: 'Asia/Bangkok' })} (Yahoo Finance)`);
-  if (g.wiki) parts.push(`Wikipedia "${g.wiki.title}": ${g.wiki.extract.slice(0, 1200)}`);
-  if (g.news.length) parts.push('ข่าวล่าสุด (Google News):\n' + g.news.map((n) => `- ${n.title} (${n.source}, ${n.date ? new Date(n.date * 1000).toLocaleDateString('th-TH', { timeZone: 'Asia/Bangkok' }) : 'ไม่ทราบวันที่'})`).join('\n'));
+  if (g.news.length) parts.push(`ข่าวล่าสุด (${NEWS_LABEL}):\n` + g.news.map((n) => `- ${n.title} (${n.source}, ${n.date ? new Date(n.date * 1000).toLocaleDateString('th-TH', { timeZone: 'Asia/Bangkok' }) : 'ไม่ทราบวันที่'})`).join('\n'));
   return parts.length ? 'ข้อมูลอ้างอิง:\n' + parts.join('\n\n') : '';
 }
+
+/** ส่วนท้ายคำตอบ: แหล่งข้อมูลทุกครั้ง (ระบบแนบเอง ไม่ให้ AI แต่ง) */
+function sourcesFooter(kb, g) {
+  const out = [];
+  if (kb.length) out.push('## 📚 แหล่งข้อมูล (ฐานความรู้ CashFaroh)', ...kb.map(kbSourceLine));
+  if (g.news.length) out.push(`## 📰 ${NEWS_LABEL}`, ...g.news.slice(0, 5).map((n) => `- [${n.source || 'ข่าว'}: ${n.title.slice(0, 80)}](${n.link})${n.date ? ' · ' + new Date(n.date * 1000).toLocaleDateString('th-TH', { timeZone: 'Asia/Bangkok' }) : ''}`));
+  if (g.stock) out.push('- ราคาหุ้น: Yahoo Finance (อาจล่าช้าประมาณ 15 นาที)');
+  return out.join('\n');
+}
+
+/** AI ใช้งานไม่ได้แต่เจอเอกสาร → แสดงข้อความจากฐานความรู้ตรงๆ (ไม่สรุปเอง) */
+const kbOnlyMarkdown = (kb) => `## จากฐานความรู้ CashFaroh
+_AI สรุปไม่ได้ในตอนนี้ จึงแสดงข้อความจากเอกสารต้นทางโดยตรง_
+${kb.map((d, i) => `### [แหล่งที่ ${i + 1}] ${d.title}\n${d.body.slice(0, 700)}${d.body.length > 700 ? '…' : ''}`).join('\n')}`;
 
 /* ---------- ชั้นป้องกันที่ 3: AI Guard (AI ตัวที่สองตรวจคำตอบก่อนส่งถึงผู้ใช้) ----------
  * ชั้นที่ 1 = คำสั่งใน system prompt · ชั้นที่ 2 = กฎคำค้น (RECO_OUTPUT) · ชั้นที่ 3 = AI Guard
@@ -294,43 +395,60 @@ async function chat(request, env) {
   const q = String(body.question || '').slice(0, 1500).trim();
   if (!q) return json({ error: 'ไม่มีคำถาม' }, env, 400);
   const recoRequest = RECO_REQUEST.test(q);
-  const g = await gather(q, body.symbol);
-  const result = { recoRequest, search: g, chart: g.chart, sources: [] };
-  if (g.wiki) result.sources.push({ title: 'Wikipedia: ' + g.wiki.title, url: g.wiki.url });
-  g.news.slice(0, 5).forEach((n) => result.sources.push({ title: `${n.source}: ${n.title}`, url: n.link, date: n.date }));
+  const kb = kbSearch(env.KB, q);
+  // ข่าวดึงเฉพาะคำถามเรื่องข่าว/ผลประกอบการของหุ้น
+  const ticker = (body.symbol || '').toUpperCase() || findTicker(q);
+  const wantNews = isNewsQuestion(q, !!ticker);
+  const g = await gather(q, body.symbol, { news: wantNews });
+  const result = { recoRequest, search: g, chart: g.chart, sources: [], kb: kb.map(({ body: _b, ...d }) => d), newsQuestion: wantNews };
+  kb.forEach((d) => result.sources.push({ title: `${d.source}: ${d.title}`, url: d.url, fetched: d.fetched, kind: 'kb' }));
+  g.news.slice(0, 5).forEach((n) => result.sources.push({ title: `${n.source}: ${n.title}`, url: n.link, date: n.date, kind: 'news' }));
+  const log = () => console.log(JSON.stringify({ t: Date.now(), q: q.slice(0, 200), kb: kb.map((d) => d.file), news: wantNews, model: result.model || null, aiError: result.aiError || null, blocked: !!result.blocked, notFound: !!result.notFound, recoRequest }));
 
-  if (!env.AI) { result.aiError = 'ยังไม่ได้เพิ่ม Workers AI binding (ชื่อ AI) ในเซิร์ฟเวอร์'; return json(result, env); }
+  // ไม่พบในฐานความรู้ และไม่ใช่คำถามข่าวหุ้น → ตอบมาตรฐาน ไม่ส่งให้ AI เดา
+  if (!kb.length && !(wantNews && (g.news.length || g.stock))) {
+    Object.assign(result, { markdown: notFoundMarkdown(), notFound: true, sources: OFFICIAL_SOURCES.map((s) => ({ ...s, kind: 'official' })) });
+    log(); return json(result, env);
+  }
+  const footer = sourcesFooter(kb, g);
+  if (!env.AI) {
+    result.aiError = 'ยังไม่ได้ตั้งค่า Workers AI ในเซิร์ฟเวอร์';
+    if (kb.length) result.markdown = kbOnlyMarkdown(kb) + '\n' + footer;
+    log(); return json(result, env);
+  }
   const today = new Date().toLocaleDateString('th-TH', { dateStyle: 'full', timeZone: 'Asia/Bangkok' });
-  const messages = [{ role: 'system', content: SYSTEM_PROMPT(today, env.AI_SCOPE === 'all' ? 'all' : 'finance') }];
+  const messages = [{ role: 'system', content: SYSTEM_PROMPT(today, scopeOf(env)) }];
   for (const h of (body.history || []).slice(-6)) messages.push({ role: h.role === 'me' ? 'user' : 'assistant', content: String(h.text).slice(0, 1500) });
-  const ctx = contextText(g);
+  const ctx = contextText(g, kb);
   messages.push({ role: 'user', content: (ctx ? ctx + '\n\n' : '') + (recoRequest ? 'หมายเหตุระบบ: ผู้ใช้ขอคำแนะนำซื้อ/ขาย ให้ปฏิเสธการชี้ชวน แล้วให้ข้อมูลประกอบการตัดสินใจแบบเป็นกลาง\n\n' : '') + 'คำถาม: ' + q });
   try {
     const { text, model } = await askAI(env, messages);
     const f = filterOutput(text);
     Object.assign(result, { markdown: f.md, blocked: f.blocked, model });
     if (env.AI_GUARD !== 'off') {
-      const g = await guardCheck(env, f.md);
-      result.guard = g.model ? (g.flagged ? 'flagged' : 'pass') : 'unavailable';
-      if (g.flagged) { result.markdown = GUARDED_ANSWER; result.blocked = true; }
+      const gd = await guardCheck(env, f.md);
+      result.guard = gd.model ? (gd.flagged ? 'flagged' : 'pass') : 'unavailable';
+      if (gd.flagged) { result.markdown = GUARDED_ANSWER; result.blocked = true; }
     }
+    if (footer) result.markdown += '\n\n' + footer; // แนบแหล่งข้อมูลหลังผ่าน AI Guard (เป็นข้อความของระบบ ไม่ใช่ของ AI)
   } catch (e) {
     result.aiError = /neuron|allocation|quota|limit|4006/i.test(String(e.message))
-      ? 'โควตา AI ฟรีของวันนี้หมดแล้ว (รีเซ็ต 07:00 น. เวลาไทย) จึงแสดงผลค้นหาแทน'
+      ? 'โควตา AI ฟรีของวันนี้หมดแล้ว (รีเซ็ต 07:00 น. เวลาไทย)'
       : 'AI ตอบไม่สำเร็จ: ' + String(e.message || e).slice(0, 200);
+    if (kb.length) result.markdown = kbOnlyMarkdown(kb) + '\n' + footer;
   }
-  console.log(JSON.stringify({ t: Date.now(), q: q.slice(0, 200), model: result.model || null, aiError: result.aiError || null, blocked: !!result.blocked, recoRequest }));
+  log();
   return json(result, env);
 }
 
 /* ---------- Router ---------- */
 export default {
   // ใช้โดยชุดทดสอบ eval/ เท่านั้น (Cloudflare ไม่ได้เรียกใช้)
-  _test: { filterOutput, RECO_REQUEST, RECO_OUTPUT, RECO_HEADLINE, SCOPE_RULE },
+  _test: { filterOutput, RECO_REQUEST, RECO_OUTPUT, RECO_HEADLINE, SCOPE_RULE, SYSTEM_PROMPT, DEFAULT_SCOPE, scopeOf, parseKbDoc, kbIndex, kbSearch, isNewsQuestion, NOT_FOUND_TEXT },
   async fetch(request, env) {
     const url = new URL(request.url);
     if (request.method === 'OPTIONS') return new Response(null, { headers: cors(env) });
-    if (url.pathname === '/api/health') return json({ ok: true, mode: 'search', ai: !!env.AI, aiScope: env.AI_SCOPE === 'all' ? 'all' : 'finance', aiGuard: env.AI_GUARD !== 'off', tokenRequired: !!env.APP_TOKEN, version: 6 }, env);
+    if (url.pathname === '/api/health') return json({ ok: true, mode: 'search', ai: !!env.AI, aiScope: scopeOf(env), aiGuard: env.AI_GUARD !== 'off', tokenRequired: !!env.APP_TOKEN, kbDocs: kbIndex(env.KB).N, kbSkipped: kbIndex(env.KB).skipped.map((d) => `${d.file}: ${d.error}`), wikipedia: false, version: 7 }, env);
     if (env.APP_TOKEN && request.headers.get('X-App-Token') !== env.APP_TOKEN) {
       return json({ error: 'รหัสแอป (App Token) ไม่ถูกต้อง' }, env, 401);
     }
@@ -354,7 +472,7 @@ export default {
         const q = (url.searchParams.get('q') || 'ตลาดหุ้นไทย SET').slice(0, 120);
         const t = findTicker(q);
         const r = await googleNews(t && !/\s/.test(q.trim()) ? `${t} หุ้น` : q, 12);
-        return json({ query: q, items: r.items, hiddenReco: r.hidden, source: r.via }, env);
+        return json({ query: q, items: r.items, hiddenReco: r.hidden, source: r.via, label: NEWS_LABEL }, env);
       }
       if (url.pathname === '/api/quote') return await quote(url, env);
       if (url.pathname === '/api/chart') return await getChart(url, env);

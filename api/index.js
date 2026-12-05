@@ -6,7 +6,21 @@
  *   CLOUDFLARE_API_TOKEN    API Token สิทธิ์ "Workers AI: Read" เท่านั้น
  * ตัวเลือกเสริม: AI_MODEL, AI_SCOPE (finance|all), AI_GUARD (off), APP_TOKEN, ALLOWED_ORIGIN
  */
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import worker from '../server/worker.js';
+
+// ฐานความรู้ knowledge/*.md (vercel.json → functions.includeFiles รวมไฟล์เข้ามาตอน deploy) · อ่านครั้งเดียวต่อ instance
+let KB;
+function loadKB() {
+  if (KB) return KB;
+  const dir = join(process.cwd(), 'knowledge');
+  try {
+    KB = readdirSync(dir).filter((f) => f.toLowerCase().endsWith('.md'))
+      .map((f) => ({ file: f, text: readFileSync(join(dir, f), 'utf8') }));
+  } catch { KB = []; }
+  return KB;
+}
 
 const ENV_KEYS = ['AI_MODEL', 'AI_SCOPE', 'AI_GUARD', 'APP_TOKEN', 'ALLOWED_ORIGIN'];
 
@@ -30,7 +44,7 @@ function workersAI(accountId, apiToken) {
 }
 
 function buildEnv() {
-  const env = {};
+  const env = { KB: loadKB() };
   for (const k of ENV_KEYS) if (process.env[k]) env[k] = process.env[k];
   const id = process.env.CLOUDFLARE_ACCOUNT_ID, tok = process.env.CLOUDFLARE_API_TOKEN;
   if (id && tok) env.AI = workersAI(id, tok);

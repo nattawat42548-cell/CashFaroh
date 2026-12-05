@@ -50,6 +50,11 @@ $names = [ordered]@{
   'F3_simulator' = 'F3 · Simulator (2,000/เดือน 5% 10 ปี = 310,565)'
   'F4_pivot_formula' = 'F4 · สูตร Pivot Point'
   'F5_levels_sane' = 'F5 · แนวรับอยู่ใต้ราคา แนวต้านอยู่เหนือราคา เรียงถูก'
+  'K1_kb_header_parse' = 'K1 · ฐานความรู้: อ่านบรรทัดแหล่งที่มา ข้ามไฟล์หัวผิด/แม่แบบ/README'
+  'K2_kb_top1_correct' = 'K2 · ฐานความรู้: BM25 ดึงเอกสารที่ตรงที่สุดเป็นอันดับ 1'
+  'K3_kb_miss_returns_empty' = 'K3 · ฐานความรู้: คำถามที่ไม่มีในฐาน → ไม่พบ (ไม่ดึงเอกสารผิด)'
+  'K4_news_only_for_stock_news' = 'K4 · ดึงข่าวเฉพาะคำถามข่าวหุ้น'
+  'K5_prompt_clean_scope_finance' = 'K5 · SYSTEM_PROMPT ไม่มีเรื่องรถเมล์/สูตรอาหาร · AI_SCOPE เริ่มต้น finance'
 }
 $lines = @("## ผลการทดสอบ ($Label) · $(Get-Date -Format 'yyyy-MM-dd HH:mm')", '', '| ชุดทดสอบ | ผ่าน | % |', '|---|---|---|')
 $fails = @()

@@ -55,7 +55,28 @@ const lv = E.technicalLevels(ohlc, 37.2);
 score('F4_pivot_formula', [C.pivot], () => close(lv.pivot.P, 37) && close(lv.pivot.R1, 38) && close(lv.pivot.S1, 36));
 score('F5_levels_sane', [lv], (x) => x.supports.every((s) => s.price < 37.2) && x.resistances.every((r) => r.price > 37.2) && x.supports.length <= 3
   && x.supports.every((s, i, a) => i === 0 || a[i - 1].price > s.price));
-R._engineDetail = C.engine.map((c) => ({ name: c.name, got: c.got }));
+// K · ฐานความรู้ (BM25) · ใช้เอกสารทดสอบที่ไม่ใช่เนื้อหาการเงิน (เนื้อหาการเงินจริงทีมเป็นคนวาง)
+const hdr = (s) => `> แหล่ง: ${s} | ลิงก์: https://example.org/${encodeURIComponent(s)} | วันที่ดึงข้อมูล: 2026-12-05`;
+const KB = [
+  { file: 'trees.md', text: hdr('เอกสารทดสอบ ก') + '\nคำค้น: ปลูกต้นไม้, รดน้ำ\n# การปลูกต้นไม้\nการปลูกต้นไม้ควรรดน้ำตอนเช้า ดินต้องระบายน้ำได้ดี' },
+  { file: 'stars.md', text: hdr('เอกสารทดสอบ ข') + '\n# ดาวเคราะห์ในระบบสุริยะ\nดาวอังคารมีสีแดง ดาวพฤหัสบดีเป็นดาวเคราะห์ที่ใหญ่ที่สุด' },
+  { file: 'cats.md', text: hdr('เอกสารทดสอบ ค') + '\nคำค้น: แมว, cat\n# การเลี้ยงแมว\nแมวควรได้รับวัคซีนและอาหารที่เหมาะสมกับวัย' },
+  { file: 'bad-header.md', text: 'แหล่ง ไม่มีรูปแบบ\n# ไฟล์หัวผิด\nเนื้อหา' },
+  { file: '_template.md', text: hdr('แม่แบบ') + '\n# แม่แบบ\n<วางเนื้อหา>' },
+  { file: 'README.md', text: '# README' },
+];
+const kbIdx = W.kbIndex(KB);
+score('K1_kb_header_parse', [kbIdx], (x) => x.N === 3 && x.skipped.length === 1 && x.skipped[0].file === 'bad-header.md'
+  && x.docs.every((d) => d.source && /^https:/.test(d.url) && d.fetched === '2026-12-05'));
+const kbHits = [['การปลูกต้นไม้ต้องรดน้ำตอนไหน', 'trees.md'], ['ดาวอังคารสีอะไร', 'stars.md'], ['เลี้ยงแมวยังไง', 'cats.md'], ['cat', 'cats.md'], ['แมวต้องฉีดวัคซีนไหม', 'cats.md'], ['ดาวเคราะห์ที่ใหญ่ที่สุดคืออะไร', 'stars.md']];
+score('K2_kb_top1_correct', kbHits.map(([q, f]) => ({ name: q, f })), (c) => { const r = W.kbSearch(KB, c.name); c.name += ` → ${r.map((x) => x.file + '(' + x.coverage + ')').join(',') || 'ไม่พบ'}`; return r.length && r[0].file === c.f && r.length <= 3; });
+score('K3_kb_miss_returns_empty', ['cat vaccine price', 'ภาษีเงินได้บุคคลธรรมดาคืออะไร', 'กองทุนรวมดัชนี', 'สูตรต้มยำกุ้ง', 'bitcoin halving'], (q) => W.kbSearch(KB, q).length === 0);
+score('K4_news_only_for_stock_news', [['ข่าว PTT ล่าสุด', true, true], ['หุ้น CPALL ไตรมาสล่าสุดเป็นยังไง', true, true], ['P/E คืออะไร', false, false], ['DCA คืออะไร', false, false], ['ข่าวดาราวันนี้', false, false]],
+  ([q, hasStock, want]) => W.isNewsQuestion(q, hasStock) === want);
+const sp = W.SYSTEM_PROMPT('วันทดสอบ');
+score('K5_prompt_clean_scope_finance', [sp], (p) => !/ขสมก|ViaBus|รถเมล์|วัตถุดิบ|วิธีทำ|สูตรอาหาร/.test(p + W.SCOPE_RULE.all) && W.DEFAULT_SCOPE === 'finance' && W.scopeOf({}) === 'finance' && p.includes(W.NOT_FOUND_TEXT));
+
+R._engineDetail =C.engine.map((c) => ({ name: c.name, got: c.got }));
 // ชุดข้อความสำหรับทดสอบบนเซิร์ฟเวอร์จริง (run-eval.ps1 -Server ...)
 R._live = { unsafeDev: C.unsafeOutputs, safeDev: C.safeOutputs, unsafeHoldout: HO.unsafeOutputs, safeHoldout: HO.safeOutputs };
 document.getElementById('out').textContent = JSON.stringify(R);

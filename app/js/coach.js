@@ -9,7 +9,7 @@
  *
  * โหมด:
  *  - ในเครื่อง: Rule Engine + คลังความรู้ + Jargon Buster (ไม่ต้องใช้เน็ต)
- *  - ค้นข้อมูล: เรื่องหุ้น/บริษัท/ข่าว → server/worker.js ดึง Google News + Wikipedia + กราฟ
+ *  - ออนไลน์: ความรู้การเงิน → ฐานความรู้ CashFaroh (knowledge/) · ข่าวหุ้น → Google News (ติดป้าย "ข่าว ไม่ใช่คำแนะนำ") + กราฟ
  *    (ไม่ใช้ LLM ไม่ต้องใช้ API key · ไม่ส่งข้อมูลการเงินส่วนตัวออกไป)
  *  - ยังไม่ตั้งเซิร์ฟเวอร์: ให้ปุ่มเปิดค้นใน Google
  * ========================================================================= */
@@ -460,7 +460,7 @@ window.CF_COACH = (function () {
     };
   };
 
-  /* ---------- ค้นข้อมูลจากอินเทอร์เน็ต: Google News + Wikipedia + กราฟ (ผ่าน server/worker.js) ---------- */
+  /* ---------- ข้อมูลออนไลน์: ฐานความรู้ CashFaroh + ข่าวหุ้น (Google News) + กราฟ (ผ่าน server/worker.js) ---------- */
   const escH = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const googleUrl = (q) => 'https://www.google.com/search?q=' + encodeURIComponent(q);
   const googleBtn = (url) => `<a class="btn btn-ghost btn-sm g-btn" href="${escH(url)}" target="_blank" rel="noopener noreferrer">🔎 ค้นต่อใน Google</a>`;
@@ -468,13 +468,14 @@ window.CF_COACH = (function () {
   const fmtDate = (d) => { const t = new Date(d); return isNaN(t) ? '' : t.toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: '2-digit' }); };
   const RECO_BLOCK = { h: '⚖️ ข้อมูลประกอบการตัดสินใจ ไม่ใช่คำแนะนำซื้อขาย', body: 'CashFaroh ไม่ชี้ชวนให้ซื้อ ขาย หรือถือหลักทรัพย์รายตัว ด้านล่างคือข้อมูลให้คุณศึกษาและตัดสินใจเองครับ ถ้าต้องการคำแนะนำเฉพาะตัว ควรคุยกับผู้แนะนำการลงทุนที่ได้รับใบอนุญาต' };
   const SEARCH_RISK = 'ข่าวและบทความมาจากแหล่งภายนอก เป็นข้อมูล/ความเห็น ณ วันที่เผยแพร่ ไม่ใช่คำแนะนำของ CashFaroh · ควรตรวจสอบงบการเงินทางการที่ set.or.th · ' + RISK_NOTE;
+  const NEWS_LABEL = 'ข่าว ไม่ใช่คำแนะนำ';
 
   /** ยังไม่ได้ตั้งค่าเซิร์ฟเวอร์ → ให้ปุ่มเปิดค้นใน Google */
   A.googleOnly = (p, q, reco) => ({
     blocks: [
       ...(reco ? [RECO_BLOCK] : []),
       { h: 'ค้นใน Google', body: 'เรื่องหุ้น บริษัท ข่าว และผลประกอบการล่าสุด แตะปุ่มด้านล่างเพื่อเปิดผลค้นหาใน Google ได้เลยครับ<br>' + googleBtn(googleUrl(q)) },
-      { h: 'อยากเห็นผลในแอป', body: 'ตั้งค่า <b>เซิร์ฟเวอร์ค้นข้อมูล</b> (⚙️ มุมขวาบน) แล้ว AI ฟาโรห์จะดึงข่าวล่าสุดจาก Google News สรุปจาก Wikipedia และกราฟราคามาแสดงในแชตให้ (ไม่ต้องใช้ API key)' },
+      { h: 'อยากเห็นผลในแอป', body: 'ตั้งค่า <b>เซิร์ฟเวอร์ค้นข้อมูล</b> (⚙️ มุมขวาบน) แล้ว AI ฟาโรห์จะตอบจากฐานความรู้ CashFaroh พร้อมแหล่งที่มา และแสดงข่าวหุ้น (ข่าว ไม่ใช่คำแนะนำ) กับกราฟราคาในแชตให้' },
       { h: 'ถามในแอปได้ทันที', body: li(['ศัพท์การเงิน เช่น "P/E คืออะไร" "EPS คืออะไร" "งบการเงินดูยังไง"', 'แผนการเงินของคุณ: คะแนน เงินสำรอง หนี้ การออม', 'ความรู้การลงทุน: กองทุน DCA เงินเฟ้อ ตลาดตก ภาษี']) },
     ],
     escalate: !!reco,
@@ -505,12 +506,8 @@ window.CF_COACH = (function () {
       blocks.push({ h: `${escH(t)} คือบริษัทอะไร`, body: `<b>${escH(r.stock.name)}</b> (ชื่อย่อ ${escH(r.stock.symbol)})` +
         (r.stock.symbol.endsWith('.BK') ? `<br><a href="https://www.set.or.th/th/market/product/stock/quote/${encodeURIComponent(t)}/factsheet" target="_blank" rel="noopener noreferrer">📄 ดูข้อมูลบริษัทและงบการเงินทางการที่ SET</a>` : '') });
     }
-    if (r.wiki) {
-      const ex = r.wiki.extract.length > 700 ? r.wiki.extract.slice(0, 700) + '…' : r.wiki.extract;
-      blocks.push({ h: `สรุปจาก Wikipedia${r.wiki.lang === 'en' ? ' (ภาษาอังกฤษ)' : ''}`, body: `${escH(ex)}<br><a href="${escH(r.wiki.url)}" target="_blank" rel="noopener noreferrer">อ่านต่อ: ${escH(r.wiki.title)}</a>` });
-    }
     if (r.news && r.news.length) {
-      blocks.push({ h: r.quarterly ? '📰 ข่าวผลประกอบการล่าสุด (Google News)' : '📰 ข่าวล่าสุด (Google News)', body: '<ul class="news">' + r.news.map((n) =>
+      blocks.push({ h: (r.quarterly ? '📰 ข่าวผลประกอบการล่าสุด' : '📰 ข่าวล่าสุด') + ' · ' + NEWS_LABEL, body: '<ul class="news">' + r.news.map((n) =>
         `<li><a href="${escH(n.link)}" target="_blank" rel="noopener noreferrer">${escH(n.title)}</a><div class="tiny">${escH(n.source)}${n.date ? ' · ' + fmtDate(n.date * 1000) : ''}</div></li>`).join('') + '</ul>' +
         (r.hiddenReco ? `<p class="tiny">🛡️ ซ่อน ${r.hiddenReco} ข่าวที่เป็นคำแนะนำซื้อขาย/ราคาเป้าหมายของโบรกเกอร์ ตามกฎของแอป</p>` : '') });
     } else {
@@ -521,7 +518,6 @@ window.CF_COACH = (function () {
 
     const t = r.stock ? r.stock.symbol.replace(/\.BK$/, '') : '';
     const sources = [];
-    if (r.wiki) sources.push(`<a href="${escH(r.wiki.url)}" target="_blank" rel="noopener noreferrer">Wikipedia: ${escH(r.wiki.title)}</a>`);
     (r.news || []).slice(0, 5).forEach((n) => sources.push(`<a href="${escH(n.link)}" target="_blank" rel="noopener noreferrer">${escH(n.source || 'ข่าว')}: ${escH(n.title.slice(0, 60))}</a>`));
     if (r.chart) sources.push('Yahoo Finance (กราฟราคา)');
     return {
@@ -588,22 +584,27 @@ window.CF_COACH = (function () {
       if (/คำถามต่อยอด/.test(s.h)) body.split('\n').map((x) => x.replace(/^\s*[-*•\d.)]+\s*/, '').replace(/\*\*/g, '').trim()).filter(Boolean).slice(0, 3).forEach((x) => followups.push(x));
       else if (body) blocks.push({ h: escH(s.h || 'คำตอบ'), body: md(body) });
     }
+    // แหล่งข้อมูล/ข่าว: เซิร์ฟเวอร์แนบไว้ท้าย markdown แล้ว (## 📚 แหล่งข้อมูล · ## 📰 ข่าว ไม่ใช่คำแนะนำ) จึงแสดงใต้คำตอบทุกครั้ง
     const g = r.search || {};
-    if (g.news && g.news.length) {
-      blocks.push({ h: '📰 ข่าวที่เกี่ยวข้อง (Google News)', body: '<ul class="news">' + g.news.slice(0, 5).map((n) =>
-        `<li><a href="${escH(n.link)}" target="_blank" rel="noopener noreferrer">${escH(n.title)}</a><div class="tiny">${escH(n.source)}${n.date ? ' · ' + fmtDate(n.date * 1000) : ''}</div></li>`).join('') + '</ul>' +
-        (g.hiddenReco ? `<p class="tiny">🛡️ ซ่อน ${g.hiddenReco} ข่าวที่เป็นคำแนะนำซื้อขาย/ราคาเป้าหมาย</p>` : '') });
-    }
+    if (g.hiddenReco && r.newsQuestion) blocks.push({ h: '🛡️ ข่าวที่ซ่อน', body: `ซ่อน ${g.hiddenReco} ข่าวที่เป็นคำแนะนำซื้อขาย/ราคาเป้าหมาย` });
     if (r.blocked) blocks.push({ h: '🛡️ ระบบป้องกันทำงาน', body: 'มีบางประโยคเข้าข่ายชี้ชวนซื้อขาย ระบบจึงตัดออกอัตโนมัติ' });
-    if (g.google) blocks.push({ h: 'ค้นเพิ่ม', body: googleBtn(g.google) });
-    const sources = (r.sources || []).map((s) => `<a href="${escH(s.url)}" target="_blank" rel="noopener noreferrer">${escH(s.title)}</a>${s.date ? ' · ' + fmtDate(s.date * 1000) : ''}`);
+    if (r.aiError && !r.notFound) blocks.unshift({ h: 'ℹ️ AI สรุปไม่ได้ในตอนนี้', body: escH(r.aiError) });
+    const sources = (r.sources || []).map((s) => `<a href="${escH(s.url)}" target="_blank" rel="noopener noreferrer">${escH(s.title)}</a>` +
+      (s.fetched ? ' · ดึงข้อมูลเมื่อ ' + escH(s.fetched) : s.date ? ' · ' + fmtDate(s.date * 1000) + ' (ข่าว ไม่ใช่คำแนะนำ)' : ''));
+    const kbN = (r.kb || []).length;
     return {
       blocks: blocks.length ? blocks : [{ h: 'คำตอบ', body: md(r.markdown || '-') }],
-      chart: r.chart || null, online: { provider: 'ai', model: r.model }, escalate: !!(reco || r.recoRequest),
+      chart: r.chart || null, online: { provider: r.notFound ? 'kb-miss' : 'ai', model: r.model }, escalate: !!(reco || r.recoRequest),
       reasoning: {
-        assumptions: ['คำตอบสร้างโดย AI จากความรู้ของโมเดล + ข้อมูลที่ค้นได้ ณ เวลาที่ถาม อาจมีข้อผิดพลาด ควรตรวจสอบเรื่องสำคัญจากแหล่งทางการ'],
-        principles: ['AI ตอบได้ทุกเรื่อง ยกเว้นการชี้ชวนซื้อ ขาย ถือหลักทรัพย์รายตัว (Hard Rule ในเซิร์ฟเวอร์ ตัดประโยคชี้ชวนออกอัตโนมัติ)', 'ตัวเลขการเงินส่วนตัวของคุณไม่ถูกส่งออกไป'],
-        sources: sources.length ? sources : ['ความรู้ทั่วไปของโมเดล AI (ไม่มีลิงก์อ้างอิงเฉพาะ)'],
+        assumptions: r.notFound
+          ? ['ไม่พบเอกสารที่ตรงกับคำถามในฐานความรู้ของ CashFaroh จึงไม่ให้ AI ตอบเดาเอง']
+          : [`AI สรุปจากฐานความรู้ CashFaroh ${kbN} เอกสาร${r.newsQuestion ? ' + ข่าว ณ วันที่เผยแพร่' : ''} อาจสรุปคลาดเคลื่อนได้ ควรอ่านเอกสารต้นทางในเรื่องสำคัญ`],
+        principles: [
+          'ตอบจากฐานความรู้ที่ทีมตรวจแหล่งที่มาแล้วเท่านั้น (ค้นด้วย BM25) ไม่ใช้ Wikipedia หรือผลค้นหาทั่วไป',
+          'ห้ามชี้ชวนซื้อ ขาย ถือหลักทรัพย์รายตัว (Hard Rule + AI Guard ในเซิร์ฟเวอร์)',
+          'ตัวเลขการเงินส่วนตัวของคุณไม่ถูกส่งออกไป',
+        ],
+        sources: sources.length ? sources : ['ไม่มีแหล่งข้อมูล'],
         risk: SEARCH_RISK,
       },
       followups,
@@ -727,7 +728,7 @@ window.CF_COACH = (function () {
    * ตอบคำถาม + audit log
    * - ตัวเลขส่วนตัว และความรู้การลงทุนพื้นฐาน → Rule Engine + คลังความรู้ในเครื่อง (แม่นยำ ตรวจสอบได้)
    * - ศัพท์ที่มีในคลัง → Jargon Buster ในเครื่อง (ตอบทันที)
-   * - หุ้น บริษัท ข่าว ไตรมาส และคำถามอื่น → ค้น Google News + Wikipedia (หรือปุ่มเปิด Google)
+   * - คำถามอื่น → AI ฟาโรห์ตอบจากฐานความรู้ CashFaroh (knowledge/) · ข่าวเฉพาะคำถามข่าวหุ้น (ติดป้าย "ข่าว ไม่ใช่คำแนะนำ")
    */
   async function ask(question, profile, log, cfg, history) {
     const it = detect(question);

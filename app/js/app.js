@@ -349,7 +349,7 @@
     const a = c.ans, open = openWhy.has(i);
     const r = a.reasoning;
     return `<div class="msg ai fade-in"><span class="ava-s">${pharaoh(26)}</span><div class="bubble">
-      ${a.online ? `<div class="online-tag">${{ ai: '🤖 ตอบโดย AI ฟาโรห์ + ข้อมูลค้นเว็บล่าสุด', sr: '📐 คำนวณจากกราฟราคาจริง (Math Rule Engine)' }[a.online.provider] || '🔎 ผลค้นหาล่าสุด · ข่าว + Wikipedia'}</div>` : ''}
+      ${a.online ? `<div class="online-tag">${{ ai: '🤖 AI ฟาโรห์ · ตอบจากฐานความรู้ CashFaroh พร้อมแหล่งที่มา', 'kb-miss': '📚 ยังไม่มีข้อมูลนี้ในฐานความรู้', sr: '📐 คำนวณจากกราฟราคาจริง (Math Rule Engine)' }[a.online.provider] || '📰 ข่าวล่าสุด · ข่าว ไม่ใช่คำแนะนำ'}</div>` : ''}
       ${a.blocks.map((bk) => `<div class="blk"><h4>${bk.h}</h4><div>${bk.body}</div></div>`).join('')}
       ${a.chart ? chartBox(a.chart, !!a.chartSR, a.chartRange || '') : ''}
       ${a.plan ? `<div class="plan"><div class="plan-title">𓉴 แผนเฉพาะคุณ (Adaptive Plan)</div>${a.plan.map((s, k) => `<div class="plan-step"><span class="n">${k + 1}</span><div><b>${esc(s.title)}</b><div class="d">${esc(s.detail)}</div><div class="w">เหตุผล: ${esc(s.why)}</div></div></div>`).join('')}</div>` : ''}
@@ -600,7 +600,7 @@
     if (!c || c.loading) return SKEL(120);
     if (c.error) return `<p class="tiny neg">โหลดข่าวไม่สำเร็จ: ${esc(c.error)}</p>`;
     if (!c.items.length) return `<p class="tiny">ไม่พบข่าวสำหรับ "${esc(q)}" ลองคำค้นที่สั้นลง เช่น ชื่อย่อหุ้น หรือเปิดใน Google News</p><a class="btn btn-ghost btn-sm g-btn" href="https://news.google.com/search?q=${encodeURIComponent(q)}&hl=th&gl=TH&ceid=TH:th" target="_blank" rel="noopener noreferrer">📰 เปิดใน Google News</a>`;
-    return `<ul class="news">${c.items.map((n) => `<li><a href="${esc(n.link)}" target="_blank" rel="noopener noreferrer">${esc(n.title)}</a><div class="tiny">📰 ${esc(n.source || 'ไม่ระบุแหล่ง')} · 🗓️ ${n.date ? newsDate(n.date) : 'ไม่ทราบวันที่'}</div></li>`).join('')}</ul>
+    return `<p class="tiny" style="margin:0 0 6px"><span class="pill">📰 ข่าว ไม่ใช่คำแนะนำ</span></p><ul class="news">${c.items.map((n) => `<li><a href="${esc(n.link)}" target="_blank" rel="noopener noreferrer">${esc(n.title)}</a><div class="tiny">📰 ${esc(n.source || 'ไม่ระบุแหล่ง')} · 🗓️ ${n.date ? newsDate(n.date) : 'ไม่ทราบวันที่'}</div></li>`).join('')}</ul>
       <p class="tiny">รวมข่าวจาก ${esc(c.via || 'Google News')} เรียงจากใหม่ไปเก่า · อัปเดต ${new Date(c.at).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' })} น.${c.hidden ? ` · 🛡️ ซ่อน ${c.hidden} ข่าวที่เป็นคำแนะนำซื้อขาย/ราคาเป้าหมาย` : ''} · ข่าวเป็นข้อมูลจากสื่อภายนอก ไม่ใช่คำแนะนำของ CashFaroh</p>`;
   }
   function paintNews() {
@@ -838,7 +838,7 @@
     const a = S.ai;
     return `${hero({ eyebrow: 'ตั้งค่า & ความเป็นส่วนตัว', title: 'ข้อมูลของคุณ', back: 'home' })}
       <section class="card lift egypt"><h2>${pharaoh(26)} ค้นข้อมูลออนไลน์</h2>
-        <p class="tiny" style="margin-top:-4px">ให้ AI ฟาโรห์ดึงข่าวล่าสุดจาก Google News สรุปบริษัทจาก Wikipedia และกราฟราคาหุ้นมาแสดงในแอป ไม่ต้องใช้ API key (ดูวิธีตั้งเซิร์ฟเวอร์ใน docs/MOBILE_SETUP.md) · ถ้าไม่ตั้งค่า แอปจะให้ปุ่มเปิดค้นใน Google แทน</p>
+        <p class="tiny" style="margin-top:-4px">ให้ AI ฟาโรห์ตอบจากฐานความรู้ CashFaroh (มีแหล่งที่มาทุกคำตอบ) พร้อมข่าวหุ้นและกราฟราคาในแอป (ดูวิธีตั้งเซิร์ฟเวอร์ใน docs/MOBILE_SETUP.md) · ถ้าไม่ตั้งค่า แอปจะให้ปุ่มเปิดค้นใน Google แทน</p>
         <form data-form="ai">
           <div class="field"><label for="ai-url">ลิงก์เซิร์ฟเวอร์ค้นข้อมูล</label><input class="input" id="ai-url" name="url" placeholder="https://cashfaroh-ai.xxx.workers.dev" value="${esc(a.url)}" style="font-size:14px;font-family:var(--font)" autocomplete="off"></div>
           <div class="field"><label for="ai-token">รหัสแอป (App Token) <span class="tiny">ถ้าตั้งไว้ในเซิร์ฟเวอร์</span></label><input class="input" id="ai-token" name="token" type="password" value="${esc(a.token)}" style="font-size:14px;font-family:var(--font)" autocomplete="off"></div>
