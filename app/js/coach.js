@@ -19,7 +19,7 @@ window.CF_COACH = (function () {
   const D = window.CF_DATA;
   const b = E.baht, pc = E.pct;
 
-  const RISK_NOTE = 'ข้อมูลนี้เพื่อการเรียนรู้และวางแผนการเงิน ไม่ใช่การชี้ชวนหรือแนะนำให้ซื้อขายหลักทรัพย์รายตัว · การลงทุนมีความเสี่ยง ผู้ลงทุนควรศึกษาข้อมูลก่อนตัดสินใจ';
+  const RISK_NOTE = C.risk_warning_text; // ข้อความกลางจาก config.js (กล่องคำเตือนความเสี่ยง)
   const SRC_ENGINE = 'Financial Health Check ของคุณ (คำนวณโดย Math Rule Engine แบบ deterministic)';
 
   /* ---------- กฎตรวจคำถามนอกขอบเขต (hard rule ไม่ใช่ prompt) ---------- */
@@ -88,8 +88,11 @@ window.CF_COACH = (function () {
     { id: 'crash', kw: ['ตลาดตก', 'ขาดทุน', 'ติดดอย', 'ร่วง', 'กลัว'] },
   ];
 
+  // ถามเหตุผลว่า "ทำไมไม่แนะนำหุ้นรายตัว" = คำถามเรื่องนโยบาย ไม่ใช่คำขอให้ชี้ชวน → ตอบในเครื่องจากเอกสารขอบเขต (ไฟล์ 13)
+  const WHY_NO_PICK = /(ทำไม|เพราะอะไร|เหตุผล|why).{0,25}(ไม่|ห้าม|not|n't).{0,8}(แนะนำ|เลือก|บอก|ชี้ชวน|recommend|pick)/i;
   function detect(q) {
     const t = q.toLowerCase();
+    if (WHY_NO_PICK.test(q) && !/\b[A-Z]{2,6}\b|ควร\s*(ซื้อ|ขาย|ถือ)/.test(q.replace(/\bAI\b/g, ''))) return { id: 'whynopick' };
     for (const o of OUT_OF_SCOPE) if (o.re.test(q)) return { id: 'out', why: o.why };
     const jk = findJargon(q);
     if (jk && t.length <= 40) return { id: 'jargon', key: jk };
@@ -470,6 +473,32 @@ window.CF_COACH = (function () {
   };
 
   /* ---------- Jargon Buster ในแชต (ออฟไลน์) ---------- */
+  /** "ทำไม AI ไม่แนะนำหุ้นรายตัว" → อธิบายขอบเขตจากเอกสาร "CashFaroh ทำอะไร และไม่ทำอะไร" (knowledge/13) */
+  A.whynopick = () => ({
+    blocks: [
+      { h: 'สรุปสั้น', body: 'AI ฟาโรห์มี 2 บทบาทเท่านั้น คือ <b>ผู้ให้ความรู้ทางการเงิน</b> และ <b>ผู้ช่วยอธิบายการจัดสรรสินทรัพย์</b> จึง <b>ไม่แนะนำให้ซื้อ ขาย หรือถือหลักทรัพย์/กองทุนรายตัว และไม่ให้ราคาเป้าหมาย</b>' },
+      { h: 'เหตุผล', body: li([
+        'การเลือกหุ้นให้เป็นการชี้ชวนลงทุน ซึ่งควรมาจากผู้แนะนำการลงทุนที่ได้รับอนุญาต หลังรู้ข้อมูลและความเสี่ยงที่คุณรับได้ (Suitability Test)',
+        'AI อาจผิดพลาดได้ และไม่รู้เป้าหมาย ภาระ หรือระยะเวลาลงทุนของคุณครบทุกด้าน',
+        'CashFaroh เน้นความพร้อมก่อน (Financial Health-First): จัดการหนี้ → สร้างเงินสำรอง → เรียนรู้ → เริ่มลงทุนเล็กๆ ตามความเสี่ยงที่รับได้',
+      ]) },
+      { h: 'สิ่งที่ AI ฟาโรห์ช่วยได้แทน', body: li([
+        'อธิบายศัพท์และอัตราส่วน เช่น P/E, ROE, ปันผล เพื่อให้คุณวิเคราะห์เองได้',
+        'อธิบายการกระจายความเสี่ยง และพีระมิด "เริ่มเล็ก โตตามฐาน" ในหน้าลงทุน',
+        'ฝึกอ่านกราฟด้วยข้อมูลจำลองใน "ห้องเรียนกราฟ"',
+        'เมื่อพร้อมและยินยอม ส่งต่อไปทำ Suitability Test และเปิดบัญชีกับบริษัทหลักทรัพย์ (Trinity Securities)',
+      ]) },
+    ],
+    reasoning: {
+      assumptions: ['คำถามถามถึงเหตุผลของนโยบาย ไม่ได้ขอให้เลือกหุ้น'],
+      principles: ['AI มี 2 บทบาท: Financial Educator และ Asset Allocation Assistant', 'ห้ามชี้ชวนซื้อขายหลักทรัพย์รายตัว (Hard Rule + AI Guard)'],
+      sources: ['ฐานความรู้ CashFaroh: "CashFaroh ทำอะไร และไม่ทำอะไร" (เอกสารนโยบายของทีม)'],
+      risk: RISK_NOTE,
+    },
+    link: { route: 'discover', label: '📈 ไปห้องเรียนกราฟ & การลงทุน' },
+    followups: ['P/E คืออะไร', 'กระจายความเสี่ยงยังไง', 'Suitability Test คืออะไร'],
+  });
+
   A.jargon = (p, _w, key) => {
     const j = D.jargon[key];
     return {
@@ -490,7 +519,6 @@ window.CF_COACH = (function () {
   const RECO_BLOCK = { h: '⚖️ ความรู้ประกอบการตัดสินใจ ไม่ใช่คำแนะนำซื้อขาย', body: 'CashFaroh ไม่ชี้ชวนให้ซื้อ ขาย หรือถือหลักทรัพย์รายตัว ด้านล่างคือความรู้ให้คุณศึกษาและตัดสินใจเองครับ ถ้าต้องการคำแนะนำเฉพาะตัว ควรคุยกับผู้แนะนำการลงทุนที่ได้รับใบอนุญาต' };
   // คำที่บอกว่าคำตอบพูดถึงการลงทุน → ต้องแสดงกล่องคำเตือนความเสี่ยง
   const INVEST_WORDS = /(ลงทุน|หุ้น|กองทุน|กอง\s?(?:ทุน|หุ้น)|พอร์ต|ผลตอบแทน|คริปโต|บิ[ตท]คอยน์|สินทรัพย์ดิจิทัล|ตราสาร|อนุพันธ์|มาร์จิ้น|ปันผล|ทองคำ|DCA|ETF|REIT|TFEX|RMF|SSF|ThaiESG|NAV|crypto|bitcoin|invest|stock|fund|margin)/i;
-  const RISK_BOX_TEXT = 'การลงทุนมีความเสี่ยง ผู้ลงทุนควรทำความเข้าใจลักษณะสินค้า เงื่อนไขผลตอบแทน และความเสี่ยงก่อนตัดสินใจ · ข้อมูลนี้เพื่อการเรียนรู้ ไม่ใช่คำแนะนำให้ซื้อขายหลักทรัพย์รายตัว';
   const KB_RISK ='คำตอบสรุปจากเอกสารในฐานความรู้ ณ วันที่ทีมตรวจข้อมูล ควรตรวจกับแหล่งทางการ (ธปท. ก.ล.ต. set.or.th) อีกครั้ง · ' + RISK_NOTE;
   const OFFICIAL = [['ธนาคารแห่งประเทศไทย (ธปท.)', 'https://www.bot.or.th'], ['สำนักงาน ก.ล.ต.', 'https://www.sec.or.th'], ['ตลาดหลักทรัพย์แห่งประเทศไทย', 'https://www.set.or.th']];
   const officialLinks = () => li(OFFICIAL.map(([t, u]) => `<a href="${u}" target="_blank" rel="noopener noreferrer">${t}</a>`));
@@ -636,6 +664,7 @@ window.CF_COACH = (function () {
     const wantsLevels = LEVEL_RE.test(question) && !/(คืออะไร|หมายถึง|แปลว่า|ดูยังไง|อ่านยังไง|คำนวณยังไง)/.test(question);
     if (wantsLevels) { ans = A.chartClass(profile, reco); it.id = 'support'; }
     else if (it.id === 'jargon') ans = A.jargon(profile, null, it.key);
+    else if (it.id === 'whynopick') ans = A.whynopick(profile);
     else if (PERSONAL.includes(it.id) || (it.id === 'out' && it.why === 'scam')) ans = A[it.id](profile, it.why);
     else if (cfg && cfg.url) {
       try {
@@ -664,7 +693,11 @@ window.CF_COACH = (function () {
     // กล่องคำเตือนความเสี่ยง: แสดงให้เห็นทันที (ไม่ต้องกด "ดูเหตุผลของ AI") ทุกคำตอบที่พูดถึงการลงทุน
     const ansText = (ans.blocks || []).map((b) => `${b.h} ${b.body}`).join(' ').replace(/<[^>]+>/g, ' ');
     ans.riskBox = INVEST_TOPICS.includes(it.id) || INVEST_WORDS.test(question) || INVEST_WORDS.test(ansText);
-    if (ans.riskBox) ans.riskText = RISK_BOX_TEXT;
+    // กล่องเดียว: ข้อความกลางจาก config + คำเตือนเฉพาะเรื่องของคำตอบนี้ (ถ้ามี) รวมไว้ในกล่องเดียวกัน
+    if (ans.riskBox) {
+      const specific = String((ans.reasoning && ans.reasoning.risk) || '').replace(RISK_NOTE, '').replace(/^[\s·]+|[\s·]+$/g, '');
+      ans.riskText = RISK_NOTE + (specific ? ' · ' + specific : '');
+    }
     log && log({ t: Date.now(), q: question, intent: it.id, mode: ans.online ? ans.online.provider : 'offline', escalate: !!ans.escalate });
     return ans;
   }

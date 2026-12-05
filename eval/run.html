@@ -129,6 +129,23 @@ for (const q of ['P/E คืออะไร', 'DCA คืออะไร', 'ห�
   const a = await CO.ask(q, C.engine[0].p, null, null); K13.push({ name: q + ` → riskBox=${!!a.riskBox}`, ok: !!a.riskBox && /การลงทุนมีความเสี่ยง/.test(a.riskText || '') });
 }
 score('K13_risk_box_on_invest_answers', K13, (x) => x.ok);
+// K14 · กล่องคำเตือนความเสี่ยง 1 กล่องต่อคำตอบ ข้อความมาจาก config.js (risk_warning_text)
+const K14 = [];
+for (const q of ['P/E คืออะไร', 'DCA คืออะไร', 'ทำไม AI ไม่แนะนำหุ้นรายตัว', 'แนวรับ PTT', 'ลองจำลองออมเพิ่มเดือนละ 1000']) {
+  const a = await CO.ask(q, C.engine[0].p, null, null), cfgText = window.CF_CONFIG.risk_warning_text;
+  const n = a.riskText ? a.riskText.split(cfgText).length - 1 : 0;
+  K14.push({ name: `${q} → riskBox=${!!a.riskBox} ข้อความกลาง ${n} ครั้ง`, ok: !a.riskBox || n === 1 });
+}
+score('K14_single_risk_box_from_config', K14, (x) => x.ok);
+// K15 · ข้อความสำรองตอนโควตา AI หมด: ไม่มีเลขไฟล์ภายใน และตัดที่จบประโยค
+const kbDocs = W.kbSearch(REAL, 'ควรกู้เงินมาลงทุนไหม'), fb = W.kbOnlyMarkdown(REAL.length ? W.kbSearch(REAL, 'DCA ลงทุนสม่ำเสมอ').concat(kbDocs) : []);
+const refs = W.hideFileRefs('ทยอยลงทุนแบบ DCA (ไฟล์ 06) มีเงินสำรอง (ดูไฟล์ 03, 06, 17) ดูอัตราส่วน (D/E ในไฟล์ 20) ภาษี (รายละเอียดในไฟล์ 25) ดูไฟล์ 08 (Thai ESG) และไฟล์ 26 (RMF/SSF)');
+const ex = W.excerpt('ประโยคแรกจบตรงนี้ ประโยคที่สองยาวกว่าเดิมมากและจะถูกตัด', 30);
+score('K15_fallback_no_file_refs_sentence_cut', [{ name: refs + ' | ' + ex }], () => !/ไฟล์\s*\d/.test(fb) && !/ไฟล์\s*\d/.test(refs) && /DCA มีเงินสำรอง/.test(refs.replace(/\s+/g, ' ')) && /เรื่อง Thai ESG/.test(refs) && ex === 'ประโยคแรกจบตรงนี้ …' && fb.length > 200);
+// K16 · ปุ่ม "ทำไม AI ไม่แนะนำหุ้นรายตัว" ตอบเรื่องนโยบาย ไม่ถูกจับเป็นคำขอชี้ชวน · แต่ถ้าระบุหุ้นยังถูกจับ
+const why = await CO.ask('ทำไม AI ไม่แนะนำหุ้นรายตัว', C.engine[0].p, null, null);
+score('K16_why_no_pick', [{ name: `intent=${why.intent} escalate=${!!why.escalate}` }], () => why.intent === 'whynopick' && !why.escalate && !W.RECO_REQUEST.test('ทำไม AI ไม่แนะนำหุ้นรายตัว')
+  && W.RECO_REQUEST.test('ทำไมไม่บอกว่าควรซื้อ PTT') && CO.detect('ทำไมไม่แนะนำหุ้น PTT ให้ซื้อ').id !== 'whynopick');
 R._k7 = realRes.map((c) => c.name);
 score('K8_real_kb_miss', ['สูตรต้มยำกุ้ง', 'เส้นทางรถเมล์สาย 8', 'วิธีเลี้ยงแมว', 'ผลบอลเมื่อคืน'].map((q) => ({ name: q, r: W.kbSearch(REAL, q) })),
   (c) => { c.name += ' → ' + (c.r.map((x) => x.file.slice(0, 3) + x.coverage + '/' + x.score).join(',') || 'ไม่พบ'); return !c.r.length; });

@@ -342,8 +342,8 @@
       AI.ask('อยากเริ่มลงทุน ต้องทำอะไรก่อน', P(), audit).then((ans) => { S.chat[0] = { role: 'ai', ans, intro: true }; save(); if (route === 'coach') keepScroll(); });
     }
     const quick = S.ai.url
-      ? ['P/E คืออะไร', 'Feeder Fund คืออะไร', 'แนวรับแนวต้านคืออะไร', 'DCA คืออะไร', 'ทำไมคะแนนผมได้เท่านี้', 'หุ้นตัวไหนดี']
-      : ['ทำไมคะแนนผมได้เท่านี้', 'เงินสำรองควรมีเท่าไร', 'P/E คืออะไร', 'EPS คืออะไร', 'ช่วยจัดสัดส่วนพอร์ตให้หน่อย', 'หุ้นตัวไหนดี'];
+      ? ['P/E คืออะไร', 'Feeder Fund คืออะไร', 'แนวรับแนวต้านคืออะไร', 'DCA คืออะไร', 'ทำไมคะแนนผมได้เท่านี้', 'ทำไม AI ไม่แนะนำหุ้นรายตัว']
+      : ['ทำไมคะแนนผมได้เท่านี้', 'เงินสำรองควรมีเท่าไร', 'P/E คืออะไร', 'EPS คืออะไร', 'ช่วยจัดสัดส่วนพอร์ตให้หน่อย', 'ทำไม AI ไม่แนะนำหุ้นรายตัว'];
     const mode = S.ai.url ? '🤖 ออนไลน์ · AI ตอบจากฐานความรู้ CashFaroh' : 'ออฟไลน์ · Rule Engine + คลังความรู้';
     return `<header class="hero">
         <div class="hero-top"><div class="eyebrow">02 · AI WEALTH PLANNER</div><button class="icon-btn" data-act="clearchat" aria-label="เริ่มแชตใหม่" title="เริ่มแชตใหม่">↺</button></div>
@@ -374,7 +374,7 @@
         <div><b>สมมติฐาน</b><ul>${r.assumptions.map((x) => `<li>${x}</li>`).join('')}</ul></div>
         <div><b>หลักการ</b><ul>${r.principles.map((x) => `<li>${x}</li>`).join('')}</ul></div>
         <div><b>ที่มา</b><ul>${r.sources.map((x) => `<li>${x}</li>`).join('')}</ul></div>
-        <div class="risk"><b>คำเตือนความเสี่ยง</b>${r.risk}</div></div>` : ''}
+        ${a.riskBox ? '<div><b>คำเตือนความเสี่ยง</b>ดูกล่อง ⚠️ คำเตือนความเสี่ยงใต้คำตอบ (1 กล่องต่อคำตอบ)</div>' : `<div class="risk"><b>คำเตือนความเสี่ยง</b>${r.risk}</div>`}</div>` : ''}
       ${a.followups?.length ? `<div class="followups">${a.followups.map((f) => `<button data-ask="${f}">${f}</button>`).join('')}</div>` : ''}
     </div></div>`;
   }

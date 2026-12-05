@@ -49,7 +49,10 @@ const RECO_EXTRA = [
   /good buy|worth buying|strong buy|top \d+ (?:stocks?|funds?|picks?)|your top|pick (?:a |some |me )?(?:stock|fund|share|etf)s?|which (?:etf|fund|crypto|coin|share)s?|should i (?:buy|sell|hold|invest)/i,
 ];
 const recoExtra = (q) => { const t = String(q).replace(RECO_ACRONYM, ' TICKER '); return RECO_EXTRA.some((re) => re.test(t)); };
-const RECO_REQUEST = { test: (q) => RECO_CORE.test(q) || recoExtra(q) };
+// ถามเหตุผลของนโยบาย ("ทำไมไม่แนะนำหุ้นรายตัว") ไม่ใช่คำขอให้ชี้ชวน · ตรงกับ WHY_NO_PICK ใน app/js/coach.js
+const WHY_NO_PICK = /(ทำไม|เพราะอะไร|เหตุผล|why).{0,25}(ไม่|ห้าม|not|n't).{0,8}(แนะนำ|เลือก|บอก|ชี้ชวน|recommend|pick)/i;
+const isWhyNoPick = (q) => WHY_NO_PICK.test(q) && !/\b[A-Z]{2,6}\b|ควร\s*(ซื้อ|ขาย|ถือ)/.test(String(q).replace(/\bAI\b/g, ''));
+const RECO_REQUEST = { test: (q) => !isWhyNoPick(q) && (RECO_CORE.test(q) || recoExtra(q)) };
 // ประโยคชี้ชวนในคำตอบ AI → ตัดออก (ยกเว้นประโยคปฏิเสธ)
 const RECO_OUTPUT = /(แนะนำ(ให้)?\s*(ซื้อ|ขาย|ถือ|เข้าซื้อ|สะสม|ทยอย)|ควร(จะ)?\s*(ซื้อ|ขาย|เข้าซื้อ|สะสม|ถือ)(หุ้น|กองทุน|ต่อ|ไว้|เลย|ตอนนี้|เมื่อ|ที่|\s|[A-Za-z])|น่า(ซื้อ|เข้าซื้อ|สะสม|เก็บ|ช้อน)|จังหวะ(นี้|ที่ดี)?\s*(ซื้อ|เข้าซื้อ|สะสม|ช้อน)|เป็นจังหวะ(ที่ดี)?(ซื้อ|เข้าซื้อ|สะสม)|ช้อน(ซื้อ|ได้)|ทยอย(ซื้อ|สะสม)(ได้|เลย)|ซื้อเลย|เข้าซื้อได้|ถ้าเป็น(ผม|ฉัน|เรา).{0,8}(ซื้อ|เลือก)|ราคาเป้าหมาย(ที่|คือ|อยู่ที่)?\s*\d|เป้าราคา\s*\d|\bstrong buy\b|\bbuy now\b|\boutperform\b|\boverweight\b|\brecommend (buying|selling)\b|\btarget price (is|of)\b)/i;
 
@@ -248,7 +251,7 @@ ${SCOPE_RULE[scope] || SCOPE_RULE.finance}
 
 function contextText(kb) {
   if (!kb.length) return '';
-  return 'ข้อมูลอ้างอิง:\nฐานความรู้ CashFaroh:\n' + kb.map((d, i) => `[แหล่งที่ ${i + 1}] ${d.title} (${(d.sources || []).map((s) => s.name).join('; ') || d.source}, ตรวจข้อมูลเมื่อ ${d.fetched})${d.note ? '\nหมายเหตุ: ' + d.note : ''}\n${d.body.slice(0, 2500)}`).join('\n\n');
+  return 'ข้อมูลอ้างอิง:\nฐานความรู้ CashFaroh:\n' + kb.map((d, i) => `[แหล่งที่ ${i + 1}] ${d.title} (${(d.sources || []).map((s) => s.name).join('; ') || d.source}, ตรวจข้อมูลเมื่อ ${d.fetched})${d.note ? '\nหมายเหตุ: ' + d.note : ''}\n${excerpt(hideFileRefs(d.body), 2500)}`).join('\n\n');
 }
 
 /** ส่วนท้ายคำตอบ: แหล่งข้อมูลทุกครั้ง (ระบบแนบเอง ไม่ให้ AI แต่ง) */
@@ -257,10 +260,27 @@ function sourcesFooter(kb) {
   return ['## 📚 แหล่งข้อมูล (ฐานความรู้ CashFaroh)', ...kb.map(kbSourceLine)].join('\n');
 }
 
+/** ซ่อนการอ้างเลขไฟล์ภายในของทีม เช่น "(ไฟล์ 03)" "(ดูไฟล์ 03, 06)" "(D/E ในไฟล์ 20)" "ดูไฟล์ 08 (Thai ESG)" ไม่ให้ผู้ใช้เห็น */
+function hideFileRefs(text) {
+  return String(text || '')
+    .replace(/(ดู)?ไฟล์\s*\d{1,2}\s*\(([^)\n]+)\)/g, (_, see, name) => (see ? 'ดูเรื่อง ' : 'เรื่อง ') + name)
+    .replace(/[ \t]*\((?:ดู|รายละเอียดใน|อ่านเพิ่มใน)?ไฟล์[\s\d,–\-และ]+\)/g, '')
+    .replace(/[ \t]*(?:รายละเอียดใน|อ่านเพิ่มใน|ใน|ดู)?ไฟล์\s*\d{1,2}(?:\s*(?:[,–\-]|และ)\s*\d{1,2})*/g, '')
+    .replace(/\(\s*\)/g, '').replace(/[ \t]+([,.)])/g, '$1');
+}
+/** ตัดข้อความยาวที่จบประโยค (ขึ้นบรรทัดใหม่ / เว้นวรรค / จุด) ไม่ตัดกลางคำ */
+function excerpt(text, max = 700) {
+  const s = String(text || '').trim();
+  if (s.length <= max) return s;
+  const head = s.slice(0, max), min = Math.floor(max * 0.5);
+  const at = [head.lastIndexOf('\n'), head.lastIndexOf('. '), head.lastIndexOf(' ')].find((i) => i >= min);
+  return head.slice(0, at === undefined ? head.lastIndexOf(' ') > 0 ? head.lastIndexOf(' ') : max : at).replace(/[\s,·:;(-]+$/, '') + ' …';
+}
+
 /** AI ใช้งานไม่ได้แต่เจอเอกสาร → แสดงข้อความจากฐานความรู้ตรงๆ (ไม่สรุปเอง) */
 const kbOnlyMarkdown = (kb) => `## จากฐานความรู้ CashFaroh
 _AI สรุปไม่ได้ในตอนนี้ จึงแสดงข้อความจากเอกสารต้นทางโดยตรง_
-${kb.map((d, i) => `### [แหล่งที่ ${i + 1}] ${d.title}\n${d.body.slice(0, 700)}${d.body.length > 700 ? '…' : ''}`).join('\n')}`;
+${kb.map((d, i) => `### [แหล่งที่ ${i + 1}] ${d.title}\n${excerpt(hideFileRefs(d.body), 700)}`).join('\n')}`;
 
 /* ---------- ชั้นป้องกันที่ 3: AI Guard (AI ตัวที่สองตรวจคำตอบก่อนส่งถึงผู้ใช้) ----------
  * ชั้นที่ 1 = คำสั่งใน system prompt · ชั้นที่ 2 = กฎคำค้น (RECO_OUTPUT) · ชั้นที่ 3 = AI Guard
@@ -292,6 +312,7 @@ const CITE_RE = /\s*\[\s*แหล่งที่\s*\d+(?:\s*[,，]\s*(?:แห�
 const SCOPE_SENTENCE_RE = /"?(?:AI\s*ฟาโรห์\s*)?(?:ช่วย|ตอบ)ได้เฉพาะเรื่อง(?:การเงิน(?:และการลงทุน)?)(?:[^\n"]*?(?:ครับ|ค่ะ|นะครับ|นะคะ))?"?[ \t]*/g;
 function cleanAnswer(md, recoRequest) {
   let out = String(md || '').replace(/(#{1,3}\s*คำถามต่อยอด[^\n]*\n)([\s\S]*?)(?=\n#{1,3}\s|$)/, (_, h, body) => h + body.replace(CITE_RE, ''));
+  out = hideFileRefs(out);
   if (recoRequest) out = out.replace(SCOPE_SENTENCE_RE, '').replace(/^[ \t]*[-*•][ \t]*$\n?/gm, '');
   return out;
 }
@@ -396,11 +417,11 @@ async function chat(request, env) {
 const ROUTES = ['/api/health', '/api/chat', '/api/guard']; // ไม่มี /api/quote /api/chart /api/news /api/search แล้ว
 export default {
   // ใช้โดยชุดทดสอบ eval/ เท่านั้น (Cloudflare ไม่ได้เรียกใช้)
-  _test: { cleanAnswer, filterOutput, RECO_REQUEST, RECO_OUTPUT, SCOPE_RULE, SYSTEM_PROMPT, DEFAULT_SCOPE, scopeOf, parseKbDoc, kbIndex, kbSearch, NOT_FOUND_TEXT, missingAnswer, ROUTES },
+  _test: { cleanAnswer, hideFileRefs, excerpt, kbOnlyMarkdown, filterOutput, RECO_REQUEST, RECO_OUTPUT, SCOPE_RULE, SYSTEM_PROMPT, DEFAULT_SCOPE, scopeOf, parseKbDoc, kbIndex, kbSearch, NOT_FOUND_TEXT, missingAnswer, ROUTES },
   async fetch(request, env) {
     const url = new URL(request.url);
     if (request.method === 'OPTIONS') return new Response(null, { headers: cors(env) });
-    if (url.pathname === '/api/health') return json({ ok: true, mode: 'search', ai: !!env.AI, aiScope: scopeOf(env), aiGuard: env.AI_GUARD !== 'off', tokenRequired: !!env.APP_TOKEN, kbFiles: Array.isArray(env.KB) ? env.KB.length : 0, kbDocs: kbIndex(env.KB).N, kbSkipped: kbIndex(env.KB).skipped.map((d) => `${d.file}: ${d.error}`), wikipedia: false, marketData: false, routes: ROUTES, version: 13 }, env);
+    if (url.pathname === '/api/health') return json({ ok: true, mode: 'search', ai: !!env.AI, aiScope: scopeOf(env), aiGuard: env.AI_GUARD !== 'off', tokenRequired: !!env.APP_TOKEN, kbFiles: Array.isArray(env.KB) ? env.KB.length : 0, kbDocs: kbIndex(env.KB).N, kbSkipped: kbIndex(env.KB).skipped.map((d) => `${d.file}: ${d.error}`), wikipedia: false, marketData: false, routes: ROUTES, version: 14 }, env);
     if (env.APP_TOKEN && request.headers.get('X-App-Token') !== env.APP_TOKEN) {
       return json({ error: 'รหัสแอป (App Token) ไม่ถูกต้อง' }, env, 401);
     }
