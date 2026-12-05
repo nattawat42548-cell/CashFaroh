@@ -150,6 +150,16 @@
       <ol class="plan3">${items.map((it) => `<li><b>${esc(it.title)}</b><div class="small" style="line-height:1.6">${esc(it.detail)}</div><button class="link" data-go="${it.go}">ไปทำ →</button></li>`).join('')}</ol>
       <p class="tiny" style="margin:6px 0 0">ตัวเลขคำนวณจากข้อมูลของคุณโดย Math Rule Engine · เป็นการกระทำที่ควรทำ ไม่ใช่คำแนะนำให้ซื้อผลิตภัณฑ์ใด</p></section>`;
   }
+  /** "ทำไมได้สถานะนี้": ผ่าน/ไม่ผ่านต่อเกณฑ์ + ระยะทางถึงขั้นถัดไปเป็นบาท (คำนวณใน E.explainStatus เท่านั้น) */
+  function whyCard(p) {
+    const ex = E.explainStatus(p), mark = { pass: '✓ ผ่าน', near: '! ใกล้แล้ว', fail: '✕ ไม่ผ่าน', todo: '… ยังไม่ทำ' };
+    return `<section class="card" aria-label="ทำไมได้สถานะนี้"><h2><span class="glyph">𓂀</span>ทำไมได้สถานะ ${esc(ex.status.label)}</h2>
+      <div class="tbl"><table class="mini why"><tr><th>เกณฑ์</th><th>ของคุณ</th><th>เกณฑ์ที่ต้องถึง</th><th>ผล</th></tr>
+      ${ex.rows.map((r) => `<tr><td>${esc(r.name)}</td><td>${esc(r.value)}</td><td class="tiny">${esc(r.rule)}</td><td class="${r.pass ? 'pos' : 'neg'}" style="white-space:nowrap">${mark[r.state]}</td></tr>`).join('')}</table></div>
+      ${ex.next ? `<div class="callout gold small" style="margin-top:10px"><b>🧭 ระยะทางถึง ${esc(ex.nextLabel)}</b><ul style="margin:6px 0 0;padding-left:18px;line-height:1.6">${ex.actions.map((a) => `<li>${esc(a.text)}</li>`).join('')}</ul></div>`
+        : '<div class="callout green small" style="margin-top:10px">✓ ผ่านเกณฑ์ข้อ 1–5 และคะแนนถึงเกณฑ์แล้ว (ขั้นถัดไปคือ Suitability กับ Trinity ตามความสมัครใจ)</div>'}
+      <p class="tiny" style="margin:6px 0 0">คำนวณโดย Math Rule Engine (สูตรใน engine.js · เกณฑ์ใน config.js) ไม่ได้ให้ AI คำนวณ</p></section>`;
+  }
   /** ส่งต่อ Trinity ไม่ได้: บอกเหตุผล + ช่องทางช่วยเหลือ (โหมดปกป้อง) */
   function trinityBlocked(el) {
     return `<section class="callout protect" aria-label="ส่งต่อ Trinity ไม่ได้"><b>🛡️ ส่งต่อ Trinity ไม่ได้ในตอนนี้</b><br>
@@ -334,6 +344,7 @@
         ${readyNote('text-align:left;margin:8px 0 0')}
       </section>
       ${protectNote(st, 'assess')}
+      ${whyCard(p)}
       ${planCard(p)}
       <section class="card"><h2><span class="glyph">𓉴</span>เริ่มเล็ก โตตามฐาน</h2>
         <p class="small" style="margin:0">ขั้นที่แนะนำตอนนี้: <b>${rec.th}</b> (กองทุนความเสี่ยงไม่เกินระดับ ${rec.max_risk}) · ${esc(rec.desc)}</p></section>

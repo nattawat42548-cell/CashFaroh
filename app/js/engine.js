@@ -12,13 +12,19 @@
 
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
   const safeDiv = (a, b) => (b > 0 ? a / b : 0);
+  /** ตัวเลขเงินจากผู้ใช้: ไม่ใช่ตัวเลข / ติดลบ / Infinity → 0 (กันหารด้วยศูนย์ NaN และ Infinity) */
+  const money = (v) => { const n = +v; return Number.isFinite(n) && n > 0 ? n : 0; };
 
-  /** ตัวชี้วัดพื้นฐาน (สูตรตาม ASSESSMENT.md) */
+  /**
+   * ตัวชี้วัดพื้นฐาน (สูตรตาม ASSESSMENT.md) · กรณีพิเศษ:
+   * - รายได้ 0 → DTI และอัตราออมเป็น 0 (หารไม่ได้) แต่ noIncome = true → status เป็น Preparing พร้อมเหตุผล
+   * - ค่าใช้จ่าย 0 → คิดจำนวนเดือนเงินสำรองไม่ได้ (emergency_months = 0, noExpenses = true) → เกณฑ์เงินสำรองไม่ผ่านจนกว่าจะกรอก
+   */
   function metrics(p) {
-    const income = +p.income || 0;
-    const expenses = +p.expenses || 0;
-    const debt = +p.debt || 0;
-    const liquid = +p.liquid || 0;
+    const income = money(p.income);
+    const expenses = money(p.expenses);
+    const debt = money(p.debt);
+    const liquid = money(p.liquid);
     const leftover = income - expenses - debt;
     const saving_rate = safeDiv(leftover, income);
     const dti = safeDiv(debt, income);
@@ -30,6 +36,7 @@
       saving_rate, dti, emergency_months, emergency_target,
       emergency_gap: Math.max(0, emergency_target - liquid),
       emergency_min_months: rule.min, emergency_target_months: rule.target, irregular: rule.irregular,
+      noIncome: income <= 0, noExpenses: expenses <= 0,
     };
   }
 
@@ -58,26 +65,32 @@
     });
 
     // 2) ภาระหนี้
+    // ผ่าน = DTI ไม่เกินเกณฑ์ (เท่ากับเกณฑ์พอดีถือว่าผ่าน ตามที่ทีมตัดสิน "ไม่เกิน 40%") · ใกล้เพดาน 5 จุด = ผ่านแต่เตือน
+    // รายได้ 0 แต่มีหนี้ผ่อน → คำนวณ DTI ไม่ได้ ถือว่าไม่ผ่าน
     let s2 = 'pass';
     if (p.arrears || p.unpaidCard) s2 = 'fail';
+    else if (m.noIncome && m.debt > 0) s2 = 'fail';
     else if (m.dti > C.max_dti) s2 = 'fail';
-    else if (m.dti > C.max_dti - 0.05) s2 = 'near';
+    const nearCap = s2 === 'pass' && m.debt > 0 && m.dti > C.max_dti - 0.05;
     list.push({
       id: 'debt', name: 'ภาระหนี้ (DTI)',
       rule: `ไม่เกิน ${pct(C.max_dti)} และไม่มีหนี้ค้างชำระ`,
-      value: `DTI ${pct(m.dti)}${p.arrears ? ' · มีค้างชำระ' : ''}${p.unpaidCard ? ' · บัตรจ่ายไม่เต็ม' : ''}`,
+      value: m.noIncome && m.debt > 0 ? `ผ่อน ${baht(m.debt)}/เดือน แต่ยังไม่มีรายได้ (คำนวณ DTI ไม่ได้)`
+        : `DTI ${pct(m.dti)}${nearCap ? ' · ใกล้เพดาน' : ''}${p.arrears ? ' · มีค้างชำระ' : ''}${p.unpaidCard ? ' · บัตรจ่ายไม่เต็ม' : ''}`,
       state: s2,
     });
 
     // 3) เงินสำรอง
     // ผ่าน = ถึงขั้นต่ำ (3 เดือน หรือ 6 เดือนถ้ารายได้ไม่แน่นอน) · เป้าหมายระยะยาว = emergency_target_months
+    // ค่าใช้จ่าย 0 → คิดเป็นเดือนไม่ได้ → ไม่ผ่าน (ให้กรอกค่าใช้จ่ายจำเป็นก่อน)
     let s3 = 'fail';
-    if (m.emergency_months >= m.emergency_min_months) s3 = 'pass';
+    if (m.noExpenses) s3 = 'fail';
+    else if (m.emergency_months >= m.emergency_min_months) s3 = 'pass';
     else if (m.emergency_months >= m.emergency_min_months * C.emergency_near_ratio) s3 = 'near';
     list.push({
       id: 'emergency', name: 'เงินสำรองฉุกเฉิน',
       rule: `ขั้นต่ำ ${m.emergency_min_months} เดือน${m.irregular ? ' (รายได้ไม่แน่นอน)' : ''} · เป้าหมาย ${m.emergency_target_months} เดือนของค่าใช้จ่าย`,
-      value: `มี ${m.emergency_months.toFixed(1)} เดือน`, state: s3,
+      value: m.noExpenses ? 'ยังไม่ได้กรอกค่าใช้จ่ายจำเป็น (คิดเป็นเดือนไม่ได้)' : `มี ${m.emergency_months.toFixed(2).replace(/0$/, '')} เดือน`, state: s3,
     });
 
     // 4) ความรู้
@@ -141,10 +154,12 @@
     const byId = Object.fromEntries(crit.map((c) => [c.id, c.state]));
     const reasons = [];
 
+    if (m.noIncome) reasons.push('ยังไม่มีรายได้ต่อเดือน (รายได้ = 0) จึงยังไม่ควรเริ่มลงทุน · เริ่มจากวางแผนรายรับรายจ่ายก่อน');
+    if (m.noIncome && m.debt > 0) reasons.push(`มีหนี้ผ่อน ${baht(m.debt)}/เดือน แต่ยังไม่มีรายได้`);
     if (p.arrears) reasons.push('มีหนี้ค้างชำระเกิน 30 วัน');
     if (p.unpaidCard) reasons.push('มีหนี้บัตรเครดิต/สินเชื่อที่จ่ายไม่เต็มจำนวน');
     if (m.dti > C.max_dti) reasons.push(`DTI ${pct(m.dti)} เกินเกณฑ์ ${pct(C.max_dti)}`);
-    if (m.leftover <= 0) reasons.push('รายจ่ายรวมผ่อนหนี้ มากกว่าหรือเท่ากับรายรับ');
+    if (m.leftover <= 0 && !m.noIncome) reasons.push('รายจ่ายรวมผ่อนหนี้ มากกว่าหรือเท่ากับรายรับ');
     if (reasons.length || sc < C.status_bands.building_min) {
       if (!reasons.length) reasons.push(`คะแนนรวม ${sc} ต่ำกว่า ${C.status_bands.building_min}`);
       return { key: 'preparing', label: 'Preparing', th: 'เตรียมพื้นฐาน', reasons, score: sc };
@@ -191,7 +206,13 @@
         why: `DTI ${pct(m.dti)} หมายถึงรายได้เกือบ ${Math.round(m.dti * 10)} ใน 10 ส่วนถูกกันไว้ผ่อนหนี้ เหลือรองรับเหตุฉุกเฉินน้อย`,
       });
     }
-    if (m.emergency_months < C.emergency_months_target && m.leftover > 0) {
+    if (m.noExpenses) {
+      steps.push({
+        key: 'expenses', title: 'กรอกค่าใช้จ่ายจำเป็นต่อเดือน',
+        detail: 'ยังไม่มีตัวเลขค่าใช้จ่าย จึงคิดไม่ได้ว่าเงินสำรองพอกี่เดือน (แก้ได้ที่หน้าสุขภาพการเงิน)',
+        why: 'เงินสำรองฉุกเฉินวัดเป็น "จำนวนเดือนของค่าใช้จ่าย" ต้องรู้ค่าใช้จ่ายก่อน',
+      });
+    } else if (m.emergency_months < C.emergency_months_target && m.leftover > 0) {
       const months = Math.ceil(m.emergency_gap / proposedSaving);
       steps.push({
         key: 'emergency', title: 'สร้างเงินสำรองให้ครบ',
@@ -275,7 +296,9 @@
           : m.debt > 0
             ? `ผ่อนอยู่ ${baht(m.debt)}/เดือน (DTI ${pct(m.dti)}) · โปะก้อนที่ดอกเบี้ยสูงสุดก่อน และไม่ก่อหนี้ใหม่`
             : 'ไม่มีหนี้ผ่อน · รักษาไว้ และหลีกเลี่ยงหนี้ดอกเบี้ยสูง เช่น บัตรเครดิตที่จ่ายไม่เต็มจำนวน';
-      const emergency = gapMin > 0
+      const emergency = m.noExpenses
+        ? `กรอกค่าใช้จ่ายจำเป็นต่อเดือนก่อน แล้วสร้างเงินสำรองอย่างน้อย ${m.emergency_min_months} เดือนของค่าใช้จ่าย (ตอนนี้มี ${baht(m.liquid)})`
+        : gapMin > 0
         ? `เพิ่มเงินสำรองอีก ${baht(gapMin)} ให้ถึงขั้นต่ำ ${m.emergency_min_months} เดือน (${baht(minAmt)})${m.irregular ? ' เพราะรายได้ไม่แน่นอน' : ''}`
         : m.emergency_gap > 0
           ? `ถึงขั้นต่ำ ${m.emergency_min_months} เดือนแล้ว · เพิ่มอีก ${baht(m.emergency_gap)} ให้ถึงเป้าหมาย ${m.emergency_target_months} เดือน`
@@ -317,6 +340,72 @@
   function trinityEligibility(p) {
     const st = status(p);
     return { ok: st.key === 'ready', protect: st.key === 'preparing', status: st, reasons: st.key === 'ready' ? [] : st.reasons };
+  }
+
+  /** จำนวนเต็มที่น้อยที่สุดใน [0, maxV] ที่ ok(v) เป็นจริง (ok ต้องเป็นฟังก์ชันไม่ลด) · ไม่มี → null */
+  function searchMin(maxV, ok) {
+    maxV = Math.max(0, Math.ceil(maxV));
+    if (!ok(maxV)) return null;
+    let lo = 0, hi = maxV;
+    while (lo < hi) { const mid = Math.floor((lo + hi) / 2); if (ok(mid)) hi = mid; else lo = mid + 1; }
+    return lo;
+  }
+
+  /**
+   * "ทำไมได้สถานะนี้": ผ่าน/ไม่ผ่านแต่ละเกณฑ์ (ตัวเลขผู้ใช้ vs เกณฑ์) + ระยะทางถึงขั้นถัดไปเป็นบาท
+   * ทุกตัวเลขคำนวณที่นี่ (deterministic) · จำนวนบาทเป็นจำนวนเต็มที่น้อยที่สุดที่ทำให้ผ่าน (ปัดขึ้น)
+   */
+  function explainStatus(p) {
+    const m = metrics(p), st = status(p), crit = criteria(p), sc = st.score;
+    const rows = crit.filter((c) => c.id !== 'suitability').map((c) => ({ id: c.id, name: c.name, rule: c.rule, value: c.value, state: c.state, pass: c.state === 'pass' }));
+    rows.push({ id: 'score', name: 'คะแนนรวม', rule: st.key === 'preparing' ? `อย่างน้อย ${C.status_bands.building_min} (Building)` : `อย่างน้อย ${C.status_bands.ready_min} (Investing Ready)`,
+      value: `${sc}/100`, state: sc >= (st.key === 'preparing' ? C.status_bands.building_min : C.status_bands.ready_min) ? 'pass' : 'fail' });
+    rows[rows.length - 1].pass = rows[rows.length - 1].state === 'pass';
+    if (st.key === 'ready') return { status: st, next: null, nextLabel: null, rows, actions: [] };
+
+    const actions = [];
+    const scoreLever = (target) => {
+      if (sc >= target) return;
+      const addLiquid = m.noExpenses ? null : searchMin(m.emergency_target_months * m.expenses, (v) => score({ ...p, liquid: m.liquid + v }).total >= target);
+      const cutDebt = m.debt > 0 ? searchMin(m.debt, (v) => score({ ...p, debt: m.debt - v }).total >= target) : null;
+      const opts = [];
+      if (addLiquid) opts.push(`เพิ่มเงินสำรองอีก ${baht(addLiquid)}`);
+      if (cutDebt) opts.push(`ลดยอดผ่อนต่อเดือนลง ${baht(cutDebt)}`);
+      actions.push({ key: 'score', text: `คะแนน ${sc} ต้องถึง ${target} (ขาด ${target - sc} คะแนน)${opts.length ? ': ' + opts.join(' หรือ ') : ': เพิ่มคะแนนจากเกณฑ์ข้ออื่น เช่น ควิซ เป้าหมาย และวินัยการลงทุน'}`, addLiquid, cutDebt });
+    };
+    if (st.key === 'preparing') {
+      if (m.noIncome) actions.push({ key: 'income', text: 'มีรายได้ต่อเดือนก่อน (ตอนนี้รายได้ = 0)' });
+      if (p.arrears) actions.push({ key: 'arrears', text: 'ปิดหนี้ที่ค้างชำระเกิน 30 วันให้หมด' });
+      if (p.unpaidCard) actions.push({ key: 'card', text: 'จ่ายบัตรเครดิต/สินเชื่อให้เต็มจำนวนทุกเดือน' });
+      if (!m.noIncome && m.dti > C.max_dti) {
+        const cut = Math.ceil(m.debt - m.income * C.max_dti);
+        actions.push({ key: 'dti', text: `ลดยอดผ่อนต่อเดือนลง ${baht(cut)} (จาก ${baht(m.debt)} เหลือ ${baht(m.debt - cut)}) ให้ DTI ไม่เกิน ${pct(C.max_dti)}`, cut });
+      }
+      if (!m.noIncome && m.leftover <= 0) {
+        const need = Math.floor(-m.leftover) + 1;
+        actions.push({ key: 'leftover', text: `ลดรายจ่ายหรือยอดผ่อนรวมลงอย่างน้อย ${baht(need)}/เดือน ให้มีเงินเหลือ`, need });
+      }
+      scoreLever(C.status_bands.building_min);
+      return { status: st, next: 'building', nextLabel: 'Building', rows, actions };
+    }
+    // Building → Investing Ready: เกณฑ์ 1–5 ต้องผ่าน + เงินสำรองถึงขั้นต่ำ + คะแนนถึงเกณฑ์
+    const byId = Object.fromEntries(rows.map((r) => [r.id, r]));
+    if (!byId.cashflow.pass) {
+      if (p.overspend === 'often') actions.push({ key: 'overspend', text: 'เลิกใช้เงินเกินรายได้ (ตอนนี้ตอบว่า "บ่อย")' });
+      const need = Math.ceil(m.income * C.min_saving_rate - m.leftover);
+      if (need > 0) actions.push({ key: 'saving', text: `เพิ่มเงินเหลือออมอีก ${baht(need)}/เดือน (ลดรายจ่ายหรือยอดผ่อน) ให้ออมได้ ${pct(C.min_saving_rate)} ของรายได้`, need });
+    }
+    if (!byId.emergency.pass) {
+      if (m.noExpenses) actions.push({ key: 'expenses', text: 'กรอกค่าใช้จ่ายจำเป็นต่อเดือน เพื่อคำนวณว่าเงินสำรองพอกี่เดือน' });
+      else {
+        const need = Math.ceil(m.emergency_min_months * m.expenses - m.liquid);
+        actions.push({ key: 'emergency', text: `เพิ่มเงินสำรองอีก ${baht(need)} ให้ถึงขั้นต่ำ ${m.emergency_min_months} เดือน${m.irregular ? ' (รายได้ไม่แน่นอน)' : ''}`, need });
+      }
+    }
+    if (!byId.knowledge.pass) actions.push({ key: 'knowledge', text: `ทำควิซในหน้าบทเรียนให้ถูกอย่างน้อย ${C.quiz_pass}/${C.quiz_total} ข้อ` });
+    if (!byId.goal.pass) actions.push({ key: 'goal', text: `ตั้งเป้าหมายที่ไม่ต้องใช้เงินภายใน ${C.min_horizon_years} ปี` });
+    scoreLever(C.status_bands.ready_min);
+    return { status: st, next: 'ready', nextLabel: 'Investing Ready', rows, actions };
   }
 
   /** งานประจำสัปดาห์ (สร้างจากแผน) */
@@ -561,5 +650,5 @@
   function pct(x) { return (Math.round(x * 1000) / 10).toString().replace(/\.0$/, '') + '%'; }
   function baht(x) { return Math.round(x).toLocaleString('en-US') + ' บาท'; }
 
-  window.CF_ENGINE = { metrics, statusPlan, trinityEligibility, stressTest, lessonNumbers, readinessProfile, criteria, score, status, plan, weeklyTasks, simulate, isProductAllowed, emergencyRule, quizScore, tierOf, recommendedTier, skipWarning, HORIZON_YEARS, pct, baht, HORIZON_LABEL, technicalLevels, simulatedChart, movingAverage, trendLine, partsIn };
+  window.CF_ENGINE = { metrics, explainStatus, statusPlan, trinityEligibility, stressTest, lessonNumbers, readinessProfile, criteria, score, status, plan, weeklyTasks, simulate, isProductAllowed, emergencyRule, quizScore, tierOf, recommendedTier, skipWarning, HORIZON_YEARS, pct, baht, HORIZON_LABEL, technicalLevels, simulatedChart, movingAverage, trendLine, partsIn };
 })();
