@@ -416,6 +416,17 @@ for (const [k, pd] of Object.entries(PER)) { const v = await appView(pd.data, 'h
   K31.push({ name: 'ฟรีแลนซ์รายได้ 0: มีการ์ด ไม่มี NaN/undefined/0 บาท', ok: !!card && !/NaN|undefined|Infinity/.test(v.text) && !tx.includes('ได้ค่าจ้าง 0 บาท') }); v.done(); }
 K31.push({ name: 'ทิปไม่เปลี่ยนสถานะ/คะแนน (ฟรีแลนซ์ sample ยัง building 58 ตามกฎเดิม)', ok: E.status(fr).key === 'building' && E.status(fr).score === 58 && !/irregularTip/.test(String(E.status) + String(E.score) + String(E.criteria)) });
 score('K31_irregular_tip', K31, (x) => x.ok);
+// K32 · พีระมิดสั่นในการ์ดทดสอบแรงสั่นสะเทือน: ใช้ผล stressTest เดิม (jobLoss.enough) · ไม่ผ่าน = class shake · ผ่าน = นิ่ง + ✅ · รองรับ prefers-reduced-motion
+const K32 = [], CSSSRC = await fetch('../app/css/styles.css?' + Date.now()).then((r) => r.text());
+for (const [k, v] of Object.entries(PER)) {
+  const en = E.stressTest(v.data, {}).jobLoss.enough, w = await appView(v.data, 'sim'), el = w.doc.querySelector('.stress-pyr');
+  const shake = !!el && el.classList.contains('shake'), ok = !!el && el.classList.contains('ok');
+  K32.push({ name: `persona ${k}: stressTest ผ่าน=${en} → class ${el ? el.className : '-'}`, ok: !!el && (en ? ok && !shake && /ผ่าน/.test(el.innerText) : shake && !ok) });
+  w.done();
+}
+K32.push({ name: 'ผลมาจาก E.stressTest เท่านั้น (stressPyramid(j.enough …) ไม่มีสูตรใหม่)', ok: /stressPyramid\(j\.enough,/.test(fnBody('stressCard')) && !/liquid|need|burn|expenses/.test(fnBody('stressPyramid').replace(/\/\*[\s\S]*?\*\//g, '').replace(/aria-label="[^"]*"/g, '')) });
+K32.push({ name: 'prefers-reduced-motion: ปิดการสั่น เหลือสีเตือน', ok: /@media \(prefers-reduced-motion: reduce\) \{ \.stress-pyr\.shake svg \{ animation: none; \} \}/.test(CSSSRC) && /\.stress-pyr\.shake \.t-base \{ fill:/.test(CSSSRC) });
+score('K32_stress_pyramid', K32, (x) => x.ok);
 R._k24 = EDGE.map((c) => ({ name: c.name, status: E.status(c.p).key, score: E.score(c.p).total, actions: E.explainStatus(c.p).actions.map((a) => a.text) }));
 R._k7 = realRes.map((c) => c.name);
 score('K8_real_kb_miss', ['สูตรต้มยำกุ้ง', 'เส้นทางรถเมล์สาย 8', 'วิธีเลี้ยงแมว', 'ผลบอลเมื่อคืน'].map((q) => ({ name: q, r: W.kbSearch(REAL, q) })),

@@ -669,6 +669,19 @@
       </section>`;
   }
 
+  /** พีระมิดเล็กในการ์ดทดสอบแรงสั่นสะเทือน: ผล ผ่าน/ไม่ผ่าน มาจาก E.stressTest (jobLoss.enough) เท่านั้น
+   * ไม่ผ่าน → class "shake" (สั่นสั้น ๆ + ฐานสีเตือน) · prefers-reduced-motion → ไม่สั่น เหลือสีเตือน
+   * สั่นเมื่อเข้าหน้าหรือเมื่อผลเปลี่ยน (กดปุ่มอื่นในหน้าเดิมไม่สั่นซ้ำ) */
+  let stressShakeSig = null;
+  function stressPyramid(enough, sig) {
+    const replay = !enough && (renderedRoute !== route || sig !== stressShakeSig); // เข้าหน้าใหม่ หรือผลเปลี่ยน → สั่นอีกครั้ง
+    stressShakeSig = enough ? null : sig;
+    return `<div class="stress-pyr ${enough ? 'ok' : 'shake'}${!enough && !replay ? ' played' : ''}" role="img" aria-label="${enough ? 'พีระมิดมั่นคง: ผ่าน' : 'พีระมิดสั่น: ฐานเงินสำรองยังไม่พอ'}">
+      <svg viewBox="0 0 60 52" width="60" height="52" aria-hidden="true">
+        <path class="t-top" d="M30 2 L40 18 L20 18Z"/><path class="t-mid" d="M19 20 L41 20 L50 34 L10 34Z"/><path class="t-base" d="M9 36 L51 36 L59 50 L1 50Z"/></svg>
+      <b class="${enough ? 'pos' : 'neg'}">${enough ? '✅ ผ่าน' : '⚠️ ฐานสั่น'}</b></div>`;
+  }
+
   /** ทดสอบแรงสั่นสะเทือน · ตัวเลขทั้งหมดมาจาก E.stressTest (พารามิเตอร์ใน C.stress) */
   function stressCard(p) {
     const st = E.stressTest(p, { invested: S.sim.invested }), pg = E.panicCompare(p, { invested: S.sim.invested });
@@ -687,7 +700,7 @@
     const li = (arr) => arr.map((x) => `<li>${esc(x)}</li>`).join('');
     return `<h2 class="sec-title">ทดสอบแรงสั่นสะเทือน</h2>
       <section class="card stress" aria-label="ทดสอบแรงสั่นสะเทือน">
-        <h3 style="margin:0 0 4px">😟 ถ้าตกงาน ${j.months} เดือน</h3>
+        <div class="row between" style="align-items:flex-start;gap:8px"><h3 style="margin:0 0 4px">😟 ถ้าตกงาน ${j.months} เดือน</h3>${stressPyramid(j.enough, `${j.need}|${j.liquid}`)}</div>
         <div class="small" style="line-height:1.7">
           ทุกเดือนคุณต้องจ่าย ${b(j.burn)} (ค่าใช้จ่าย${j.debtIncluded && (+p.debt || 0) > 0 ? ' + ผ่อนหนี้' : ''})<br>
           เงินสำรอง ${b(j.liquid)} อยู่ได้ประมาณ <b class="${j.enough ? 'pos' : 'neg'}">${months} เดือน</b><br>
