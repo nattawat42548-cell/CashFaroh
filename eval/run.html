@@ -491,6 +491,30 @@ const K34 = [], wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const COACHSRC34 = await fetch('../app/js/coach.js?' + Date.now()).then((r) => r.text()), ENG34 = await fetch('../app/js/engine.js?' + Date.now()).then((r) => r.text());
 K34.push({ name: 'ไม่ส่งให้ AI/Trinity และไม่ใช้คิดคะแนน (แชตส่งแค่ question+history · โปรไฟล์ Trinity ไม่มีอาชีพ · engine ไม่อ่าน incomeDetail)', ok: /body: JSON\.stringify\(\{ question, history: history \|\| \[\] \}\)/.test(COACHSRC34) && !/incomeDetail/.test(COACHSRC34 + ENG34) && !JSON.stringify(E.readinessProfile({ ...PER.C.data, incomeDetail: 'XYZ' }, []).fields).includes('XYZ') && E.status({ ...PER.sample.data, incomeType: 'irregular', incomeDetail: 'XYZ' }).score === E.status({ ...PER.sample.data, incomeType: 'irregular' }).score });
 score('K34_income_detail', K34, (x) => x.ok);
+// K35 · ไม่มีหนี้ผ่อน (DTI 0%) แต่ตอบข้อ 5 ว่าบัตรจ่ายไม่เต็ม: หน้าสุขภาพอธิบายเหตุผล · แก้ได้ในฟอร์มแก้ไขตัวเลข · ข้อ 5 เตือนเมื่อข้อ 4 ตอบไม่มีหนี้ · เกณฑ์เดิมไม่เปลี่ยน
+const K35 = [], case35 = { ...PER.C.data, income: 60000, expenses: 7500, debt: 0, liquid: 250000, unpaidCard: true, arrears: false, incomeType: 'mixed', quizCorrect: 5 };
+K35.push({ name: `เกณฑ์เดิม: บัตรจ่ายไม่เต็ม → ภาระหนี้ไม่ผ่านแม้ DTI 0% (${E.criteria(case35).find((c) => c.id === 'debt').state}) · เอาออกแล้วผ่าน (${E.criteria({ ...case35, unpaidCard: false }).find((c) => c.id === 'debt').state})`, ok: E.criteria(case35).find((c) => c.id === 'debt').state === 'fail' && E.criteria({ ...case35, unpaidCard: false }).find((c) => c.id === 'debt').state === 'pass' });
+{
+  const v = await appView(case35, 'health'), dd = v.doc, win = v.f.contentWindow, note = dd.querySelector('.debt-status-note');
+  K35.push({ name: `หน้าสุขภาพมีคำอธิบาย: "${note ? note.innerText.slice(0, 70).replace(/\s+/g, ' ') : '-'}…"`, ok: !!note && /DTI 0%/.test(note.innerText) && /จ่ายไม่เต็มจำนวน/.test(note.innerText) && !/หลังภาษี/.test(dd.body.innerText) });
+  note.querySelector('[data-act="edit"]').click(); await wait(200);
+  const cb = dd.querySelector('form[data-form="edit"] input[name="unpaidCard"]'), was = cb && cb.checked;
+  cb.checked = false; dd.querySelector('form[data-form="edit"] button[type="submit"]').click(); await wait(300);
+  const saved = JSON.parse(win.localStorage.getItem(APPKEY)).profile;
+  K35.push({ name: `ฟอร์มแก้ไขตัวเลขมีช่องติ๊ก (ติ๊กอยู่=${was}) → เอาออกแล้วบันทึก: unpaidCard=${saved.unpaidCard} · ตัวเลขเดิมคงอยู่ (${saved.income}/${saved.expenses}/${saved.debt}) · คำอธิบายหายไป`, ok: was === true && saved.unpaidCard === false && saved.arrears === false && saved.income === 60000 && saved.expenses === 7500 && saved.debt === 0 && !dd.querySelector('.debt-status-note') && E.criteria(saved).find((c) => c.id === 'debt').state === 'pass' });
+  v.done();
+}
+{
+  const v = await appView(PER.sample.data, 'assess'), dd = v.doc;
+  for (const k of [0, 0]) { dd.querySelector(`[data-opt="${k}"]`).click(); await wait(400); }
+  dd.getElementById('qnext').click(); await wait(300); // ข้อ 2 (ติ๊กได้หลายข้อ) → ถัดไป
+  dd.querySelector('[data-opt="0"]').click(); await wait(400); // ข้อ 3
+  dd.querySelector('[data-opt="0"]').click(); await wait(400); // ข้อ 4 ไม่มีหนี้
+  const hint = dd.querySelector('.debt-zero-hint'), qn = (dd.body.innerText.match(/ข้อ (\d+)\/10/) || [])[1];
+  K35.push({ name: `แบบประเมินข้อ ${qn}: ข้อ 4 ตอบไม่มีหนี้ → มีข้อความเตือนให้เลือก "ไม่มี จ่ายครบทุกงวด"=${!!hint}`, ok: qn === '5' && !!hint });
+  v.done();
+}
+score('K35_debt_status_fix', K35, (x) => x.ok);
 R._k24 = EDGE.map((c) => ({ name: c.name, status: E.status(c.p).key, score: E.score(c.p).total, actions: E.explainStatus(c.p).actions.map((a) => a.text) }));
 R._k7 = realRes.map((c) => c.name);
 score('K8_real_kb_miss', ['สูตรต้มยำกุ้ง', 'เส้นทางรถเมล์สาย 8', 'วิธีเลี้ยงแมว', 'ผลบอลเมื่อคืน'].map((q) => ({ name: q, r: W.kbSearch(REAL, q) })),

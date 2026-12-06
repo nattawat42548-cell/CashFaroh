@@ -262,6 +262,7 @@
         ${rows.map(([n, v, c]) => `<div class="flow-row"><span>${n}</span><div class="bar"><i style="width:${(v / max) * 100}%;background:${c}"></i></div><span class="v">${fmt(v)}</span></div>`).join('')}
       </div>
       ${m.leftover < 0 ? `<div class="callout red small" style="margin-top:10px">⚠️ รายจ่ายรวมผ่อนหนี้เกินรายได้ ${b(-m.leftover)}/เดือน</div>` : ''}
+      ${m.debt === 0 && (p.unpaidCard || p.arrears) ? `<div class="callout gold small debt-status-note" style="margin-top:10px">ℹ️ ยอดผ่อนต่อเดือนเป็น 0 (DTI 0%) แต่คุณตอบในแบบประเมินข้อ 5 ว่า<b>${p.unpaidCard ? 'มีหนี้บัตร/สินเชื่อที่จ่ายไม่เต็มจำนวน' : ''}${p.unpaidCard && p.arrears ? ' และ' : ''}${p.arrears ? 'มีหนี้ค้างชำระเกิน 30 วัน' : ''}</b> เกณฑ์ภาระหนี้จึงยังไม่ผ่าน · ถ้าไม่ใช่ กด <button class="link" data-act="edit">✎ แก้ไขตัวเลข</button> แล้วเอาติ๊กออก</div>` : ''}
     </section>
     ${irregularTipCard(p)}
     <div class="gauges">
@@ -298,8 +299,11 @@
   }
 
   function editForm(p) {
-    const f = [['income', 'รายได้/เดือน (หลังภาษี)'], ['expenses', 'ค่าใช้จ่ายจำเป็น/เดือน'], ['debt', 'ผ่อนหนี้รวม/เดือน'], ['liquid', 'เงินที่ถอนได้ทันที']];
+    const f = [['income', 'รายได้/เดือน'], ['expenses', 'ค่าใช้จ่ายจำเป็น/เดือน'], ['debt', 'ผ่อนหนี้รวม/เดือน'], ['liquid', 'เงินที่ถอนได้ทันที']];
     return `<form data-form="edit" style="margin-top:12px">${f.map(([k, l]) => `<div class="field"><label for="f-${k}">${l}</label><div class="input-wrap"><input class="input" id="f-${k}" name="${k}" inputmode="numeric" value="${p[k]}"><span class="unit">บาท</span></div></div>`).join('')}
+      <div class="field"><span class="small"><b>สถานะหนี้</b> (แบบประเมินข้อ 5 · ไม่ติ๊ก = ไม่มี จ่ายครบทุกงวด)</span>
+        <label class="row small" style="gap:8px;margin-top:6px"><input type="checkbox" name="unpaidCard" ${p.unpaidCard ? 'checked' : ''}>มีหนี้บัตร/สินเชื่อที่จ่ายไม่เต็มจำนวน</label>
+        <label class="row small" style="gap:8px;margin-top:6px"><input type="checkbox" name="arrears" ${p.arrears ? 'checked' : ''}>มีหนี้ค้างชำระเกิน 30 วัน</label></div>
       <button class="btn btn-green btn-block" type="submit">บันทึกและคำนวณใหม่</button></form>`;
   }
 
@@ -348,6 +352,7 @@
         ${q.detail && v != null && (q.multi ? multiOn(q, v).some((k) => q.options[k].set[q.key] === q.detail.when) : q.options[v].set[q.key] === q.detail.when) ? `<label class="q-detail" for="q-detail"><span class="small"><b>${esc(q.detail.label)}</b> <span class="tiny">(ไม่บังคับ)</span></span>
           <input id="q-detail" type="text" maxlength="${q.detail.max}" placeholder="${esc(q.detail.placeholder)}" value="${esc(AS.detail || '')}" data-qdetail="1" autocomplete="off"></label>` : ''}
         ${q.hint ? `<p class="tiny" style="margin-top:8px">💡 ${q.hint}</p>` : ''}
+        ${q.key === 'debtStatus' && AS.ans.debt != null && D.questions.find((x) => x.key === 'debt').options[AS.ans.debt].set.debt === 0 ? '<p class="tiny debt-zero-hint" style="margin-top:8px">ℹ️ ข้อ 4 คุณตอบว่าไม่มีหนี้ผ่อน · ถ้าไม่มีหนี้บัตรค้างหรือหนี้ค้างชำระ ให้เลือกข้อแรก "ไม่มี จ่ายครบทุกงวด"</p>' : ''}
       </section>
       <div class="grid2">
         <button class="btn btn-ghost" data-act="qprev" ${AS.i === 0 ? 'disabled' : ''}>← ย้อนกลับ</button>
@@ -1195,7 +1200,8 @@
     }
     if (f.dataset.form === 'edit') {
       const fd = new FormData(f);
-      for (const [k, v] of fd) P()[k] = +String(v).replace(/[^\d]/g, '') || 0;
+      for (const k of ['income', 'expenses', 'debt', 'liquid']) if (fd.has(k)) P()[k] = +String(fd.get(k)).replace(/[^\d]/g, '') || 0;
+      P().unpaidCard = fd.has('unpaidCard'); P().arrears = fd.has('arrears'); // ช่องติ๊กสถานะหนี้ (แบบประเมินข้อ 5)
       editing = false; S.tasksDone = {}; save(); toast('คำนวณใหม่แล้ว'); render();
     }
   });
