@@ -383,7 +383,10 @@
       }
       if (!m.noIncome && m.leftover <= 0) {
         const need = Math.floor(-m.leftover) + 1;
-        actions.push({ key: 'leftover', text: `ลดรายจ่ายหรือยอดผ่อนรวมลงอย่างน้อย ${baht(need)}/เดือน ให้มีเงินเหลือ`, need });
+        const goal = Math.ceil(m.income * C.min_saving_rate);
+        const now = m.leftover < 0 ? `ตอนนี้ใช้เกินรายได้ ${baht(-m.leftover)}/เดือน · ลดรายจ่ายหรือยอดผ่อนลงอย่างน้อย ${baht(need)}/เดือน ให้มีเงินเหลือ`
+          : 'ตอนนี้รายจ่ายรวมยอดผ่อนเท่ากับรายได้พอดี (เงินเหลือ 0 บาท) · ลดรายจ่ายหรือยอดผ่อนลงให้มีเงินเหลือทุกเดือน';
+        actions.push({ key: 'leftover', text: `${now} (เป้าหมายออม ${baht(goal)}/เดือน = ${pct(C.min_saving_rate)} ของรายได้)`, need });
       }
       scoreLever(C.status_bands.building_min);
       return { status: st, next: 'building', nextLabel: 'Building', rows, actions };
