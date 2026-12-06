@@ -639,3 +639,30 @@ details.sess .row { padding: 3px 0; }
   .xp *, .xp *::before, .xp *::after { animation: none !important; transition: none !important; }
   .xv-coin { display: none; }
 }
+
+/* แบบประเมิน 4 หน้า หน้าละ 2 ข้อ (เลื่อนลง) */
+.q-head { padding-bottom: 12px; }
+.q-steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-bottom: 8px; }
+.q-steps i { height: 4px; border-radius: 2px; background: var(--sand-3); }
+.q-steps i.on { background: var(--green); }
+.q-steps i.cur { background: var(--orange); }
+.q-card { scroll-margin-top: 12px; border-left: 4px solid var(--line); transition: border-color .2s; }
+.q-card.done { border-left-color: var(--green); }
+.q-num { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; color: var(--orange); letter-spacing: .3px; }
+.q-ok { display: none; width: 18px; height: 18px; border-radius: 50%; background: var(--green); color: #fff; font-size: 11px; place-items: center; }
+.q-card.done .q-ok { display: inline-grid; }
+.q-card .q-title { margin: 4px 0 10px; font-size: 17px; }
+.q-desc { margin: -4px 0 10px; }
+.q-note { margin: -4px 0 10px; }
+.opt .ol { display: flex; flex-direction: column; gap: 2px; }
+.opt .ex { font-size: 12px; color: var(--ink-3); font-weight: 400; line-height: 1.35; }
+.q-sub { margin-top: 10px; padding-top: 12px; border-top: 1px dashed var(--line); display: flex; flex-direction: column; gap: 8px; }
+.q-parts { display: flex; flex-direction: column; gap: 8px; }
+.q-part { display: grid; grid-template-columns: 1fr 42%; align-items: center; gap: 10px; }
+.q-part > span { display: flex; flex-direction: column; font-size: 15px; }
+.q-part input, .q-exact input { width: 100%; box-sizing: border-box; padding: 11px 12px; border-radius: 12px; border: 1.5px solid var(--line); font: inherit; font-size: 16px; text-align: right; background: #fff; }
+.q-exact input { text-align: left; border-color: var(--line); }
+.q-part input:focus, .q-exact input:focus { outline: none; border-color: var(--orange); }
+.q-total { display: flex; align-items: baseline; gap: 8px; margin-top: 12px; padding: 10px 12px; border-radius: 12px; background: #FFF4E3; font-size: 13px; }
+.q-total b { margin-left: auto; font-size: 18px; font-family: 'Outfit', sans-serif; }
+@media (prefers-reduced-motion: reduce) { .q-card { transition: none; } }

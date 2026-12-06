@@ -455,34 +455,48 @@ for (const x of TOP.filter((x) => !['funds', 'chart'].includes(x.key))) {
 score('K33_invest_topics', K33, (x) => x.ok);
 // K34 · แบบประเมินข้อ 2: เลือก "ไม่แน่นอน" แล้วมีช่องพิมพ์อาชีพ (ไม่บังคับ) · ไม่ข้ามข้ออัตโนมัติ · บันทึกในเครื่อง + แสดงในการ์ดทิป · เลือก "ประจำ" ไม่มีช่อง · ไม่ส่งให้ AI/Trinity · ไม่เปลี่ยนคะแนน
 const K34 = [], wait = (ms) => new Promise((r) => setTimeout(r, ms));
+// ตัวช่วย: ตอบข้อที่ยังไม่ได้ตอบในหน้านี้ด้วยตัวเลือกแรก แล้วกดถัดไป จนเห็นผลการประเมิน (แบบประเมิน 4 หน้า หน้าละ 2 ข้อ)
+const qInput = (win, el, val) => { el.value = val; el.dispatchEvent(new win.Event('input', { bubbles: true })); };
+const finishRest = async (dd, win) => {
+  for (let i = 0; i < 8 && !/ผลการประเมิน/.test(dd.body.innerText); i++) {
+    for (const c of [...dd.querySelectorAll('[data-qcard]:not(.done)')]) {
+      const key = c.dataset.qcard, card = () => dd.querySelector(`[data-qcard="${key}"]`);
+      if (card().querySelector('[data-qpart]')) { qInput(win, card().querySelector('[data-qpart]'), '5000'); continue; }
+      const first = card().querySelector('[data-qo],[data-qm]'); if (first) { first.click(); await wait(250); }
+      const sub = card() && !card().classList.contains('done') && card().querySelector('.q-sub [data-qo],.q-sub [data-qm]'); if (sub) { sub.click(); await wait(250); }
+    }
+    const nx = dd.getElementById('qnext'); if (nx && !nx.disabled) { nx.click(); await wait(300); }
+  }
+};
+const pageOf = (dd) => (dd.body.innerText.match(/หน้า (\d)\/4/) || [])[1];
 {
-  const v = await appView(PER.sample.data, 'assess'), dd = v.doc, win = v.f.contentWindow, qn = () => (dd.body.innerText.match(/ข้อ (\d+)\/10/) || [])[1];
-  dd.querySelector('[data-opt="0"]').click(); await wait(400);
-  const q2 = qn(); dd.querySelector('[data-opt="1"]').click(); await wait(400);
-  const inp = dd.getElementById('q-detail'), stay = qn();
-  K34.push({ name: `เลือก "ไม่แน่นอน" (ข้อ ${q2}) → มีช่องพิมพ์=${!!inp} · อยู่ข้อเดิม=${stay === q2} · ปุ่มถัดไปกดได้โดยไม่ต้องพิมพ์=${!!dd.getElementById('qnext') && !dd.getElementById('qnext').disabled}`, ok: q2 === '2' && !!inp && stay === '2' && !dd.getElementById('qnext').disabled && /ไม่บังคับ/.test(dd.body.innerText) });
-  inp.value = 'กราฟิกฟรีแลนซ์'; inp.dispatchEvent(new win.Event('input', { bubbles: true }));
-  dd.getElementById('qnext').click(); await wait(300);
-  for (let i = 0; i < 12 && !/ผลการประเมิน/.test(dd.body.innerText); i++) { const o = dd.querySelector('[data-opt="0"]'); if (o) o.click(); await wait(320); const nx = dd.getElementById('qnext'); if (nx && /ดูผลลัพธ์/.test(nx.innerText) && !nx.disabled) { nx.click(); await wait(300); } }
+  const v = await appView(PER.sample.data, 'assess'), dd = v.doc, win = v.f.contentWindow;
+  const q1 = (dd.querySelector('[data-qcard="incomeType"] .q-num') || {}).innerText || '';
+  dd.querySelector('[data-qm="incomeType:irregular"]').click(); await wait(400);
+  const inp = dd.getElementById('q-detail'), stay = pageOf(dd);
+  qInput(win, dd.getElementById('q-exact'), '25000'); await wait(100);
+  K34.push({ name: `เลือก "ไม่แน่นอน" (${q1.replace('✓', '').trim()}) → มีช่องพิมพ์=${!!inp} · อยู่หน้าเดิม=${stay === '1'} · ตอบข้อรายได้แล้วปุ่มถัดไปกดได้โดยไม่ต้องพิมพ์อาชีพ=${!dd.getElementById('qnext').disabled}`, ok: /ข้อ 1\/8/.test(q1) && !!inp && stay === '1' && !dd.getElementById('qnext').disabled && /ไม่บังคับ/.test(dd.body.innerText) });
+  qInput(win, dd.getElementById('q-detail'), 'กราฟิกฟรีแลนซ์');
+  await finishRest(dd, win);
   const saved = JSON.parse(win.localStorage.getItem(APPKEY)).profile, tip = dd.querySelector('.irregular-tip');
   K34.push({ name: `ทำแบบประเมินจบ → incomeType=${saved.incomeType} · incomeDetail="${saved.incomeDetail}" · การ์ดทิปแสดง=${!!tip && tip.innerText.includes('กราฟิกฟรีแลนซ์')}`, ok: saved.incomeType === 'irregular' && saved.incomeDetail === 'กราฟิกฟรีแลนซ์' && !!tip && tip.innerText.includes('กราฟิกฟรีแลนซ์') });
   v.done();
 }
 {
-  const v = await appView(PER.sample.data, 'assess'), dd = v.doc, qn = () => (dd.body.innerText.match(/ข้อ (\d+)\/10/) || [])[1];
-  dd.querySelector('[data-opt="0"]').click(); await wait(400); dd.querySelector('[data-opt="0"]').click(); await wait(450);
-  const box = !!dd.getElementById('q-detail');
-  K34.push({ name: `ติ๊ก "ประจำ" อย่างเดียว → ไม่มีช่องพิมพ์=${!box} · อยู่ข้อ ${qn()} (ติ๊กได้หลายข้อ ไม่ข้ามอัตโนมัติ) · ถัดไปกดได้`, ok: !box && qn() === '2' && !dd.getElementById('qnext').disabled }); v.done();
-}
-{ // ติ๊กทั้งสองข้อ → รายได้หลายทาง (mixed) · เกณฑ์ 3 เดือนตาม config · ยังเห็นทิป + ช่องพิมพ์
   const v = await appView(PER.sample.data, 'assess'), dd = v.doc, win = v.f.contentWindow;
-  dd.querySelector('[data-opt="0"]').click(); await wait(400); dd.querySelector('[data-opt="0"]').click(); await wait(150); dd.querySelector('[data-opt="1"]').click(); await wait(150);
+  dd.querySelector('[data-qm="incomeType:salary"]').click(); await wait(450);
+  const box = !!dd.getElementById('q-detail'), before = !dd.getElementById('qnext').disabled;
+  dd.querySelector('[data-qo="income:3"]').click(); await wait(300);
+  K34.push({ name: `ติ๊ก "ประจำ" อย่างเดียว → ไม่มีช่องพิมพ์=${!box} · อยู่หน้า ${pageOf(dd)} (ติ๊กได้หลายข้อ ไม่ข้ามอัตโนมัติ) · ตอบครบ 2 ข้อแล้วถัดไปกดได้`, ok: !box && pageOf(dd) === '1' && !before && !dd.getElementById('qnext').disabled }); v.done();
+}
+{ // ติ๊กทั้งประจำและไม่แน่นอน → รายได้หลายทาง (mixed) · เกณฑ์ 3 เดือนตาม config · ยังเห็นทิป + ช่องพิมพ์
+  const v = await appView(PER.sample.data, 'assess'), dd = v.doc, win = v.f.contentWindow;
+  dd.querySelector('[data-qm="incomeType:salary"]').click(); await wait(150); dd.querySelector('[data-qm="incomeType:irregular"]').click(); await wait(150);
   const both = dd.querySelectorAll('.opt.chk.on').length, inp = dd.getElementById('q-detail');
-  if (inp) { inp.value = 'สอนพิเศษ'; inp.dispatchEvent(new win.Event('input', { bubbles: true })); }
-  dd.getElementById('qnext').click(); await wait(300);
-  for (let i = 0; i < 12 && !/ผลการประเมิน/.test(dd.body.innerText); i++) { const o = dd.querySelector('[data-opt="0"]'); if (o) o.click(); await wait(320); const nx = dd.getElementById('qnext'); if (nx && /ดูผลลัพธ์/.test(nx.innerText) && !nx.disabled) { nx.click(); await wait(300); } }
+  if (inp) qInput(win, inp, 'สอนพิเศษ');
+  await finishRest(dd, win);
   const saved = JSON.parse(win.localStorage.getItem(APPKEY)).profile, tip = dd.querySelector('.irregular-tip'), tt = tip ? tip.innerText : '';
-  K34.push({ name: `ติ๊กทั้งสองข้อ: ติ๊กอยู่ ${both} · ช่องพิมพ์=${!!inp} → incomeType=${saved.incomeType} · ทิป "${tt.slice(0, 60).replace(/\s+/g, ' ')}…"`, ok: both === 2 && !!inp && saved.incomeType === CFG.mixed_income_type && saved.incomeDetail === 'สอนพิเศษ' && /รายได้หลายทาง/.test(tt) && tt.includes('สอนพิเศษ') && tt.includes(CFG.emergency_months_min_gate + ' เดือน') });
+  K34.push({ name: `ติ๊กทั้งสองแบบ: ติ๊กอยู่ ${both} · ช่องพิมพ์=${!!inp} → incomeType=${saved.incomeType} · ทิป "${tt.slice(0, 60).replace(/\s+/g, ' ')}…"`, ok: both === 2 && !!inp && saved.incomeType === CFG.mixed_income_type && saved.incomeDetail === 'สอนพิเศษ' && /รายได้หลายทาง/.test(tt) && tt.includes('สอนพิเศษ') && tt.includes(CFG.emergency_months_min_gate + ' เดือน') });
   v.done();
 }
 { const mx = { ...PER.sample.data, incomeType: CFG.mixed_income_type }, sl = PER.sample.data, tp = E.irregularTip(mx);
@@ -491,7 +505,7 @@ const K34 = [], wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const COACHSRC34 = await fetch('../app/js/coach.js?' + Date.now()).then((r) => r.text()), ENG34 = await fetch('../app/js/engine.js?' + Date.now()).then((r) => r.text());
 K34.push({ name: 'ไม่ส่งให้ AI/Trinity และไม่ใช้คิดคะแนน (แชตส่งแค่ question+history · โปรไฟล์ Trinity ไม่มีอาชีพ · engine ไม่อ่าน incomeDetail)', ok: /body: JSON\.stringify\(\{ question, history: history \|\| \[\] \}\)/.test(COACHSRC34) && !/incomeDetail/.test(COACHSRC34 + ENG34) && !JSON.stringify(E.readinessProfile({ ...PER.C.data, incomeDetail: 'XYZ' }, []).fields).includes('XYZ') && E.status({ ...PER.sample.data, incomeType: 'irregular', incomeDetail: 'XYZ' }).score === E.status({ ...PER.sample.data, incomeType: 'irregular' }).score });
 score('K34_income_detail', K34, (x) => x.ok);
-// K35 · ไม่มีหนี้ผ่อน (DTI 0%) แต่ตอบข้อ 5 ว่าบัตรจ่ายไม่เต็ม: หน้าสุขภาพอธิบายเหตุผล · แก้ได้ในฟอร์มแก้ไขตัวเลข · ข้อ 5 เตือนเมื่อข้อ 4 ตอบไม่มีหนี้ · เกณฑ์เดิมไม่เปลี่ยน
+// K35 · ไม่มีหนี้ผ่อน (DTI 0%) แต่ตอบข้อ 4 (คำถามย่อย) ว่าบัตรจ่ายไม่เต็ม: หน้าสุขภาพอธิบายเหตุผล · แก้ได้ในฟอร์มแก้ไขตัวเลข · ข้อ 5 เตือนเมื่อข้อ 4 ตอบไม่มีหนี้ · เกณฑ์เดิมไม่เปลี่ยน
 const K35 = [], case35 = { ...PER.C.data, income: 60000, expenses: 7500, debt: 0, liquid: 250000, unpaidCard: true, arrears: false, incomeType: 'mixed', quizCorrect: 5 };
 K35.push({ name: `เกณฑ์เดิม: บัตรจ่ายไม่เต็ม → ภาระหนี้ไม่ผ่านแม้ DTI 0% (${E.criteria(case35).find((c) => c.id === 'debt').state}) · เอาออกแล้วผ่าน (${E.criteria({ ...case35, unpaidCard: false }).find((c) => c.id === 'debt').state})`, ok: E.criteria(case35).find((c) => c.id === 'debt').state === 'fail' && E.criteria({ ...case35, unpaidCard: false }).find((c) => c.id === 'debt').state === 'pass' });
 {
@@ -505,13 +519,13 @@ K35.push({ name: `เกณฑ์เดิม: บัตรจ่ายไม่
   v.done();
 }
 {
-  const v = await appView(PER.sample.data, 'assess'), dd = v.doc;
-  for (const k of [0, 0]) { dd.querySelector(`[data-opt="${k}"]`).click(); await wait(400); }
-  dd.getElementById('qnext').click(); await wait(300); // ข้อ 2 (ติ๊กได้หลายข้อ) → ถัดไป
-  dd.querySelector('[data-opt="0"]').click(); await wait(400); // ข้อ 3
-  dd.querySelector('[data-opt="0"]').click(); await wait(400); // ข้อ 4 ไม่มีหนี้
-  const hint = dd.querySelector('.debt-zero-hint'), qn = (dd.body.innerText.match(/ข้อ (\d+)\/10/) || [])[1];
-  K35.push({ name: `แบบประเมินข้อ ${qn}: ข้อ 4 ตอบไม่มีหนี้ → มีข้อความเตือนให้เลือก "ไม่มี จ่ายครบทุกงวด"=${!!hint}`, ok: qn === '5' && !!hint });
+  const v = await appView(PER.sample.data, 'assess'), dd = v.doc, win = v.f.contentWindow;
+  await finishRest(dd, win); // ทำให้มีคำตอบเดิม แล้วเริ่มใหม่ไปหน้า 2
+  win.location.hash = 'home'; await wait(150); win.location.hash = 'assess'; await wait(300);
+  dd.getElementById('qnext').click(); await wait(300);
+  dd.querySelector('[data-qo="debt:0"]').click(); await wait(400); // ข้อ 4 ไม่มีหนี้
+  const card = dd.querySelector('[data-qcard="debt"]'), hint = card && card.querySelector('.debt-zero-hint'), qn = ((card && card.querySelector('.q-num').innerText) || '').match(/ข้อ (\d+)\/8/);
+  K35.push({ name: `แบบประเมินข้อ ${qn && qn[1]} (หน้า ${pageOf(dd)}): ตอบไม่มีหนี้ผ่อน → คำถามย่อยเรื่องหนี้ค้าง/บัตรมีข้อความเตือนให้เลือก "ไม่มี จ่ายครบทุกงวด"=${!!hint}`, ok: qn && qn[1] === '4' && pageOf(dd) === '2' && !!hint });
   v.done();
 }
 score('K35_debt_status_fix', K35, (x) => x.ok);
@@ -562,6 +576,70 @@ K36.push({ name: `ปุ่ม "ถาม AI ฟาโรห์เรื่อ�
 K36.push({ name: 'รองรับ prefers-reduced-motion (ปิดภาพเคลื่อนไหวในอนิเมชั่นอธิบาย)', ok: /prefers-reduced-motion: reduce\)\s*\{\s*\.xp \*/.test(CSSSRC) });
 K36.push({ name: 'คลิปจากทีม (media/) ไม่ถูกเก็บใน cache ของ service worker · ตรวจไฟล์ก่อนแสดงปุ่ม', ok: /pathname\.startsWith\('\/media\/'\)\) return/.test(SWSRC) && /const head = [^\n]*method: 'HEAD'/.test(APPSRC) && /head\(base \+ '\.mp4'\)/.test(fnBody('checkClip')) });
 score('K36_explainers', K36, (x) => x.ok);
+// K38 · แบบประเมิน 4 หน้า หน้าละ 2 ข้อ: ตัวนับ/แถบความคืบหน้าตรงจำนวนจริง · ส่งค่าชุดเดิมเข้า engine · คำตอบค้างเก็บใน localStorage · เกณฑ์/คะแนนไม่เปลี่ยน
+const K38 = [];
+K38.push({ name: `ข้อมูลแบบประเมิน: ${Dd.questions.length} ข้อ · ${Dd.assessPages.length} หน้า · หน้าละ ${Dd.assessPages.map((x) => x.length).join('/')} ข้อ · ทุกข้ออยู่ในหน้าเดียวครั้งเดียว · เลขข้อเรียงตามหน้า`,
+  ok: Dd.questions.length === 8 && Dd.assessPages.length === 4 && Dd.assessPages.every((x) => x.length === 2) && Dd.assessPages.flat().join() === Dd.questions.map((q) => q.key).join() && Dd.questions.every((q, i) => q.n === i + 1) });
+{
+  const v = await appView(PER.sample.data, 'assess'), win = v.f.contentWindow, seen = [];
+  let dd = v.doc;
+  for (let pg = 1; pg <= 4; pg++) {
+    const t = dd.body.innerText, cards = [...dd.querySelectorAll('[data-qcard]')].map((c) => c.querySelector('.q-num').innerText.replace('✓', '').trim());
+    const bar = dd.querySelector('.q-bar'), now = +bar.getAttribute('aria-valuenow');
+    seen.push({ pg, head: (t.match(/หน้า (\d)\/4 · ข้อ (\d)–(\d) จาก 8/) || []).slice(1).join(','), cards: cards.join('|'), now, max: bar.getAttribute('aria-valuemax'), locked: dd.getElementById('qnext').disabled, steps: dd.querySelectorAll('.q-steps i').length });
+    if (pg < 4) { // เปิดหน้าถัดไปแบบยังไม่มีคำตอบ (คำตอบค้าง = หน้า pg+1 ว่าง) แล้วโหลดแอปใหม่
+      const S0 = JSON.parse(win.localStorage.getItem(APPKEY)); S0.assessDraft = { t: Date.now(), page: pg, ans: {}, multi: {}, exact: '', parts: {}, detail: '' }; S0.lastAssessed = null;
+      win.localStorage.setItem(APPKEY, JSON.stringify(S0));
+      await new Promise((r) => { v.f.onload = r; win.location.reload(); }); await wait(300); dd = v.f.contentDocument;
+    }
+  }
+  const okPages = seen.every((x, i) => x.head === `${i + 1},${2 * i + 1},${2 * i + 2}` && x.cards === `ข้อ ${2 * i + 1}/8|ข้อ ${2 * i + 2}/8` && x.max === '8' && x.now === 0 && x.locked && x.steps === 4);
+  K38.push({ name: `ทุกหน้า: หัวหน้า "หน้า n/4 · ข้อ a–b จาก 8" · การ์ด 2 ข้อ · แถบความคืบหน้าเต็ม 8 · ยังไม่ตอบ = ปุ่มถัดไปกดไม่ได้ (${seen.map((x) => x.head).join(' / ')})`, ok: okPages });
+  v.done();
+}
+{
+  const v = await appView(PER.sample.data, 'assess'), dd = v.doc, win = v.f.contentWindow;
+  dd.querySelector('[data-qm="incomeType:freelance"]').click(); await wait(200);
+  const bar1 = +dd.querySelector('.q-bar').getAttribute('aria-valuenow');
+  qInput(win, dd.getElementById('q-exact'), '41000'); await wait(100);
+  const bar2 = +dd.querySelector('.q-bar').getAttribute('aria-valuenow'), hi = dd.querySelector('[data-qo="income:4"]').classList.contains('on');
+  dd.getElementById('qnext').click(); await wait(300);
+  for (const [k, val] of [['home', '6000'], ['food', '5000'], ['travel', '1500'], ['other', '500']]) qInput(win, dd.querySelector(`[data-qpart="${k}"]`), val);
+  const total = dd.querySelector('[data-qtotal]').innerText;
+  dd.querySelector('[data-qo="debt:2"]').click(); await wait(250);
+  const needSub = dd.getElementById('qnext').disabled;
+  dd.querySelector('[data-qo="debtStatus:2"]').click(); await wait(250);
+  const draft = JSON.parse(win.localStorage.getItem(APPKEY)).assessDraft;
+  K38.push({ name: `ตอบแล้วแถบขยับ (${bar1} → ${bar2}) · กรอกรายได้เอง 41,000 แล้วช่วง 30,000–50,000 ติด=${hi} · รวมรายจ่ายแยกหมวด ${total} · ข้อหนี้ต้องตอบคำถามย่อยก่อน=${needSub} · คำตอบค้างอยู่ใน localStorage (หน้า ${draft && draft.page + 1})`,
+    ok: bar1 === 1 && bar2 === 2 && hi && total === '13,000' && needSub && !!draft && draft.page === 1 && draft.parts.food === 5000 && draft.ans.debtStatus === 2 });
+  await new Promise((r) => { v.f.onload = r; win.location.reload(); }); await wait(300);
+  const d2 = v.f.contentDocument, rest = /หน้า 2\/4/.test(d2.body.innerText) && d2.querySelector('[data-qpart="home"]').value === '6000' && !d2.getElementById('qnext').disabled;
+  K38.push({ name: `ปิด/เปิดแอปใหม่ระหว่างทำ → กลับมาหน้าเดิมพร้อมคำตอบ=${rest}`, ok: rest });
+  d2.getElementById('qnext').click(); await wait(300);
+  d2.querySelector('[data-qo="liquid:3"]').click(); await wait(250); d2.querySelector('[data-qo="horizon:3"]').click(); await wait(250);
+  const p3 = d2.body.innerText, ex = /เช่น เงินเกษียณ/.test(p3) && /ยิ่งปล่อยไว้ได้นาน/.test(p3);
+  d2.getElementById('qnext').click(); await wait(300);
+  d2.querySelector('[data-qo="expHas:1"]').click(); await wait(250);
+  const subN = d2.querySelectorAll('[data-qm^="experienceTypes:"]').length, lockNoType = d2.getElementById('qnext').disabled;
+  d2.querySelector('[data-qm="experienceTypes:fund"]').click(); await wait(200); d2.querySelector('[data-qo="drawdown:2"]').click(); await wait(250);
+  d2.getElementById('qnext').click(); await wait(400);
+  const S2 = JSON.parse(win.localStorage.getItem(APPKEY)), p = S2.profile;
+  const want = { incomeType: 'freelance', income: 41000, expenses: 13000, debt: 4500, unpaidCard: false, arrears: true, liquid: 80000, horizon: 'gt5', experience: 'fund', drawdown: 'hold' };
+  const diff = Object.entries(want).filter(([k, x]) => p[k] !== x).map(([k]) => `${k}=${p[k]}`);
+  K38.push({ name: `ข้อ 6 มีคำอธิบาย+ตัวอย่าง=${ex} · ข้อ 7 เลือก "เคยลงทุน" กางตัวเลือกย่อย ${subN} ข้อ และต้องเลือกอย่างน้อย 1=${lockNoType} · ค่าที่บันทึกตรงชุดเดิมของ engine (ไม่ตรง: ${diff.join(', ') || '-'}) · ลบคำตอบค้างหลังจบ=${!S2.assessDraft}`,
+    ok: ex && subN === 6 && lockNoType && !diff.length && !S2.assessDraft });
+  const st = E.status(p), shown = d2.querySelector('.pyr-score') && d2.querySelector('.pyr-score').innerText;
+  K38.push({ name: `ผลหน้าจอมาจาก CF_ENGINE: คะแนน ${st.score} สถานะ ${st.key} (อาร์เรียร์ → โหมดปกป้อง) · หน้าผลแสดง ${shown && shown.split('/')[0]}`, ok: !!shown && shown.startsWith(String(st.score)) && st.key === 'preparing' && !/NaN|undefined/.test(d2.body.innerText) });
+  v.done();
+}
+{ // แปลงแหล่งรายได้/ประสบการณ์ → ค่าเดิม (เกณฑ์เงินสำรองตาม config เหมือนเดิม)
+  const APP38 = APPSRC;
+  K38.push({ name: 'แหล่งรายได้: ประจำอย่างเดียว=salary · ไม่แน่นอนทางเดียว=ค่านั้น · ไม่แน่นอนหลายทาง=irregular · ประจำ+ไม่แน่นอน=config.mixed_income_type · ทุกค่าที่ไม่แน่นอนอยู่ใน config.irregular_income_types',
+    ok: /if \(!irr\.length\) return 'salary';/.test(APP38) && /if \(src\.includes\('salary'\)\) return C\.mixed_income_type;/.test(APP38) && /return irr\.length === 1 \? irr\[0\] : 'irregular';/.test(APP38)
+      && Dd.questions.find((q) => q.key === 'incomeType').options.every((o) => o.set.incomeType === 'salary' || CFG.irregular_income_types.includes(o.set.incomeType)) });
+  K38.push({ name: 'engine.js และเกณฑ์ใน config.js ไม่ได้อ่านค่าใหม่ของหน้าแบบประเมิน (incomeSources / expenseParts / experienceTypes / assessDraft)', ok: !/incomeSources|expenseParts|experienceTypes|assessDraft/.test(ENGSRC) });
+}
+score('K38_assess_pages', K38, (x) => x.ok);
 R._k24 = EDGE.map((c) => ({ name: c.name, status: E.status(c.p).key, score: E.score(c.p).total, actions: E.explainStatus(c.p).actions.map((a) => a.text) }));
 R._k7 = realRes.map((c) => c.name);
 score('K8_real_kb_miss', ['สูตรต้มยำกุ้ง', 'เส้นทางรถเมล์สาย 8', 'วิธีเลี้ยงแมว', 'ผลบอลเมื่อคืน'].map((q) => ({ name: q, r: W.kbSearch(REAL, q) })),
