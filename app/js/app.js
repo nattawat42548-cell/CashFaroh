@@ -148,7 +148,7 @@
     const ex = t.hasIncome
       ? `เช่น ได้ค่าจ้าง ${b(t.income)} กันไว้ ${pc(t.rate)} = <b>${b(t.amount)}</b>`
       : `เช่น ได้ค่าจ้างครั้งไหน กันไว้ ${pc(t.rate)} ของครั้งนั้นก่อนใช้ (กรอกรายได้ต่อเดือนในหน้าสุขภาพการเงินเพื่อดูตัวอย่างเป็นบาท)`;
-    return `<section class="callout gold small irregular-tip" aria-label="ทิปรายได้ไม่แน่นอน"><b>💼 รายได้ไม่แน่นอน:</b> ลองกันเงินเป็น % ของเงินที่ได้รับแต่ละครั้ง ${ex} · เดือนไหนไม่มีเงินเข้าก็ไม่ผิดแผน
+    return `<section class="callout gold small irregular-tip" aria-label="ทิปรายได้ไม่แน่นอน"><b>💼 รายได้ไม่แน่นอน${p.incomeDetail ? ` (${esc(p.incomeDetail)})` : ''}:</b> ลองกันเงินเป็น % ของเงินที่ได้รับแต่ละครั้ง ${ex} · เดือนไหนไม่มีเงินเข้าก็ไม่ผิดแผน
       <div style="margin-top:6px">เกณฑ์เงินสำรองขั้นต่ำของคุณคือ <b>${t.minMonths} เดือน</b>ของค่าใช้จ่าย (รายได้ประจำใช้ ${t.regularMinMonths} เดือน) <button class="link" data-lesson="L6">📚 บทเรียนเงินสำรอง →</button></div>
       <div class="tiny" style="margin-top:4px">เป็นคำแนะนำเรื่องการออม ไม่ใช่การชี้ชวนผลิตภัณฑ์ · ตัวอย่างใช้รายได้ต่อเดือนของคุณ · คลังความรู้ CashFaroh: เงินสำรองฉุกเฉิน, ธุรกิจและฟรีแลนซ์เบื้องต้น</div></section>`;
   }
@@ -313,7 +313,7 @@
   }
   function startAssess() {
     const p = P();
-    AS.i = 0; AS.done = false; AS.ans = {}; AS.pre = {};
+    AS.i = 0; AS.done = false; AS.ans = {}; AS.pre = {}; AS.detail = p.incomeDetail || '';
     if (S.lastAssessed) D.questions.forEach((q) => { const k = matchOption(q, p); if (k >= 0) AS.ans[q.key] = AS.pre[q.key] = k; });
   }
   function assess() {
@@ -329,6 +329,8 @@
         <div class="q-title">${q.q}</div>
         ${q.unit ? `<p class="tiny" style="margin:-4px 0 10px">หน่วย: ${q.unit} · เลือกช่วงที่ใกล้เคียง</p>` : ''}
         <div class="opt-grid ${q.options.length > 4 ? 'two' : ''}">${q.options.map((o, k) => `<button class="opt ${v === k ? 'on' : ''}" data-opt="${k}" aria-pressed="${v === k}"><span class="rd"></span>${o.l}</button>`).join('')}</div>
+        ${q.detail && v != null && q.options[v].set[q.key] === q.detail.when ? `<label class="q-detail" for="q-detail"><span class="small"><b>${esc(q.detail.label)}</b> <span class="tiny">(ไม่บังคับ)</span></span>
+          <input id="q-detail" type="text" maxlength="${q.detail.max}" placeholder="${esc(q.detail.placeholder)}" value="${esc(AS.detail || '')}" data-qdetail="1" autocomplete="off"></label>` : ''}
         ${q.hint ? `<p class="tiny" style="margin-top:8px">💡 ${q.hint}</p>` : ''}
       </section>
       <div class="grid2">
@@ -341,6 +343,9 @@
     const p = P();
     // ข้อที่ไม่ได้เปลี่ยนคำตอบ เก็บตัวเลขเดิมไว้ (อาจเป็นตัวเลขจริงที่แก้ในหน้าสุขภาพการเงิน)
     D.questions.forEach((q) => { const k = AS.ans[q.key]; if (k != null && k !== AS.pre[q.key]) Object.assign(p, q.options[k].set); });
+    // ข้อความอาชีพ (รายได้ไม่แน่นอน) เก็บเฉพาะเมื่อยังเป็นรายได้ไม่แน่นอน · ใช้แสดงผลในเครื่องเท่านั้น
+    const det = String(AS.detail || '').trim().slice(0, 60);
+    if (C.irregular_income_types.includes(p.incomeType) && det) p.incomeDetail = det; else delete p.incomeDetail;
     ['saving', 'overspend', 'survive', 'insurance', 'goalAmount'].forEach((k) => delete p[k]); // คำถามชุดเก่า ไม่ใช้แล้ว
     S.lastAssessed = Date.now(); S.tasksDone = {}; S.skipAck = {};
     save(); AS.done = true;
@@ -908,7 +913,7 @@
       <section class="card"><h2>🔒 ความเป็นส่วนตัวและข้อมูลของคุณ (PDPA)</h2>
         <div class="tbl"><table class="mini">
           <tr><th>ข้อมูล · ใช้ทำอะไร</th><th>เก็บที่ไหน · ใครเข้าถึงได้</th><th>นานเท่าไร · ลบอย่างไร</th></tr>
-          <tr><td>รายได้ ค่าใช้จ่าย หนี้ เงินสำรอง คำตอบแบบประเมิน ควิซ · คำนวณสุขภาพการเงินและคะแนน</td><td><b>ในเครื่องคุณเท่านั้น</b> (localStorage ของเบราว์เซอร์) · เฉพาะคนที่ใช้เครื่อง/เบราว์เซอร์นี้ ทีม CashFaroh มองไม่เห็น</td><td>จนกว่าคุณจะลบ · ปุ่ม "ถอนความยินยอม + ลบทั้งหมด" ด้านล่าง หรือล้างข้อมูลเบราว์เซอร์</td></tr>
+          <tr><td>รายได้ ค่าใช้จ่าย หนี้ เงินสำรอง คำตอบแบบประเมิน (รวมอาชีพที่พิมพ์เอง ถ้ามี) ควิซ · คำนวณสุขภาพการเงินและคะแนน</td><td><b>ในเครื่องคุณเท่านั้น</b> (localStorage ของเบราว์เซอร์) · เฉพาะคนที่ใช้เครื่อง/เบราว์เซอร์นี้ ทีม CashFaroh มองไม่เห็น</td><td>จนกว่าคุณจะลบ · ปุ่ม "ถอนความยินยอม + ลบทั้งหมด" ด้านล่าง หรือล้างข้อมูลเบราว์เซอร์</td></tr>
           <tr><td>ประวัติแชตกับ AI · แสดงบทสนทนาต่อเนื่อง</td><td>ในเครื่องคุณ</td><td>เก็บ 30 ข้อความล่าสุด · ลบด้วยปุ่มล้างแชต หรือปุ่มลบทั้งหมด</td></tr>
           <tr><td>บันทึกการทำงานของ AI (Audit Log) · ตรวจสอบย้อนหลังว่า AI ตอบอะไร</td><td>ในเครื่องคุณ</td><td>ลบอัตโนมัติเมื่อครบ ${AUDIT_DAYS} วัน · หรือปุ่มลบทั้งหมด</td></tr>
           <tr><td>คำถามที่พิมพ์ถาม AI ฟาโรห์ (เฉพาะคำถามที่ต้องค้นฐานความรู้)</td><td>ส่งผ่าน HTTPS ไปเซิร์ฟเวอร์ของทีม (Vercel) แล้วต่อไป <b>Cloudflare Workers AI</b> · ทีมผู้ดูแลเซิร์ฟเวอร์เห็นข้อความคำถาม 200 ตัวอักษรแรกใน log ของระบบ</td><td>เซิร์ฟเวอร์ไม่ได้เก็บลงฐานข้อมูล · log ของระบบเก็บตามระยะของ Vercel · ฝั่ง AI <b>เป็นไปตามเงื่อนไขของผู้ให้บริการ</b> (<a href="https://developers.cloudflare.com/workers-ai/platform/data-usage/" target="_blank" rel="noopener noreferrer">นโยบายข้อมูลของ Cloudflare Workers AI</a>)</td></tr>
@@ -1074,6 +1079,8 @@
     if (d.suit) { P().riskLevel = +d.suit; P().suitabilityDone = true; save(); sheetState.open = null; toast(`บันทึกผล: รับความเสี่ยงได้ระดับ ${d.suit}`); return render(); }
     if (d.opt !== undefined) {
       const q = D.questions[AS.i]; AS.ans[q.key] = +d.opt; render();
+      // ตัวเลือกที่มีช่องพิมพ์เพิ่ม (รายได้ไม่แน่นอน) → ไม่ข้ามข้ออัตโนมัติ ให้พิมพ์แล้วกด "ถัดไป" เอง
+      if (q.detail && q.options[+d.opt].set[q.key] === q.detail.when) { const inp = document.getElementById('q-detail'); if (inp && matchMedia('(hover: hover)').matches) inp.focus(); return; }
       // กดเลือกแล้วไปข้อถัดไปอัตโนมัติ (ข้อสุดท้ายให้กด "ดูผลลัพธ์" เอง)
       if (AS.i < D.questions.length - 1) { const at = AS.i; setTimeout(() => { if (route === 'assess' && !AS.done && AS.i === at) { AS.i++; go('assess'); } }, 220); }
       return;
@@ -1135,6 +1142,8 @@
   });
   function keepScroll() { render(); } // render() คงตำแหน่งเลื่อนเองเมื่ออยู่หน้าเดิม
 
+  // ช่องพิมพ์อาชีพในแบบประเมิน: เก็บค่าระหว่างพิมพ์ ไม่วาดหน้าใหม่ (ไม่ให้เคอร์เซอร์หลุด)
+  $app.addEventListener('input', (e) => { if (e.target.dataset && e.target.dataset.qdetail) AS.detail = e.target.value; });
   $app.addEventListener('change', (e) => {
     const t = e.target;
     if (t.id === 'wconsent') { S.consent = t.checked; save(); return render(); }

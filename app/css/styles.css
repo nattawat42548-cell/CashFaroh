@@ -533,3 +533,7 @@ details.sess .row { padding: 3px 0; }
 .invest-tile .tiny { font-size: 10.5px; line-height: 1.35; opacity: .8; }
 .invest-tile:active .ic, .invest-tile:hover .ic { background: #FFE2A0; }
 .kb-topic h3 { font-size: 16px; }
+
+/* แบบประเมิน: ช่องพิมพ์อาชีพเมื่อเลือกรายได้ไม่แน่นอน */
+.q-detail { display: flex; flex-direction: column; gap: 6px; margin-top: 12px; }
+.q-detail input { width: 100%; box-sizing: border-box; padding: 12px 14px; border-radius: 14px; border: 1.5px solid var(--orange, #EE6F1E); font: inherit; font-size: 15px; background: #fff; }

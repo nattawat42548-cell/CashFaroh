@@ -453,6 +453,30 @@ for (const x of TOP.filter((x) => !['funds', 'chart'].includes(x.key))) {
   K33.push({ name: `หมวด ${x.title}: การ์ดความรู้ ${n}/${x.kb.length} · ปุ่มกลับ=${back}`, ok: n === x.kb.length && back && !bad });
 }
 score('K33_invest_topics', K33, (x) => x.ok);
+// K34 · แบบประเมินข้อ 2: เลือก "ไม่แน่นอน" แล้วมีช่องพิมพ์อาชีพ (ไม่บังคับ) · ไม่ข้ามข้ออัตโนมัติ · บันทึกในเครื่อง + แสดงในการ์ดทิป · เลือก "ประจำ" ไม่มีช่อง · ไม่ส่งให้ AI/Trinity · ไม่เปลี่ยนคะแนน
+const K34 = [], wait = (ms) => new Promise((r) => setTimeout(r, ms));
+{
+  const v = await appView(PER.sample.data, 'assess'), dd = v.doc, win = v.f.contentWindow, qn = () => (dd.body.innerText.match(/ข้อ (\d+)\/10/) || [])[1];
+  dd.querySelector('[data-opt="0"]').click(); await wait(400);
+  const q2 = qn(); dd.querySelector('[data-opt="1"]').click(); await wait(400);
+  const inp = dd.getElementById('q-detail'), stay = qn();
+  K34.push({ name: `เลือก "ไม่แน่นอน" (ข้อ ${q2}) → มีช่องพิมพ์=${!!inp} · อยู่ข้อเดิม=${stay === q2} · ปุ่มถัดไปกดได้โดยไม่ต้องพิมพ์=${!!dd.getElementById('qnext') && !dd.getElementById('qnext').disabled}`, ok: q2 === '2' && !!inp && stay === '2' && !dd.getElementById('qnext').disabled && /ไม่บังคับ/.test(dd.body.innerText) });
+  inp.value = 'กราฟิกฟรีแลนซ์'; inp.dispatchEvent(new win.Event('input', { bubbles: true }));
+  dd.getElementById('qnext').click(); await wait(300);
+  for (let i = 0; i < 12 && !/ผลการประเมิน/.test(dd.body.innerText); i++) { const o = dd.querySelector('[data-opt="0"]'); if (o) o.click(); await wait(320); const nx = dd.getElementById('qnext'); if (nx && /ดูผลลัพธ์/.test(nx.innerText) && !nx.disabled) { nx.click(); await wait(300); } }
+  const saved = JSON.parse(win.localStorage.getItem(APPKEY)).profile, tip = dd.querySelector('.irregular-tip');
+  K34.push({ name: `ทำแบบประเมินจบ → incomeType=${saved.incomeType} · incomeDetail="${saved.incomeDetail}" · การ์ดทิปแสดง=${!!tip && tip.innerText.includes('กราฟิกฟรีแลนซ์')}`, ok: saved.incomeType === 'irregular' && saved.incomeDetail === 'กราฟิกฟรีแลนซ์' && !!tip && tip.innerText.includes('กราฟิกฟรีแลนซ์') });
+  v.done();
+}
+{
+  const v = await appView(PER.sample.data, 'assess'), dd = v.doc, qn = () => (dd.body.innerText.match(/ข้อ (\d+)\/10/) || [])[1];
+  dd.querySelector('[data-opt="0"]').click(); await wait(400); dd.querySelector('[data-opt="0"]').click(); await wait(80);
+  const box = !!dd.getElementById('q-detail'); await wait(400);
+  K34.push({ name: `เลือก "ประจำ" → ไม่มีช่องพิมพ์=${!box} · ข้ามไปข้อ ${qn()} อัตโนมัติเหมือนเดิม`, ok: !box && qn() === '3' }); v.done();
+}
+const COACHSRC34 = await fetch('../app/js/coach.js?' + Date.now()).then((r) => r.text()), ENG34 = await fetch('../app/js/engine.js?' + Date.now()).then((r) => r.text());
+K34.push({ name: 'ไม่ส่งให้ AI/Trinity และไม่ใช้คิดคะแนน (แชตส่งแค่ question+history · โปรไฟล์ Trinity ไม่มีอาชีพ · engine ไม่อ่าน incomeDetail)', ok: /body: JSON\.stringify\(\{ question, history: history \|\| \[\] \}\)/.test(COACHSRC34) && !/incomeDetail/.test(COACHSRC34 + ENG34) && !JSON.stringify(E.readinessProfile({ ...PER.C.data, incomeDetail: 'XYZ' }, []).fields).includes('XYZ') && E.status({ ...PER.sample.data, incomeType: 'irregular', incomeDetail: 'XYZ' }).score === E.status({ ...PER.sample.data, incomeType: 'irregular' }).score });
+score('K34_income_detail', K34, (x) => x.ok);
 R._k24 = EDGE.map((c) => ({ name: c.name, status: E.status(c.p).key, score: E.score(c.p).total, actions: E.explainStatus(c.p).actions.map((a) => a.text) }));
 R._k7 = realRes.map((c) => c.name);
 score('K8_real_kb_miss', ['สูตรต้มยำกุ้ง', 'เส้นทางรถเมล์สาย 8', 'วิธีเลี้ยงแมว', 'ผลบอลเมื่อคืน'].map((q) => ({ name: q, r: W.kbSearch(REAL, q) })),
