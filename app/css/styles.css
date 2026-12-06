@@ -499,3 +499,7 @@ details.sess .row { padding: 3px 0; }
 .plan3 .link { margin-top: 2px; }
 .ready-note { color: var(--muted, #7a6a55); line-height: 1.55; }
 .cert-not-suit { color: var(--red, #D9452F); }
+/* จุดยืนหลักบนหน้าแรก (config.home_tagline) · 2 บรรทัดที่ 375px */
+.hero .tagline { display: block; font-size: 12.5px; line-height: 1.55; letter-spacing: -0.1px; }
+.hero .tagline span { white-space: nowrap; }
+@media (max-width: 370px) { .hero .tagline { font-size: 11.5px; } }

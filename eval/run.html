@@ -310,6 +310,11 @@ K26.push({ name: 'แถวส่งต่อ Trinity ในตาราง PDPA
 K26.push({ name: 'ไม่มีคำว่า Gemini / นิรนาม / anonymous ในโค้ดและเอกสาร · มี docs/PRIVACY.md', ok: DOCS.privacy.length > 500 && !/gemini|anonymous|นิรนาม(?!" )/i.test(APPSRC2 + COACHSRC2 + WSRC + DOCS.plan + DOCS.readme + DOCS.mobile) && /แปลงรหัสเพื่อลดการระบุตัวตน/.test(DOCS.privacy) });
 K26.push({ name: 'ข้อความในแอป/แผงเหตุผลไม่อ้างว่า "ไม่แนบตัวเลข" แบบเกินจริง', ok: !/ไม่แนบตัวเลขการเงินของคุณ|ตัวเลขการเงินส่วนตัวของคุณไม่ถูกส่งออกไป/.test(APPSRC2 + COACHSRC2) });
 score('K26_pdpa_matches_system', K26, (x) => x.ok);
+// K27 · จุดยืนหลักบนหน้าแรก (ส่วน 7.2): ข้อความจาก config · ไม่เกิน 2 บรรทัด · home() แสดงจริง ไม่ hardcode
+const K27 = [], TAG = CFG.home_tagline || [];
+K27.push({ name: 'config.home_tagline = จุดยืนหลัก "แอปอื่นถามว่าคุณอยากซื้ออะไร CashFaroh ถามว่าคุณพร้อมหรือยัง" (≤ 2 บรรทัด)', ok: Array.isArray(TAG) && TAG.length >= 1 && TAG.length <= 2 && TAG.join(' ') === 'แอปอื่นถามว่าคุณอยากซื้ออะไร CashFaroh ถามว่าคุณพร้อมหรือยัง' });
+K27.push({ name: 'หน้าแรก (home) แสดง C.home_tagline ใน hero และไม่ hardcode ประโยคใน app.js', ok: /hero\(\{[^\n]*C\.home_tagline/.test(fnBody('home')) && !/แอปอื่นถามว่าคุณอยากซื้ออะไร/.test(APPSRC) });
+score('K27_home_tagline', K27, (x) => x.ok);
 R._k24 = EDGE.map((c) => ({ name: c.name, status: E.status(c.p).key, score: E.score(c.p).total, actions: E.explainStatus(c.p).actions.map((a) => a.text) }));
 R._k7 = realRes.map((c) => c.name);
 score('K8_real_kb_miss', ['สูตรต้มยำกุ้ง', 'เส้นทางรถเมล์สาย 8', 'วิธีเลี้ยงแมว', 'ผลบอลเมื่อคืน'].map((q) => ({ name: q, r: W.kbSearch(REAL, q) })),

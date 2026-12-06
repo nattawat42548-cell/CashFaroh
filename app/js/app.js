@@ -175,7 +175,7 @@
     const efPct = Math.min(100, (m.liquid / Math.max(1, m.emergency_target)) * 100);
     const due = S.lastAssessed ? Math.max(0, C.reassess_months * 30 - Math.floor((Date.now() - S.lastAssessed) / 864e5)) : null;
     const nm = { preparing: 'ฐานพีระมิดยังต้องเสริม เริ่มจากจัดการหนี้และกระแสเงินสด', building: 'คุณกำลังก่อพีระมิดขึ้นไป เติมเงินสำรองและความรู้อีกนิด', ready: 'ยอดพีระมิดทองคำพร้อมแล้ว! ไปขั้นตอน Suitability ได้เลย' }[st.key];
-    return `${hero({ title: 'สวัสดีครับ 👋', sub: 'วันนี้คุณพร้อมสร้างความมั่งคั่งแล้วหรือยัง?', art: true })}
+    return `${hero({ title: 'สวัสดีครับ 👋', sub: `<b class="tagline">${C.home_tagline.map((t) => `<span>${esc(t)}</span>`).join('<br>')}</b>`, art: true })}
     <section class="card lift egypt fade-in">
       <div class="pyramid-wrap">
         ${pyramidSVG(st.score, st.key)}
