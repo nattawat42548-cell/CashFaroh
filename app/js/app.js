@@ -141,6 +141,17 @@
       </div><div class="tiny" style="margin-top:6px">ที่มา: <a href="https://www.bot.or.th/th/news-and-media/news/news-20230428.html" target="_blank" rel="noopener noreferrer">ธปท. เรื่องคลินิกแก้หนี้</a> (คลังความรู้ CashFaroh: หนี้และทางช่วยเหลือ)
       </div>`;
   }
+  /** ทิปรายได้ไม่แน่นอน (แสดงเฉพาะ irregular_income_types) · ตัวเลขจาก E.irregularTip */
+  function irregularTipCard(p) {
+    const t = E.irregularTip(p);
+    if (!t) return '';
+    const ex = t.hasIncome
+      ? `เช่น ได้ค่าจ้าง ${b(t.income)} กันไว้ ${pc(t.rate)} = <b>${b(t.amount)}</b>`
+      : `เช่น ได้ค่าจ้างครั้งไหน กันไว้ ${pc(t.rate)} ของครั้งนั้นก่อนใช้ (กรอกรายได้ต่อเดือนในหน้าสุขภาพการเงินเพื่อดูตัวอย่างเป็นบาท)`;
+    return `<section class="callout gold small irregular-tip" aria-label="ทิปรายได้ไม่แน่นอน"><b>💼 รายได้ไม่แน่นอน:</b> ลองกันเงินเป็น % ของเงินที่ได้รับแต่ละครั้ง ${ex} · เดือนไหนไม่มีเงินเข้าก็ไม่ผิดแผน
+      <div style="margin-top:6px">เกณฑ์เงินสำรองขั้นต่ำของคุณคือ <b>${t.minMonths} เดือน</b>ของค่าใช้จ่าย (รายได้ประจำใช้ ${t.regularMinMonths} เดือน) <button class="link" data-lesson="L6">📚 บทเรียนเงินสำรอง →</button></div>
+      <div class="tiny" style="margin-top:4px">เป็นคำแนะนำเรื่องการออม ไม่ใช่การชี้ชวนผลิตภัณฑ์ · ตัวอย่างใช้รายได้ต่อเดือนของคุณ · คลังความรู้ CashFaroh: เงินสำรองฉุกเฉิน, ธุรกิจและฟรีแลนซ์เบื้องต้น</div></section>`;
+  }
   /** ความหมายของ Investing Ready (ข้อความจาก config) · แสดงทุกหน้าที่แสดงสถานะ */
   function readyNote(style = '') { return `<p class="tiny ready-note" role="note" style="${style}">ℹ️ ${esc(C.ready_meaning_text)}</p>`; }
   /** แผน 3 ข้อตามสถานะ (การกระทำ ไม่ใช่ผลิตภัณฑ์) · ข้อความและตัวเลขจาก E.statusPlan */
@@ -200,6 +211,7 @@
     </section>
 
     ${protectNote(st, 'home')}
+    ${irregularTipCard(p)}
     ${planCard(p)}
 
     <h2 class="sec-title"><span class="glyph">𓉴</span>My Wealth Journey</h2>
@@ -251,6 +263,7 @@
       </div>
       ${m.leftover < 0 ? `<div class="callout red small" style="margin-top:10px">⚠️ รายจ่ายรวมผ่อนหนี้เกินรายได้ ${b(-m.leftover)}/เดือน</div>` : ''}
     </section>
+    ${irregularTipCard(p)}
     <div class="gauges">
       <div class="gauge">
         <svg viewBox="0 0 120 70" width="120" height="70"><path d="M10 64 A50 50 0 0 1 110 64" fill="none" stroke="#FCE9C4" stroke-width="12" stroke-linecap="round"/>
@@ -344,6 +357,7 @@
         ${readyNote('text-align:left;margin:8px 0 0')}
       </section>
       ${protectNote(st, 'assess')}
+      ${irregularTipCard(p)}
       ${whyCard(p)}
       ${planCard(p)}
       <section class="card"><h2><span class="glyph">𓉴</span>เริ่มเล็ก โตตามฐาน</h2>

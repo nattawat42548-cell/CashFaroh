@@ -398,6 +398,24 @@ for (const [k, pd] of [...Object.entries(PER).map(([k, v]) => [k, v.data]), ['sa
 { const v = await appView(PER.sample.data, 'home'), links = v.doc.querySelectorAll('[data-lesson]').length;
   K30.push({ name: `สถานะอื่น (sample) ไม่มีลิงก์บทระดับฐานในแผน (${links})`, ok: links === 0 }); v.done(); }
 score('K30_level_lessons', K30, (x) => x.ok);
+// K31 · ทิปรายได้ไม่แน่นอน: เห็นเฉพาะ irregular_income_types · % จาก config · ตัวอย่างจากรายได้ผู้ใช้ · เกณฑ์เงินสำรอง 6 เดือน · รายได้ 0 ไม่มี NaN · ไม่เปลี่ยนสถานะ/คะแนน
+const K31 = [], tipRate = CFG.irregular_set_aside_rate != null ? CFG.irregular_set_aside_rate : CFG.min_saving_rate;
+for (const t of CFG.irregular_income_types) {
+  const tp = E.irregularTip({ ...PER.sample.data, incomeType: t });
+  K31.push({ name: `engine: ${t} → กัน ${E.pct(tp && tp.rate)} ของ ${bt(25000)} = ${tp && bt(tp.amount)} · ขั้นต่ำ ${tp && tp.minMonths} เดือน`, ok: !!tp && tp.rate === tipRate && tp.amount === Math.round(25000 * tipRate) && tp.minMonths === CFG.emergency_months_min_irregular });
+}
+K31.push({ name: 'engine: รายได้ประจำ (salary) ไม่มีทิป', ok: E.irregularTip(PER.sample.data) === null && Object.values(PER).every((v) => E.irregularTip(v.data) === null) });
+const fr = { ...PER.sample.data, incomeType: 'freelance' };
+for (const hash of ['home', 'health']) {
+  const v = await appView(fr, hash), card = v.doc.querySelector('.irregular-tip'), tx = card ? card.innerText : '';
+  K31.push({ name: `หน้า ${hash} (ฟรีแลนซ์): การ์ดทิป=${!!card} · "${tx.slice(0, 90).replace(/\s+/g, ' ')}…"`, ok: !!card && tx.includes('ได้ค่าจ้าง ' + bt(25000)) && tx.includes(E.pct(tipRate) + ' = ' + bt(2500)) && tx.includes(CFG.emergency_months_min_irregular + ' เดือน') && /ไม่ผิดแผน/.test(tx) && /ไม่ใช่การชี้ชวนผลิตภัณฑ์/.test(tx) });
+  v.done();
+}
+for (const [k, pd] of Object.entries(PER)) { const v = await appView(pd.data, 'home'); K31.push({ name: `รายได้ประจำ persona ${k}: ไม่เห็นการ์ดทิป`, ok: !v.doc.querySelector('.irregular-tip') }); v.done(); }
+{ const v = await appView({ ...fr, income: 0 }, 'home'), card = v.doc.querySelector('.irregular-tip'), tx = card ? card.innerText : '';
+  K31.push({ name: 'ฟรีแลนซ์รายได้ 0: มีการ์ด ไม่มี NaN/undefined/0 บาท', ok: !!card && !/NaN|undefined|Infinity/.test(v.text) && !tx.includes('ได้ค่าจ้าง 0 บาท') }); v.done(); }
+K31.push({ name: 'ทิปไม่เปลี่ยนสถานะ/คะแนน (ฟรีแลนซ์ sample ยัง building 58 ตามกฎเดิม)', ok: E.status(fr).key === 'building' && E.status(fr).score === 58 && !/irregularTip/.test(String(E.status) + String(E.score) + String(E.criteria)) });
+score('K31_irregular_tip', K31, (x) => x.ok);
 R._k24 = EDGE.map((c) => ({ name: c.name, status: E.status(c.p).key, score: E.score(c.p).total, actions: E.explainStatus(c.p).actions.map((a) => a.text) }));
 R._k7 = realRes.map((c) => c.name);
 score('K8_real_kb_miss', ['สูตรต้มยำกุ้ง', 'เส้นทางรถเมล์สาย 8', 'วิธีเลี้ยงแมว', 'ผลบอลเมื่อคืน'].map((q) => ({ name: q, r: W.kbSearch(REAL, q) })),

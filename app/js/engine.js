@@ -679,6 +679,19 @@
     };
   }
 
+  /**
+   * ทิปรายได้ไม่แน่นอน (ฟรีแลนซ์/ธุรกิจ): กันเงินเป็น % ของเงินที่ได้รับแต่ละครั้ง
+   * คืนค่า null ถ้ารายได้ประจำ · % จาก config (irregular_set_aside_rate หรือ min_saving_rate) · ตัวอย่างใช้รายได้ต่อเดือนของผู้ใช้
+   * เป็นคำแนะนำเรื่องการออม ไม่ใช่การชี้ชวนผลิตภัณฑ์ · ไม่มีผลกับสถานะหรือคะแนน
+   */
+  function irregularTip(p) {
+    const m = metrics(p);
+    if (!m.irregular) return null;
+    const rate = C.irregular_set_aside_rate != null ? C.irregular_set_aside_rate : C.min_saving_rate;
+    return { rate, income: m.income, amount: Math.round(m.income * rate), hasIncome: !m.noIncome,
+      minMonths: m.emergency_min_months, regularMinMonths: C.emergency_months_min_gate };
+  }
+
   /** กลุ่มบทเรียนที่แนะนำตามสถานะ (ป้าย "แนะนำสำหรับระดับคุณ") · ไม่ล็อกบทใด และไม่มีผลกับสถานะ/คะแนน */
   function lessonLevel(p) {
     const st = status(p);
@@ -688,5 +701,5 @@
   function pct(x) { return (Math.round(x * 1000) / 10).toString().replace(/\.0$/, '') + '%'; }
   function baht(x) { return Math.round(x).toLocaleString('en-US') + ' บาท'; }
 
-  window.CF_ENGINE = { metrics, panicCompare, explainStatus, statusPlan, trinityEligibility, stressTest, lessonNumbers, lessonLevel, reserveMin, readinessProfile, criteria, score, status, plan, weeklyTasks, simulate, isProductAllowed, emergencyRule, quizScore, tierOf, recommendedTier, skipWarning, HORIZON_YEARS, pct, baht, HORIZON_LABEL, technicalLevels, simulatedChart, movingAverage, trendLine, partsIn };
+  window.CF_ENGINE = { metrics, panicCompare, explainStatus, statusPlan, trinityEligibility, stressTest, lessonNumbers, lessonLevel, reserveMin, irregularTip, readinessProfile, criteria, score, status, plan, weeklyTasks, simulate, isProductAllowed, emergencyRule, quizScore, tierOf, recommendedTier, skipWarning, HORIZON_YEARS, pct, baht, HORIZON_LABEL, technicalLevels, simulatedChart, movingAverage, trendLine, partsIn };
 })();
