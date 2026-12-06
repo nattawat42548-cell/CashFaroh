@@ -666,3 +666,20 @@ details.sess .row { padding: 3px 0; }
 .q-total { display: flex; align-items: baseline; gap: 8px; margin-top: 12px; padding: 10px 12px; border-radius: 12px; background: #FFF4E3; font-size: 13px; }
 .q-total b { margin-left: auto; font-size: 18px; font-family: 'Outfit', sans-serif; }
 @media (prefers-reduced-motion: reduce) { .q-card { transition: none; } }
+/* แบบประเมินชุดใหม่ 12 ข้อ: fieldset/legend + radio/checkbox จริง (ซ่อนด้วยสายตา แต่โฟกัสด้วยคีย์บอร์ดได้) */
+fieldset.q-card { min-width: 0; margin: 0 0 14px; }
+.q-legend { display: flex; flex-direction: column; gap: 4px; padding: 0; float: left; width: 100%; margin-bottom: 8px; }
+.q-legend + * { clear: both; }
+.q-legend .q-title { margin: 0; display: block; }
+.q-desc { font-size: 12.5px; color: var(--ink-3); line-height: 1.5; margin: 0 0 10px; clear: both; }
+.opt { position: relative; cursor: pointer; }
+.opt input { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; pointer-events: none; }
+.opt:has(input:focus-visible) { outline: 3px solid var(--orange); outline-offset: 2px; }
+.opt .ol { overflow-wrap: anywhere; }
+.q-why-btn { display: inline-block; margin-top: 8px; font-size: 12.5px; }
+.q-why { margin: 4px 0 0; padding: 8px 10px; border-radius: 10px; background: var(--sand-2, #FFF4E3); }
+.q-feedback { margin-top: 10px; }
+.ans-list { list-style: none; padding: 0; margin: 8px 0 0; display: flex; flex-direction: column; gap: 10px; }
+.ans-list li { border-bottom: 1px dashed var(--line); padding-bottom: 8px; }
+.ans-list li:last-child { border-bottom: 0; }
+.v2-invite { margin-bottom: 12px; }

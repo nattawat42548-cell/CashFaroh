@@ -187,6 +187,7 @@
     const due = S.lastAssessed ? Math.max(0, C.reassess_months * 30 - Math.floor((Date.now() - S.lastAssessed) / 864e5)) : null;
     const nm = { preparing: 'ฐานพีระมิดยังต้องเสริม เริ่มจากจัดการหนี้และกระแสเงินสด', building: 'คุณกำลังก่อพีระมิดขึ้นไป เติมเงินสำรองและความรู้อีกนิด', ready: 'ยอดพีระมิดทองคำพร้อมแล้ว! ไปขั้นตอน Suitability ได้เลย' }[st.key];
     return `${hero({ title: 'สวัสดีครับ 👋', sub: `<b class="tagline">${C.home_tagline.map((t) => `<span>${esc(t)}</span>`).join('<br>')}</b>`, art: true })}
+    ${v2Invite()}
     <section class="card lift egypt fade-in">
       <div class="pyramid-wrap">
         ${pyramidSVG(st.score, st.key)}
@@ -242,7 +243,7 @@
       <button class="tile" style="--c:var(--gold)" data-go="discover"><span class="ic">${I.invest}</span><b>Discover</b><span>หมวดการลงทุน + Jargon Buster</span></button>
       <button class="tile" style="--c:var(--green)" data-go="sim"><span class="ic">${I.sim}</span><b>Simulator</b><span>คุณ vs Financial Twin</span></button>
     </div>
-    <div class="callout gold small" style="margin-top:14px">⏰ ${due == null ? 'ยังไม่เคยทำแบบประเมิน 8 ข้อ (ประมาณ 2 นาที) ลองทำเพื่อให้ผลแม่นขึ้น' : `ประเมินใหม่อีก ${due} วัน (ทุก ${C.reassess_months} เดือน)`} <button class="link" data-go="assess">ทำแบบประเมิน →</button></div>`;
+    <div class="callout gold small" style="margin-top:14px">⏰ ${due == null ? 'ยังไม่เคยทำแบบประเมิน ${D.assessV2.length} ข้อ (ประมาณ ${assessMinutes()} นาที) ลองทำเพื่อให้ผลแม่นขึ้น' : `ประเมินใหม่อีก ${due} วัน (ทุก ${C.reassess_months} เดือน)`} <button class="link" data-go="assess">ทำแบบประเมิน →</button></div>`;
   }
 
   /* =================== HEALTH CHECK =================== */
@@ -265,6 +266,7 @@
       ${m.debt === 0 && (p.unpaidCard || p.arrears) ? `<div class="callout gold small debt-status-note" style="margin-top:10px">ℹ️ ยอดผ่อนต่อเดือนเป็น 0 (DTI 0%) แต่คุณตอบในแบบประเมินข้อ 4 ว่า<b>${p.unpaidCard ? 'มีหนี้บัตร/สินเชื่อที่จ่ายไม่เต็มจำนวน' : ''}${p.unpaidCard && p.arrears ? ' และ' : ''}${p.arrears ? 'มีหนี้ค้างชำระเกิน 30 วัน' : ''}</b> เกณฑ์ภาระหนี้จึงยังไม่ผ่าน · ถ้าไม่ใช่ กด <button class="link" data-act="edit">✎ แก้ไขตัวเลข</button> แล้วเอาติ๊กออก</div>` : ''}
     </section>
     ${irregularTipCard(p)}
+    ${answersCard(p)}
     <div class="gauges">
       <div class="gauge">
         <svg viewBox="0 0 120 70" width="120" height="70"><path d="M10 64 A50 50 0 0 1 110 64" fill="none" stroke="#FCE9C4" stroke-width="12" stroke-linecap="round"/>
@@ -307,181 +309,136 @@
       <button class="btn btn-green btn-block" type="submit">บันทึกและคำนวณใหม่</button></form>`;
   }
 
-  /* =================== ASSESSMENT (8 ข้อ · 4 หน้า หน้าละ 2 ข้อ แบบเลื่อนลง ≈ 2 นาที) ===================
-   * ตรรกะคำนวณ/เกณฑ์อยู่ใน engine.js + config.js เหมือนเดิม · หน้านี้แค่เก็บคำตอบแล้วแปลงเป็นค่าโปรไฟล์ชุดเดิม
-   * คำตอบที่ยังทำไม่จบเก็บใน S.assessDraft (localStorage 'cashfaroh.v1') → ปิดแอปแล้วกลับมาทำต่อได้ */
-  const QK = Object.fromEntries(D.questions.map((q) => [q.key, q]));
-  const AS = { page: 0, ans: {}, multi: {}, exact: '', parts: {}, detail: '', pre: {}, done: false };
-  const DRAFT_KEYS = ['page', 'ans', 'multi', 'exact', 'parts', 'detail'];
-  /** ตัวเลือกที่ตรงกับโปรไฟล์ปัจจุบัน (ทำซ้ำได้เร็ว) */
-  function matchOption(options, key, p) {
-    return options.findIndex((o) => o.range
-      ? p[key] != null && +p[key] >= o.range[0] && +p[key] < o.range[1]
-      : Object.entries(o.set).every(([k, v]) => p[k] === v));
-  }
-  /** แหล่งรายได้ที่ติ๊ก → incomeType ที่ engine ใช้ (เกณฑ์เงินสำรองตาม config.irregular_income_types) */
-  function incomeTypeOf(src) {
-    if (!src || !src.length) return null;
-    const irr = src.filter((v) => v !== 'salary');
-    if (!irr.length) return 'salary';
-    if (src.includes('salary')) return C.mixed_income_type;
-    return irr.length === 1 ? irr[0] : 'irregular';
-  }
-  function incomeSourcesOf(p) {
-    if (Array.isArray(p.incomeSources) && incomeTypeOf(p.incomeSources) === p.incomeType) return [...p.incomeSources];
-    if (p.incomeType === C.mixed_income_type) return ['salary', 'irregular'];
-    return QK.incomeType.options.some((o) => o.set.incomeType === p.incomeType) ? [p.incomeType] : [];
-  }
-  /** ประเภทที่เคยลงทุน → experience ชุดเดิม (ไม่ใช้คิดคะแนน ใช้เป็นบริบทเท่านั้น) */
-  function experienceOf(has, types) {
-    if (has == null) return null;
-    if (has === 0) return 'none';
-    if (!types.length) return null;
-    if (types.length >= 2) return types.every((t) => t === 'stock' || t === 'etf') ? 'stock' : 'multi';
-    return { fund: 'fund', stock: 'stock', etf: 'stock' }[types[0]] || 'other';
-  }
-  function experienceTypesOf(p) {
-    if (Array.isArray(p.experienceTypes)) return [...p.experienceTypes];
-    return { fund: ['fund'], stock: ['stock'], multi: ['fund', 'stock'] }[p.experience] || [];
-  }
-  const partsSum = (parts) => Object.values(parts || {}).reduce((a, v) => a + (Math.max(0, Math.round(+v || 0))), 0);
-  const exactNum = () => Math.max(0, Math.round(+String(AS.exact || '').replace(/[^\d.]/g, '') || 0));
+  /* =================== ASSESSMENT ชุดใหม่ 12 ข้อ (data.js → assessV2) · 6 หน้า หน้าละ 2 ข้อ แบบเลื่อนลง ===================
+   * ข้อความคำถาม/ตัวเลือกอยู่ใน data.js · ค่าตัวแทนอยู่ใน config.assess_v2 · แปลงเป็นข้อมูลรูปแบบเดิมด้วย E.mapAssessmentV2ToProfile
+   * การวัด 3 ระดับ (status/criteria/score) ไม่เปลี่ยน · คำตอบดิบทั้ง 12 ข้อเก็บใน p.assessV2 (ในเครื่องเท่านั้น)
+   * ใช้ radio/checkbox จริงใน fieldset/legend (คีย์บอร์ด + screen reader) · คำตอบค้างเก็บใน S.assessDraft (localStorage 'cashfaroh.v1') */
+  const QV = Object.fromEntries(D.assessV2.map((q) => [q.key, q]));
+  const PAGES = D.assessV2Pages;
+  const AS = { page: 0, ans: {}, other: '', why: {}, pre: null, done: false };
+  const clone = (x) => JSON.parse(JSON.stringify(x));
+  /** เวลาโดยประมาณต่อข้อ (วินาที) จากความยาวจริงของข้อ: คำถาม + คำอธิบาย + จำนวนตัวเลือก (ค่าใน config.assess_v2) */
+  const qSeconds = (q) => { const V = C.assess_v2; return V.sec_base + V.sec_per_option * q.options.length + (q.desc ? V.sec_desc : 0) + (q.multi ? V.sec_multi : 0); };
+  const assessMinutes = () => Math.ceil(D.assessV2.reduce((a, q) => a + qSeconds(q), 0) / 60);
+  const optLabel = (q, v) => (q.options.find((o) => o[0] === v) || [])[1];
   function startAssess() {
-    const p = P();
-    Object.assign(AS, { page: 0, ans: {}, multi: {}, exact: '', parts: {}, detail: p.incomeDetail || '', pre: {}, done: false });
-    if (S.lastAssessed) {
-      ['income', 'debt', 'liquid', 'horizon', 'drawdown'].forEach((k) => { const i = matchOption(QK[k].options, k, p); if (i >= 0) AS.ans[k] = i; });
-      const ds = matchOption(QK.debt.sub.options, null, p); if (ds >= 0) AS.ans.debtStatus = ds;
-      AS.multi.incomeType = incomeSourcesOf(p);
-      // ตัวเลขจริงที่แก้ไว้ในหน้าสุขภาพการเงิน (ไม่ใช่ค่ากลางของช่วง) → แสดงในช่องกรอกเอง
-      if (AS.ans.income != null && +p.income !== QK.income.options[AS.ans.income].set.income) AS.exact = String(Math.round(+p.income || 0));
-      const ep = p.expenseParts && partsSum(p.expenseParts) === Math.round(+p.expenses || 0) ? p.expenseParts : (+p.expenses > 0 ? { other: Math.round(+p.expenses) } : {});
-      AS.parts = { ...ep };
-      if (p.experience) { AS.ans.expHas = p.experience === 'none' ? 0 : 1; AS.multi.experienceTypes = experienceTypesOf(p); }
-    }
-    AS.pre = JSON.parse(JSON.stringify({ ans: AS.ans, multi: AS.multi, exact: AS.exact, parts: AS.parts }));
-    // คำตอบที่ค้างไว้ (ยังไม่กดดูผล) → ทำต่อจากเดิม
-    const dr = S.assessDraft;
-    if (dr && Date.now() - (dr.t || 0) < 7 * 864e5) DRAFT_KEYS.forEach((k) => { if (dr[k] != null) AS[k] = JSON.parse(JSON.stringify(dr[k])); });
-    AS.page = Math.min(Math.max(0, AS.page | 0), D.assessPages.length - 1);
+    const p = P(), prev = p.assessV2 && p.assessV2.answers;
+    Object.assign(AS, { page: 0, ans: prev ? clone(prev) : {}, other: (prev && prev.plansOther) || '', why: {}, pre: prev ? clone(prev) : null, done: false });
+    delete AS.ans.plansOther;
+    const dr = S.assessDraft; // คำตอบที่ค้างไว้ (ยังไม่กดดูผล) → ทำต่อจากเดิม · ชุดเก่า (ไม่มี v: 2) ไม่ใช้
+    if (dr && dr.v === 2 && Date.now() - (dr.t || 0) < 7 * 864e5) { AS.page = dr.page | 0; AS.ans = clone(dr.ans || {}); AS.other = dr.other || ''; }
+    AS.page = Math.min(Math.max(0, AS.page), PAGES.length - 1);
   }
-  function saveDraft() {
-    S.assessDraft = { t: Date.now(), ...JSON.parse(JSON.stringify(Object.fromEntries(DRAFT_KEYS.map((k) => [k, AS[k]])))) };
-    save();
-  }
-  function answered(key) {
-    switch (key) {
-      case 'incomeType': return (AS.multi.incomeType || []).length > 0;
-      case 'income': return AS.ans.income != null || exactNum() > 0;
-      case 'expenses': return partsSum(AS.parts) > 0;
-      case 'debt': return AS.ans.debt != null && AS.ans.debtStatus != null;
-      case 'experience': return experienceOf(AS.ans.expHas, AS.multi.experienceTypes || []) != null;
-      default: return AS.ans[key] != null;
-    }
-  }
-  const showDetail = () => (AS.multi.incomeType || []).some((v) => v !== 'salary');
-  const optBtn = (attr, on, label, ex, chk) => `<button class="opt${chk ? ' chk' : ''} ${on ? 'on' : ''}" ${attr} ${chk ? `role="checkbox" aria-checked="${on}"` : `aria-pressed="${on}"`}><span class="rd"></span><span class="ol">${label}${ex ? `<small class="ex">${ex}</small>` : ''}</span></button>`;
-  function qBody(q) {
-    const v = AS.ans[q.key];
-    switch (q.kind) {
-      case 'multi': {
-        const on = AS.multi[q.key] || [];
-        return `<p class="tiny q-note">เลือกได้มากกว่า 1 ข้อ</p>
-          <div class="opt-grid">${q.options.map((o) => optBtn(`data-qm="${q.key}:${o.set[q.key]}"`, on.includes(o.set[q.key]), o.l, o.ex, true)).join('')}</div>
-          ${showDetail() ? `<label class="q-detail" for="q-detail"><span class="small"><b>${esc(q.detail.label)}</b> <span class="tiny">(ไม่บังคับ)</span></span>
-            <input id="q-detail" type="text" maxlength="${q.detail.max}" placeholder="${esc(q.detail.placeholder)}" value="${esc(AS.detail || '')}" data-qdetail="1" autocomplete="off"></label>` : ''}`;
-      }
-      case 'parts': {
-        const sum = partsSum(AS.parts);
-        return `<div class="q-parts">${q.parts.map((x) => `<label class="q-part"><span><b>${x.l}</b><small class="ex">${x.ex}</small></span>
-            <input type="text" inputmode="numeric" placeholder="0" value="${AS.parts[x.k] ? Math.round(+AS.parts[x.k]) : ''}" data-qpart="${x.k}" aria-label="${x.l} (บาท/เดือน)" autocomplete="off"></label>`).join('')}</div>
-          <div class="q-total"><span>รวมรายจ่ายจำเป็น</span><b data-qtotal>${fmt(sum)}</b><span>บาท/เดือน</span></div>`;
-      }
-      case 'has': {
-        const types = AS.multi.experienceTypes || [];
-        return `<div class="opt-grid two">${q.has.map((h, k) => optBtn(`data-qo="expHas:${k}"`, AS.ans.expHas === k, h.l)).join('')}</div>
-          ${AS.ans.expHas === 1 ? `<div class="q-sub"><div class="small"><b>เคยลงทุนอะไรบ้าง</b> <span class="tiny">(เลือกได้มากกว่า 1 ข้อ)</span></div>
-            <div class="opt-grid two">${q.types.map(([t, l]) => optBtn(`data-qm="experienceTypes:${t}"`, types.includes(t), l, '', true)).join('')}</div></div>` : ''}`;
-      }
-      default: {
-        const debtZero = q.key === 'debt' && v != null && q.options[v].set.debt === 0;
-        return `${q.unit ? `<p class="tiny q-note">หน่วย: ${q.unit} · เลือกช่วงที่ใกล้เคียง</p>` : ''}
-          <div class="opt-grid ${q.options.length > 4 ? 'two' : ''}">${q.options.map((o, k) => optBtn(`data-qo="${q.key}:${k}"`, v === k, o.l, o.ex)).join('')}</div>
-          ${q.exact ? `<label class="q-detail q-exact" for="q-exact"><span class="small"><b>หรือกรอกตัวเลขเอง</b> <span class="tiny">(ไม่บังคับ · ถ้ากรอก ใช้ตัวเลขนี้แทนค่ากลางของช่วง)</span></span>
-            <input id="q-exact" type="text" inputmode="numeric" placeholder="เช่น 23,500" value="${AS.exact ? fmt(exactNum()) : ''}" data-qexact="1" autocomplete="off"></label>` : ''}
-          ${q.sub ? `<div class="q-sub"><div class="small"><b>${q.sub.q}</b></div>
-            <div class="opt-grid">${q.sub.options.map((o, k) => optBtn(`data-qo="${q.sub.key}:${k}"`, AS.ans[q.sub.key] === k, o.l)).join('')}</div>
-            ${debtZero ? '<p class="tiny debt-zero-hint" style="margin-top:8px">ℹ️ คุณตอบว่าไม่มีหนี้ผ่อน · ถ้าไม่มีหนี้บัตรค้างหรือหนี้ค้างชำระ ให้เลือกข้อแรก "ไม่มี จ่ายครบทุกงวด"</p>' : ''}</div>` : ''}`;
-      }
-    }
-  }
+  function saveDraft() { S.assessDraft = { v: 2, t: Date.now(), page: AS.page, ans: clone(AS.ans), other: AS.other }; save(); }
+  const answered = (key) => (QV[key].multi ? (AS.ans[key] || []).length > 0 : AS.ans[key] != null);
+  const pageOk = () => PAGES[AS.page].keys.every(answered);
   function assessProgress() {
-    const total = D.questions.length, done = D.questions.filter((q) => answered(q.key)).length;
-    return { total, done, left: (total - done) * D.SECONDS_PER_QUESTION, pageOk: D.assessPages[AS.page].every(answered) };
+    const total = D.assessV2.length, done = D.assessV2.filter((q) => answered(q.key)).length;
+    const left = D.assessV2.filter((q) => !answered(q.key)).reduce((a, q) => a + qSeconds(q), 0);
+    return { total, done, left: Math.round(left) };
+  }
+  const leftText = (s) => (s >= 60 ? `เหลือประมาณ ${Math.ceil(s / 60)} นาที` : s > 0 ? `เหลือประมาณ ${s} วินาที` : 'ตอบครบแล้ว');
+  /** ข้อ 12: เฉลยแสดงหลังตอบเท่านั้น */
+  function knowFeedback(q) {
+    const v = AS.ans[q.key]; if (v == null) return '';
+    const ok = v === q.answer;
+    return `<div class="callout ${ok ? 'green' : 'gold'} small q-feedback" role="status">${ok ? '✓ ถูกต้อง' : `เฉลย: ${esc(optLabel(q, q.answer))}`} · ${esc(q.explain)}</div>`;
+  }
+  function qCard(q, total) {
+    const multi = !!q.multi, v = AS.ans[q.key], on = (x) => (multi ? (v || []).includes(x) : v === x), id = (x) => `q-${q.key}-${x}`;
+    const hint = q.hintIf && AS.ans[q.hintIf.key] === q.hintIf.value ? `<p class="tiny debt-zero-hint" style="margin-top:8px">ℹ️ ${esc(q.hintIf.text)}</p>` : '';
+    return `<fieldset class="card q-card ${answered(q.key) ? 'done' : ''}" data-qcard="${q.key}" ${q.desc ? `aria-describedby="qd-${q.key}"` : ''}>
+      <legend class="q-legend"><span class="q-num">ข้อ ${q.n}/${total} · ${esc(q.title)}${q.group ? ` · ${esc(q.group)}` : ''}<span class="q-ok" aria-hidden="true">✓</span></span><span class="q-title">${esc(q.q)}</span></legend>
+      ${q.desc ? `<p class="q-desc" id="qd-${q.key}">${esc(q.desc)}</p>` : ''}
+      ${multi ? '<p class="tiny q-note">เลือกได้มากกว่า 1 ข้อ</p>' : ''}
+      <div class="opt-grid">${q.options.map(([x, l]) => `<label class="opt ${multi ? 'chk' : ''} ${on(x) ? 'on' : ''}" for="${id(x)}">
+        <input type="${multi ? 'checkbox' : 'radio'}" name="q-${q.key}" id="${id(x)}" value="${x}" data-qin="${q.key}" ${on(x) ? 'checked' : ''}><span class="rd" aria-hidden="true"></span><span class="ol">${esc(l)}</span></label>`).join('')}</div>
+      ${q.other && on(q.other.value) ? `<label class="q-detail" for="q-other"><span class="small"><b>${esc(q.other.label)}</b> <span class="tiny">(ไม่บังคับ)</span></span>
+        <input id="q-other" type="text" maxlength="${q.other.max}" placeholder="${esc(q.other.placeholder)}" value="${esc(AS.other)}" data-qother="1" autocomplete="off"></label>` : ''}
+      ${hint}
+      ${q.answer ? knowFeedback(q) : ''}
+      <button type="button" class="link q-why-btn" data-qwhy="${q.key}" aria-expanded="${!!AS.why[q.key]}" aria-controls="qw-${q.key}">ทำไมถามข้อนี้?</button>
+      <p class="tiny q-why" id="qw-${q.key}" ${AS.why[q.key] ? '' : 'hidden'}>${esc(q.why)}</p>
+    </fieldset>`;
   }
   function assess() {
     if (AS.done) return assessResult();
-    const pages = D.assessPages.length, keys = D.assessPages[AS.page], qs = keys.map((k) => QK[k]), sec = D.sections.find((s) => s.id === qs[0].sec);
-    const pr = assessProgress(), last = AS.page === pages - 1;
-    return `${hero({ eyebrow: `แบบประเมินความพร้อม · หน้า ${AS.page + 1}/${pages} · ข้อ ${qs[0].n}–${qs[qs.length - 1].n} จาก ${pr.total}`, title: `${sec.icon} ${sec.name}`, back: 'home' })}
+    const pg = PAGES[AS.page], qs = pg.keys.map((k) => QV[k]), pr = assessProgress(), last = AS.page === PAGES.length - 1, ok = pageOk();
+    return `${hero({ eyebrow: `แบบประเมินความพร้อม · หน้า ${AS.page + 1}/${PAGES.length} · ข้อ ${qs[0].n}–${qs[qs.length - 1].n} จาก ${pr.total}`, title: `${pg.icon} ${pg.name}`, back: 'home' })}
       <section class="card lift egypt q-head">
-        <div class="q-steps" aria-hidden="true">${D.assessPages.map((_, i) => `<i class="${i < AS.page ? 'on' : i === AS.page ? 'cur' : ''}"></i>`).join('')}</div>
-        <div class="q-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${pr.total}" aria-valuenow="${pr.done}" aria-label="ความคืบหน้า"><i style="width:${(pr.done / pr.total) * 100}%"></i></div>
-        <div class="row between tiny" style="margin-top:6px"><span data-qdone>ตอบแล้ว ${pr.done}/${pr.total} ข้อ</span><span data-qleft>เหลือประมาณ ${pr.left >= 60 ? Math.ceil(pr.left / 60) + ' นาที' : pr.left + ' วินาที'}</span></div>
+        <div class="q-steps" aria-hidden="true" style="grid-template-columns:repeat(${PAGES.length},1fr)">${PAGES.map((_, i) => `<i class="${i < AS.page ? 'on' : i === AS.page ? 'cur' : ''}"></i>`).join('')}</div>
+        <div class="q-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${pr.total}" aria-valuenow="${pr.done}" aria-valuetext="ตอบแล้ว ${pr.done} จาก ${pr.total} ข้อ" aria-label="ความคืบหน้า"><i style="width:${(pr.done / pr.total) * 100}%"></i></div>
+        <div class="row between tiny" style="margin-top:6px"><span data-qdone>ตอบแล้ว ${pr.done}/${pr.total} ข้อ</span><span data-qleft>${leftText(pr.left)}</span></div>
       </section>
-      ${qs.map((q) => `<section class="card q-card ${answered(q.key) ? 'done' : ''}" data-qcard="${q.key}" aria-labelledby="qt-${q.key}">
-        <div class="q-num">ข้อ ${q.n}/${pr.total}<span class="q-ok" aria-hidden="true">✓</span></div>
-        <div class="q-title" id="qt-${q.key}">${q.q}</div>
-        ${q.desc ? `<p class="small q-desc">${q.desc}</p>` : ''}
-        ${qBody(q)}
-        ${q.hint ? `<p class="tiny" style="margin-top:8px">💡 ${q.hint}</p>` : ''}
-      </section>`).join('')}
+      ${qs.map((q) => qCard(q, pr.total)).join('')}
       <div class="grid2">
         <button class="btn btn-ghost" data-act="qprev" ${AS.page === 0 ? 'disabled' : ''}>← ย้อนกลับ</button>
-        <button class="btn btn-gold" data-act="qnext" id="qnext" ${pr.pageOk ? '' : 'disabled'}>${last ? 'ดูผลลัพธ์ ✓' : 'หน้าถัดไป →'}</button>
+        <button class="btn btn-gold" data-act="qnext" id="qnext" ${ok ? '' : 'disabled'}>${last ? 'ดูผลลัพธ์ ✓' : 'หน้าถัดไป →'}</button>
       </div>
-      <p class="tiny q-need" style="text-align:center;margin-top:8px" ${pr.pageOk ? 'hidden' : ''}>ตอบให้ครบ 2 ข้อในหน้านี้ก่อน จึงไปหน้าถัดไปได้</p>
-      <p class="tiny" style="text-align:center;margin-top:12px">${pr.total} ข้อ ${pages} หน้า ใช้เวลาประมาณ ${Math.ceil((pr.total * D.SECONDS_PER_QUESTION) / 60)} นาที · ควิซความรู้อยู่ในหน้าบทเรียน · Suitability ทำเมื่อถึง Investing Ready</p>`;
+      <p class="tiny q-need" style="text-align:center;margin-top:8px" ${ok ? 'hidden' : ''}>ตอบให้ครบ ${pg.keys.length} ข้อในหน้านี้ก่อน จึงไปต่อได้</p>
+      <p class="tiny" style="text-align:center;margin-top:12px">${pr.total} ข้อ ${PAGES.length} หน้า ใช้เวลาประมาณ ${assessMinutes()} นาที · ควิซความรู้อยู่ในหน้าบทเรียน · Suitability ทำเมื่อถึง Investing Ready</p>`;
   }
-  /** อัปเดตแถบความคืบหน้า/ปุ่มถัดไป โดยไม่วาดหน้าใหม่ (ระหว่างพิมพ์ตัวเลข ช่องกรอกไม่หลุดโฟกัส) */
-  function assessPatch() {
-    const pr = assessProgress(), $ = (s) => document.querySelector(s);
-    const bar = $('.q-bar'); if (bar) { bar.setAttribute('aria-valuenow', pr.done); bar.firstElementChild.style.width = (pr.done / pr.total) * 100 + '%'; }
-    if ($('[data-qdone]')) $('[data-qdone]').textContent = `ตอบแล้ว ${pr.done}/${pr.total} ข้อ`;
-    if ($('[data-qleft]')) $('[data-qleft]').textContent = `เหลือประมาณ ${pr.left >= 60 ? Math.ceil(pr.left / 60) + ' นาที' : pr.left + ' วินาที'}`;
-    if ($('#qnext')) $('#qnext').disabled = !pr.pageOk;
-    if ($('.q-need')) $('.q-need').hidden = pr.pageOk;
-    document.querySelectorAll('[data-qcard]').forEach((c) => c.classList.toggle('done', answered(c.dataset.qcard)));
+  /** เลือกคำตอบ: ข้อหลายตัวเลือก มีตัวเลือกพิเศษ (exclusive) ที่ล้างตัวอื่น และกลับกัน */
+  function setAnswer(key, value, checked) {
+    const q = QV[key];
+    if (!q.multi) { AS.ans[key] = value; return; }
+    const ex = q.exclusive || [], cur = AS.ans[key] || [];
+    let next = checked ? (ex.includes(value) ? [value] : [...cur.filter((x) => !ex.includes(x)), value]) : cur.filter((x) => x !== value);
+    const order = q.options.map((o) => o[0]); next = order.filter((x) => next.includes(x));
+    if (next.length) AS.ans[key] = next; else delete AS.ans[key];
+    if (q.other && !next.includes(q.other.value)) AS.other = '';
   }
-  /** ตอบข้อแรกของหน้าแล้ว → เลื่อนลงไปข้อถัดไปที่ยังไม่ได้ตอบ */
+  /** ตอบข้อแรกของหน้าด้วยการแตะแล้ว → เลื่อนลงไปข้อถัดไปที่ยังไม่ได้ตอบ (ไม่เลื่อนเมื่อใช้คีย์บอร์ด) */
   function assessScrollNext(key) {
-    const keys = D.assessPages[AS.page], i = keys.indexOf(key), nx = keys.slice(i + 1).find((k) => !answered(k));
-    if (i < 0 || !nx || !answered(key)) return;
+    const keys = PAGES[AS.page].keys, i = keys.indexOf(key), nx = keys.slice(i + 1).find((k) => !answered(k));
+    if (i < 0 || !nx || QV[key].multi) return;
     const el = document.querySelector(`[data-qcard="${nx}"]`);
     if (el) setTimeout(() => el.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }), 180);
   }
   function finishAssess() {
-    const p = P(), pre = AS.pre, same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+    const p = P(), prev = AS.pre, a = clone(AS.ans), m = E.mapAssessmentV2ToProfile(a);
+    if (AS.other && (a.plans || []).includes(QV.plans.other.value)) a.plansOther = String(AS.other).trim().slice(0, QV.plans.other.max);
     // ข้อที่ไม่ได้เปลี่ยนคำตอบ เก็บตัวเลขเดิมไว้ (อาจเป็นตัวเลขจริงที่แก้ในหน้าสุขภาพการเงิน)
-    const src = AS.multi.incomeType || [];
-    if (!same(src, pre.multi.incomeType) || p.incomeType == null) { p.incomeType = incomeTypeOf(src); p.incomeSources = [...src]; }
-    if (exactNum() > 0) { if (AS.exact !== pre.exact || AS.ans.income !== pre.ans.income) p.income = exactNum(); }
-    else if (AS.ans.income !== pre.ans.income || pre.exact) Object.assign(p, QK.income.options[AS.ans.income].set);
-    if (!same(AS.parts, pre.parts)) {
-      const parts = Object.fromEntries(Object.entries(AS.parts).map(([k, v]) => [k, Math.max(0, Math.round(+v || 0))]).filter(([, v]) => v > 0));
-      p.expenses = partsSum(parts); p.expenseParts = parts;
-    }
-    ['debt', 'liquid', 'horizon', 'drawdown'].forEach((k) => { if (AS.ans[k] !== pre.ans[k]) Object.assign(p, QK[k].options[AS.ans[k]].set); });
-    if (AS.ans.debtStatus !== pre.ans.debtStatus) Object.assign(p, QK.debt.sub.options[AS.ans.debtStatus].set);
-    const types = AS.ans.expHas === 1 ? (AS.multi.experienceTypes || []) : [];
-    if (AS.ans.expHas !== pre.ans.expHas || !same(types, pre.multi.experienceTypes || [])) { p.experience = experienceOf(AS.ans.expHas, types); p.experienceTypes = types; }
-    // ข้อความอาชีพ (รายได้ไม่แน่นอน) เก็บเฉพาะเมื่อยังเป็นรายได้ไม่แน่นอน · ใช้แสดงผลในเครื่องเท่านั้น
-    const det = String(AS.detail || '').trim().slice(0, 60);
-    if ((C.irregular_income_types.includes(p.incomeType) || C.irregular_tip_types.includes(p.incomeType)) && det) p.incomeDetail = det; else delete p.incomeDetail;
-    ['saving', 'overspend', 'survive', 'insurance', 'goalAmount'].forEach((k) => delete p[k]); // คำถามชุดเก่า ไม่ใช้แล้ว
-    delete S.assessDraft;
+    const changed = (...ks) => !prev || ks.some((k) => JSON.stringify(prev[k]) !== JSON.stringify(a[k]));
+    if (changed('income')) p.income = m.income;
+    if (changed('expenses')) p.expenses = m.expenses;
+    if (changed('debt')) p.debt = m.debt;
+    if (changed('debtStatus')) Object.assign(p, { unpaidCard: m.unpaidCard, arrears: m.arrears });
+    if (changed('emergency', 'expenses')) p.liquid = m.liquid;
+    if (changed('horizon')) p.horizon = m.horizon;
+    if (changed('plans')) p.goal = m.goal;
+    if (changed('risk')) p.drawdown = m.drawdown;
+    // ประเภทรายได้/ประสบการณ์ไม่มีในชุดใหม่ → ค่าเริ่มต้นจาก config (ชั่วคราว รอเกณฑ์ใหม่จากทีม)
+    p.incomeType = m.incomeType; p.experience = m.experience; delete p.incomeDetail;
+    ['saving', 'overspend', 'survive', 'insurance', 'goalAmount', 'incomeSources', 'expenseParts', 'experienceTypes'].forEach((k) => delete p[k]); // ค่าของแบบประเมินชุดเก่า
+    p.assessV2 = { v: 2, at: Date.now(), answers: a }; // คำตอบดิบ 12 ข้อ (ในเครื่องเท่านั้น · ข้อ 6, 7, 8, 12 ยังไม่ใช้คำนวณระดับ)
+    delete S.assessDraft; S.v2InviteDone = true;
     S.lastAssessed = Date.now(); S.tasksDone = {}; S.skipAck = {};
     save(); AS.done = true;
+  }
+  /** ข้อ 12 ตอบผิด/ไม่แน่ใจ → แนะนำบทเรียน (ไม่ใช้คิดคะแนน · เกณฑ์ความรู้ยังเป็นควิซ 5 ข้อ) */
+  function knowLessonCard(p) {
+    const q = QV.riskKnowledge, a = p.assessV2 && p.assessV2.answers;
+    if (!a || a.riskKnowledge == null || a.riskKnowledge === q.answer) return '';
+    const l = D.allLessons.find((x) => x.key === q.lesson); if (!l) return '';
+    return `<section class="callout lapis small know-lesson"><b>📘 แนะนำบทเรียน: ${l.icon} ${esc(l.title)}</b><br>จากแบบประเมินข้อ ${q.n} เรื่องความเสี่ยงของการลงทุน · ${esc(q.explain)}
+      <br><button class="btn btn-lapis btn-sm" style="margin-top:8px" data-lesson="${l.key}">อ่านบทเรียน (1 นาที) →</button></section>`;
+  }
+  /** หน้าสุขภาพการเงิน: "คำตอบของคุณ" ครบ 12 ข้อ แก้ได้ทีละข้อ */
+  function answersCard(p) {
+    const a = p.assessV2 && p.assessV2.answers;
+    if (!a) return `<section class="card answers-card"><h2><span class="glyph">𓂀</span>คำตอบของคุณ</h2><p class="small" style="margin:0">ยังไม่ได้ทำแบบประเมินชุดใหม่ ${D.assessV2.length} ข้อ (ประมาณ ${assessMinutes()} นาที)</p>
+      <button class="btn btn-gold btn-sm" style="margin-top:10px" data-go="assess">ทำแบบประเมิน →</button></section>`;
+    const show = (q) => { const v = a[q.key]; if (v == null) return '<span class="tiny">ยังไม่ได้ตอบ</span>'; const ls = (Array.isArray(v) ? v : [v]).map((x) => esc(optLabel(q, x) || x)); if (q.other && a.plansOther && (v || []).includes(q.other.value)) ls.push(`"${esc(a.plansOther)}"`); return ls.join(' · '); };
+    return `<section class="card answers-card"><h2><span class="glyph">𓂀</span>คำตอบของคุณ (${D.assessV2.length} ข้อ)</h2>
+      <ol class="ans-list">${D.assessV2.map((q) => `<li><div class="tiny">ข้อ ${q.n} · ${esc(q.title)}</div><div class="row between" style="gap:8px;align-items:flex-start"><span class="small">${show(q)}</span><button class="link" data-qedit="${q.key}" aria-label="แก้คำตอบข้อ ${q.n}">แก้</button></div></li>`).join('')}</ol>
+      <p class="tiny" style="margin:8px 0 0">ข้อ ${['adequacy', 'netWorth', 'emergencyHow', 'riskKnowledge'].map((k) => QV[k].n).join(', ')} ยังไม่ใช้คำนวณระดับ (รอเกณฑ์ใหม่จากทีม) · คำตอบเก็บในเครื่องนี้เท่านั้น</p></section>`;
+  }
+  /** ผู้ที่เคยทำแบบประเมินชุดเดิม: ชวนทำชุดใหม่ 1 ครั้ง (ไม่ย้ายข้อมูลเดิม) */
+  function v2Invite() {
+    if (!S.lastAssessed || P().assessV2 || S.v2InviteDone) return '';
+    return `<section class="callout gold small v2-invite" role="note"><b>🆕 แบบประเมินชุดใหม่ ${D.assessV2.length} ข้อ</b> ละเอียดขึ้นเรื่องหนี้ เงินสำรอง และแผนใช้เงิน (ประมาณ ${assessMinutes()} นาที) · ผลเดิมของคุณยังอยู่
+      <div class="row" style="gap:8px;margin-top:8px"><button class="btn btn-gold btn-sm" data-go="assess">ทำชุดใหม่ →</button><button class="btn btn-ghost btn-sm" data-act="v2-dismiss">ไว้ทีหลัง</button></div></section>`;
   }
   function assessResult() {
     const p = P(), st = E.status(p), m = E.metrics(p), rec = E.recommendedTier(p);
@@ -501,6 +458,7 @@
       <section class="card"><h2><span class="glyph">𓉴</span>เริ่มเล็ก โตตามฐาน</h2>
         <p class="small" style="margin:0">ขั้นที่แนะนำตอนนี้: <b>${rec.th}</b> (กองทุนความเสี่ยงไม่เกินระดับ ${rec.max_risk}) · ${esc(rec.desc)}</p></section>
       ${p.quizCorrect == null || p.quizCorrect < C.quiz_pass ? `<section class="callout lapis small"><b>📚 ควิซความรู้ 5 ข้อ</b> ย้ายไปอยู่ในหน้าบทเรียนแล้ว ${p.quizCorrect == null ? 'ยังไม่ได้ทำ' : `ล่าสุดถูก ${p.quizCorrect}/${C.quiz_total}`} · ต้องผ่านจึงจะถึง Investing Ready<br><button class="btn btn-lapis btn-sm" style="margin-top:8px" data-go="learn">ไปหน้าบทเรียน →</button></section>` : ''}
+      ${knowLessonCard(p)}
       ${p.horizon === 'lt1' ? '<div class="callout gold small">💡 เป้าหมายของคุณต้องใช้เงินภายใน 1 ปี แนะนำให้ "ออม" ในที่ความเสี่ยงต่ำและถอนได้ทันทีแทนการลงทุน</div>' : ''}
       <div class="grid2" style="margin-top:12px">
         <button class="btn btn-ghost" data-go="health">ดูรายละเอียด</button>
@@ -1234,7 +1192,7 @@
       <p class="lead">แอปทั่วไปถามว่า "อยากซื้ออะไร" แต่เราถามว่า <b>"วันนี้คุณพร้อมสร้างความมั่งคั่งแล้วหรือยัง?"</b> มาก่อพีระมิดการเงินของคุณทีละขั้น ตั้งแต่ฐานไปจนถึงยอดทองคำ</p>
       <div class="w-card">
         <label class="consent" style="border:0;padding:0;background:none"><input type="checkbox" id="wconsent" ${S.consent ? 'checked' : ''}><span class="small">ฉันยินยอมให้แอปใช้ข้อมูลการเงินที่ฉันกรอก เพื่อวิเคราะห์ความพร้อม (เก็บในเครื่องเท่านั้น ตาม PDPA)</span></label>
-        <button class="btn btn-gold btn-block" style="margin-top:12px" data-act="w-assess" ${S.consent ? '' : 'disabled'}>เริ่มประเมินความพร้อม (ประมาณ 2 นาที)</button>
+        <button class="btn btn-gold btn-block" style="margin-top:12px" data-act="w-assess" ${S.consent ? '' : 'disabled'}>เริ่มประเมินความพร้อม (ประมาณ ${assessMinutes()} นาที)</button>
         <button class="btn btn-ghost btn-block" style="margin-top:8px" data-act="w-demo" ${S.consent ? '' : 'disabled'}>ลองด้วยข้อมูลตัวอย่างก่อน</button>
       </div>
     </div>`;
@@ -1312,7 +1270,7 @@
 
   /* =================== Events =================== */
   $app.addEventListener('click', (e) => {
-    const t = e.target.closest('[data-go],[data-act],[data-ask],[data-why],[data-jargon],[data-fund],[data-qo],[data-qm],[data-ftype],[data-extra],[data-ret],[data-persona],[data-suit],[data-lq],[data-pq],[data-lesson],[data-dcat],[data-cls],[data-layer],[data-cguess],[data-xstart],[data-xgo],[data-xfin],[data-xclose],[data-xclip],[data-xpick],[data-xscam]');
+    const t = e.target.closest('[data-go],[data-act],[data-ask],[data-why],[data-jargon],[data-fund],[data-qwhy],[data-qedit],[data-ftype],[data-extra],[data-ret],[data-persona],[data-suit],[data-lq],[data-pq],[data-lesson],[data-dcat],[data-cls],[data-layer],[data-cguess],[data-xstart],[data-xgo],[data-xfin],[data-xclose],[data-xclip],[data-xpick],[data-xscam]');
     if (!t) return;
     const d = t.dataset;
     // อนิเมชั่นอธิบายในหน้าลงทุน
@@ -1377,19 +1335,10 @@
       S.tasksDone = {}; S.chat = []; S.readyConsent = false; S.trinityShare = null; trinityTick = false; S.skipAck = {}; delete S.assessDraft; save(); toast('เปลี่ยนเป็น ' + D.personas[d.persona].label); return go('home');
     }
     if (d.suit) { P().riskLevel = +d.suit; P().suitabilityDone = true; save(); sheetState.open = null; toast(`บันทึกผล: รับความเสี่ยงได้ระดับ ${d.suit}`); return render(); }
-    if (d.qo !== undefined) { // ปุ่มเลือกข้อเดียว: "key:ลำดับตัวเลือก"
-      const [key, k] = d.qo.split(':');
-      AS.ans[key] = +k;
-      if (key === 'income') AS.exact = ''; // เลือกช่วง → ล้างตัวเลขที่กรอกเอง
-      if (key === 'expHas' && +k === 0) AS.multi.experienceTypes = [];
-      saveDraft(); keepScroll();
-      return assessScrollNext({ debtStatus: 'debt', expHas: 'experience' }[key] || key);
-    }
-    if (d.qm !== undefined) { // ติ๊กได้หลายข้อ: "key:ค่า" · ไม่เลื่อนอัตโนมัติ
-      const [key, val] = d.qm.split(':'), on = AS.multi[key] || [];
-      const order = key === 'incomeType' ? QK.incomeType.options.map((o) => o.set.incomeType) : QK.experience.types.map(([t]) => t);
-      AS.multi[key] = order.filter((x) => (x === val ? !on.includes(val) : on.includes(x)));
-      saveDraft(); return keepScroll();
+    if (d.qwhy) { AS.why[d.qwhy] = !AS.why[d.qwhy]; keepScroll(); const b = document.querySelector(`[data-qwhy="${d.qwhy}"]`); if (b) b.focus({ preventScroll: true }); return; }
+    if (d.qedit) { // หน้าสุขภาพ → แก้คำตอบข้อนั้น (เปิดหน้าที่มีข้อนั้น)
+      startAssess(); AS.page = Math.max(0, PAGES.findIndex((pg) => pg.keys.includes(d.qedit))); go('assess');
+      const el = document.querySelector(`[data-qcard="${d.qedit}"]`); if (el) el.scrollIntoView({ block: 'start' }); return;
     }
     switch (d.act) {
       case 'close': case 'close-bg': sheetState.open = null; return render();
@@ -1405,10 +1354,11 @@
         save(); return openSheet({ type: 'fund', id: f.id });
       }
       case 'edit': editing = !editing; return render();
+      case 'v2-dismiss': S.v2InviteDone = true; save(); return keepScroll();
       case 'qprev': AS.page = Math.max(0, AS.page - 1); saveDraft(); return go('assess');
       case 'qnext':
-        if (!D.assessPages[AS.page].every(answered)) return keepScroll();
-        if (AS.page === D.assessPages.length - 1) { finishAssess(); return go('assess'); }
+        if (!pageOk()) return keepScroll();
+        if (AS.page === PAGES.length - 1) { finishAssess(); return go('assess'); }
         AS.page++; saveDraft(); return go('assess');
       case 'clearchat': S.chat = []; openWhy.clear(); save(); return render();
       case 'handoff': return openSheet({ type: 'info', demo: true, title: '👤 ส่งต่อเจ้าหน้าที่', body: 'ระบบได้บันทึกคำถามของคุณใน Audit Log แล้ว ในเวอร์ชันจริง เจ้าหน้าที่ผู้แนะนำการลงทุนที่ได้รับใบอนุญาตของ Trinity Securities จะติดต่อกลับภายใน 1 วันทำการ' });
@@ -1451,23 +1401,7 @@
 
   // ช่องพิมพ์อาชีพในแบบประเมิน: เก็บค่าระหว่างพิมพ์ ไม่วาดหน้าใหม่ (ไม่ให้เคอร์เซอร์หลุด)
   $app.addEventListener('input', (e) => {
-    if (e.target.dataset && e.target.dataset.qdetail) { AS.detail = e.target.value; saveDraft(); }
-    // แบบประเมิน: ตัวเลขรายได้ที่กรอกเอง / รายจ่ายแยกหมวด → อัปเดตยอดรวมและแถบความคืบหน้า (ไม่วาดหน้าใหม่)
-    if (e.target.dataset && (e.target.dataset.qexact || e.target.dataset.qpart)) {
-      const raw = e.target.value.replace(/[^\d]/g, '').slice(0, 9);
-      if (e.target.value !== raw && !e.target.dataset.qexact) e.target.value = raw;
-      if (e.target.dataset.qexact) {
-        AS.exact = raw;
-        const n = exactNum(), k = n > 0 ? matchOption(QK.income.options, 'income', { income: n }) : -1;
-        if (n > 0) AS.ans.income = k >= 0 ? k : undefined;
-        if (AS.ans.income === undefined) delete AS.ans.income;
-        document.querySelectorAll('[data-qo^="income:"]').forEach((b) => { const on = n > 0 && +b.dataset.qo.split(':')[1] === k; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
-      } else {
-        AS.parts[e.target.dataset.qpart] = raw ? +raw : 0;
-        const t = document.querySelector('[data-qtotal]'); if (t) t.textContent = fmt(partsSum(AS.parts));
-      }
-      saveDraft(); assessPatch();
-    }
+    if (e.target.dataset && e.target.dataset.qother) { AS.other = e.target.value; saveDraft(); } // ข้อ 9 "มีแผนอื่น ๆ" (ไม่บังคับ · เก็บในเครื่อง)
     // ตัวทดลองในอนิเมชั่นอธิบาย: อัปเดตเฉพาะผลลัพธ์ (ไม่วาดหน้าใหม่ แถบเลื่อนจึงไม่หลุดมือ)
     if (e.target.dataset && e.target.dataset.xw !== undefined) {
       const x = S.discover.xp, st = xStep(), box = e.target.closest('[data-xwid]'); if (!x || !st || !st.w || !box) return;
@@ -1479,9 +1413,16 @@
     }
   });
   function xScrollTo() { const el = document.querySelector('.xp'); if (el && el.getBoundingClientRect().top < 60) el.scrollIntoView({ block: 'start' }); }
+  let lastPointer = 0; $app.addEventListener('pointerdown', () => { lastPointer = Date.now(); });
   $app.addEventListener('change', (e) => {
     const t = e.target;
     if (t.id === 'wconsent') { S.consent = t.checked; save(); return render(); }
+    if (t.dataset.qin) { // แบบประเมิน: radio/checkbox จริง → บันทึก วาดใหม่ แล้วคืนโฟกัสให้ช่องเดิม (คีย์บอร์ด/screen reader)
+      const key = t.dataset.qin, tap = Date.now() - lastPointer < 800;
+      setAnswer(key, t.value, t.checked); saveDraft(); keepScroll();
+      const el = document.getElementById(t.id); if (el) el.focus({ preventScroll: true });
+      if (tap) assessScrollNext(key); return;
+    }
     if (t.dataset.task) { S.tasksDone[t.dataset.task] = t.checked; save(); if (t.checked) toast('เยี่ยม! อีกก้าวสู่ยอดพีระมิด 𓉴'); return keepScroll(); }
     if (t.dataset.cmp) {
       const c = S.discover.compare, id = t.dataset.cmp, f = D.funds.find((x) => x.id === id);
