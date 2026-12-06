@@ -349,7 +349,7 @@
       <section class="card"><h2><span class="glyph">𓉴</span>เริ่มเล็ก โตตามฐาน</h2>
         <p class="small" style="margin:0">ขั้นที่แนะนำตอนนี้: <b>${rec.th}</b> (กองทุนความเสี่ยงไม่เกินระดับ ${rec.max_risk}) · ${esc(rec.desc)}</p></section>
       ${p.quizCorrect == null || p.quizCorrect < C.quiz_pass ? `<section class="callout lapis small"><b>📚 ควิซความรู้ 5 ข้อ</b> ย้ายไปอยู่ในหน้าบทเรียนแล้ว ${p.quizCorrect == null ? 'ยังไม่ได้ทำ' : `ล่าสุดถูก ${p.quizCorrect}/${C.quiz_total}`} · ต้องผ่านจึงจะถึง Investing Ready<br><button class="btn btn-lapis btn-sm" style="margin-top:8px" data-go="learn">ไปหน้าบทเรียน →</button></section>` : ''}
-      ${p.horizon === 'lt1' ? '<div class="callout gold small">💡 เป้าหมายของคุณต้องใช้เงินภายใน 1 ปี แนะนำให้ "ออม" ในที่ปลอดภัยแทนการลงทุน</div>' : ''}
+      ${p.horizon === 'lt1' ? '<div class="callout gold small">💡 เป้าหมายของคุณต้องใช้เงินภายใน 1 ปี แนะนำให้ "ออม" ในที่ความเสี่ยงต่ำและถอนได้ทันทีแทนการลงทุน</div>' : ''}
       <div class="grid2" style="margin-top:12px">
         <button class="btn btn-ghost" data-go="health">ดูรายละเอียด</button>
         <button class="btn btn-gold" data-ask="อยากเริ่มลงทุน ต้องทำอะไรก่อน">รับแผนจาก AI</button>
@@ -545,7 +545,7 @@
       <div class="chips" style="margin:10px 0">${D.fundTypes.map(([k, l]) => `<button class="chip ${t === k ? 'on' : ''}" data-ftype="${k}">${l}</button>`).join('')}</div>
       ${cmp.length ? `<div class="callout lapis small row between" style="margin-bottom:12px"><span>เลือกเปรียบเทียบ ${cmp.length}/2 กอง</span><button class="btn btn-lapis btn-sm" data-act="compare" ${cmp.length < 2 ? 'disabled' : ''}>เปรียบเทียบ</button></div>` : ''}
       ${list.map((f) => fundCard(f, p)).join('')}
-      <p class="tiny">* กองทุนทั้งหมดเป็นข้อมูลสมมติเพื่อสาธิต ไม่ใช่กองทุนจริง · ผลการดำเนินงานในอดีตมิได้เป็นสิ่งยืนยันผลในอนาคต</p>
+      <p class="tiny">* กองทุนทั้งหมดเป็นข้อมูลสมมติเพื่อสาธิต ไม่ใช่กองทุนจริง และไม่ใช่ผลิตภัณฑ์หรือขั้นต่ำของ Trinity · ${esc(C.min_invest_text)} · ผลการดำเนินงานในอดีตมิได้เป็นสิ่งยืนยันผลในอนาคต</p>
       ${E.status(p).key === 'ready'
         ? '<section class="callout green" style="margin-top:10px"><b>คุณถึง Investing Ready แล้ว</b><br><span class="small">ถ้าสนใจ ดูขั้นตอนเปิดบัญชีกับ Trinity Securities ได้ (ตามความสมัครใจ ไม่มีกำหนดเวลา)</span>' + readyNote('margin:6px 0 0') + '<button class="btn btn-green btn-sm" style="margin-top:8px" data-go="ready">ดูขั้นตอนเปิดบัญชี →</button></section>'
         : `<section class="callout gold small" style="margin-top:10px">🔒 ปุ่มเปิดบัญชีจะปรากฏเมื่อคุณถึง <b>Investing Ready</b> · ตอนนี้โฟกัสที่ ${esc(E.plan(p).steps[0] ? E.plan(p).steps[0].title : 'แผนของคุณ')} ก่อน${readyNote('margin:6px 0 0')}</section>`}`;
@@ -609,7 +609,7 @@
           <polyline points="${tp}" fill="none" stroke="#12A374" stroke-width="3" stroke-linejoin="round"/>
           <text x="5" y="${H - 5}" font-size="10" fill="#A88A68">วันนี้</text><text x="${W / 2 - 10}" y="${H - 5}" font-size="10" fill="#A88A68">5 ปี</text><text x="${W - 30}" y="${H - 5}" font-size="10" fill="#A88A68">10 ปี</text>
         </svg>
-        <div class="small" style="line-height:1.6">ต่างกัน <b class="pos">${b(twin.end - base.end)}</b> ${s.crash ? `แม้ตลาดตก ${s.crashPct}% ในปีที่ 4 การออมต่อเนื่องช่วยให้พอร์ตฟื้นได้` : `จากการออมเพิ่มเพียงเดือนละ ${fmt(s.extra)} บาท`}</div>
+        <div class="small" style="line-height:1.6">ต่างกัน <b class="pos">${b(twin.end - base.end)}</b> ${s.crash ? `ในสมมติฐานนี้ตลาดตก ${s.crashPct}% ในปีที่ 4 แล้วกลับมาให้ผลตอบแทนเฉลี่ยตามที่ตั้ง · ตลาดจริงอาจไม่ฟื้น หรือลดลงต่อได้` : `จากการออมเพิ่มเพียงเดือนละ ${fmt(s.extra)} บาท`}</div>
         <div class="tiny" style="margin-top:4px">Twin ใส่เงินจริง ${b(twin.contributed)} · ดอกผล ${b(twin.growth)}</div>
       </section>
 
@@ -638,7 +638,7 @@
 
   /** ทดสอบแรงสั่นสะเทือน · ตัวเลขทั้งหมดมาจาก E.stressTest (พารามิเตอร์ใน C.stress) */
   function stressCard(p) {
-    const st = E.stressTest(p, { invested: S.sim.invested });
+    const st = E.stressTest(p, { invested: S.sim.invested }), pg = E.panicCompare(p, { invested: S.sim.invested });
     const j = st.jobLoss, c = st.crash;
     const months = j.monthsCovered.toFixed(1).replace(/\.0$/, '');
     const jobNext = j.enough
@@ -649,7 +649,7 @@
          j.debtIncluded && (+p.debt || 0) > 0 ?'ถ้าผ่อนหนี้ไม่ไหวช่วงตกงาน ให้คุยกับเจ้าหนี้ขอปรับโครงสร้างหนี้ก่อนค้างชำระ' : 'ตัดรายจ่ายที่ไม่จำเป็นออกก่อนเป็นอันดับแรก'];
     const dd = { sell_all: 'คุณตอบในแบบประเมินว่าถ้าพอร์ตลด 20% จะขายทั้งหมดทันที ถ้าลดถึง ' + pc(c.dropPct) + ' อาจทำให้ขาดทุนจริง จึงควรเริ่มจากกองทุนความเสี่ยงต่ำก่อน',
       sell_some: 'คุณตอบว่าจะขายบางส่วนเมื่อพอร์ตลด 20% ลองถามตัวเองว่าถ้าเห็นตัวเลขนี้จะยังสบายใจไหม',
-      hold: 'คุณตอบว่าจะถือต่อเมื่อพอร์ตลด 20% ซึ่งช่วยได้ ถ้าเป็นเงินที่ไม่ต้องใช้อีกหลายปี',
+      hold: 'คุณตอบว่าจะถือต่อเมื่อพอร์ตลด 20% · การถือต่อยังไม่รู้ผล อาจฟื้นหรือลดลงต่อได้ จึงใช้ได้กับเงินที่ไม่ต้องใช้ตามระยะเวลาในแผนของคุณเท่านั้น',
       add: 'คุณตอบว่าจะลงทุนเพิ่มเมื่อพอร์ตลด 20% ทำได้เฉพาะเมื่อเงินสำรองยังครบ' }[p.drawdown];
     const li = (arr) => arr.map((x) => `<li>${esc(x)}</li>`).join('');
     return `<h2 class="sec-title">ทดสอบแรงสั่นสะเทือน</h2>
@@ -667,9 +667,14 @@
         <label class="tiny" for="stress-inv">เงินลงทุน (บาท)</label>
         <input id="stress-inv" type="number" inputmode="numeric" min="0" step="1000" value="${Math.round(c.invested)}" data-stress="invested" style="width:100%;margin:4px 0 8px">
         <div class="small" style="line-height:1.7">
-          เงินลงทุน ${b(c.invested)} จะเหลือ <b class="neg">${b(c.after)}</b><br>
-          หายไปบนกระดาษ ${b(c.loss)} (ยังไม่ขาดทุนจริงถ้าไม่ขาย)
+          เงินลงทุน ${b(c.invested)} จะเหลือ <b class="neg">${b(c.after)}</b> (ลดลง ${b(c.loss)})
         </div>
+        <div class="tiny" style="margin-top:6px"><b>เทียบ 2 ทาง (ไม่มีทางไหนถูกเสมอ)</b></div>
+        <ul class="tiny" style="margin:2px 0 0 18px;padding:0;line-height:1.6">
+          <li><b>ขายตอนนี้:</b> ขาดทุนที่เกิดขึ้นจริง ${b(pg.sellNow.realizedLoss)} · รู้ผลแน่นอน แต่ถ้าราคาฟื้นภายหลังจะไม่ได้ส่วนนั้น</li>
+          <li><b>ถือต่อ:</b> ยังไม่รู้ผล อาจฟื้นหรือลดลงต่อได้</li>
+          <li>ตัดสินจากแผนของคุณ: ไม่ต้องใช้เงินก้อนนี้ <b>${esc(pg.horizonLabel)}</b> · เงินสำรอง ${pg.emergencyMonths.toFixed(1)} เดือน (ขั้นต่ำ ${pg.emergencyMin})</li>
+        </ul>
         ${c.userGiven ? '' : `<div class="tiny muted" style="margin-top:4px">ตัวเลขตัวอย่าง: ${c.fromFloor ? "ตอนนี้ยังไม่มีเงินเหลือต่อเดือน จึงใช้ " + b(c.invested) : "เงินเหลือต่อเดือน × " + c.defaultMonths + " เดือน"} แก้เป็นตัวเลขของคุณได้</div>`}
         <div class="tiny" style="margin-top:6px"><b>ควรทำต่อ</b></div><ul class="tiny" style="margin:2px 0 0 18px;padding:0;line-height:1.6">${li([
           'ลงทุนเฉพาะเงินที่ไม่ต้องใช้ในอีกหลายปี ไม่ใช่เงินสำรองฉุกเฉิน',

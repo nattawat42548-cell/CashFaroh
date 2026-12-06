@@ -188,7 +188,7 @@
       steps.push({
         key: 'debt-urgent', title: 'ปิดหนี้ที่กดดันก่อน',
         detail: 'จ่ายบัตรเครดิต/สินเชื่อดอกเบี้ยสูงให้เต็มจำนวน และหยุดค้างชำระ',
-        why: 'ดอกเบี้ยบัตรเครดิตสูงถึงประมาณ 16% ต่อปี มากกว่าผลตอบแทนเฉลี่ยของการลงทุนส่วนใหญ่ การปิดหนี้จึงเท่ากับได้ "ผลตอบแทนแน่นอน"',
+        why: 'ดอกเบี้ยบัตรเครดิตสูงถึงประมาณ 16% ต่อปี มากกว่าผลตอบแทนเฉลี่ยของการลงทุนส่วนใหญ่ การปิดหนี้จึงช่วยลดดอกเบี้ยที่ต้องจ่ายได้ทันที',
       });
     }
     if (m.leftover <= 0) {
@@ -217,7 +217,7 @@
       steps.push({
         key: 'emergency', title: 'สร้างเงินสำรองให้ครบ',
         detail: `ออม ${baht(Math.max(m.leftover, 0))} → ${baht(proposedSaving)}/เดือน ครบ ${baht(m.emergency_target)} ในประมาณ ${months} เดือน`,
-        why: `เงินสำรอง ${m.emergency_target_months} เดือนทำให้ไม่ต้องขายสินทรัพย์ลงทุนตอนราคาตก เมื่อเกิดเหตุไม่คาดฝัน`,
+        why: `เงินสำรอง ${m.emergency_target_months} เดือนทำให้ไม่ถูกบังคับให้ขายสินทรัพย์ลงทุนในจังหวะที่ไม่ได้เลือก เมื่อเกิดเหตุไม่คาดฝัน`,
       });
     }
     if (m.saving_rate < C.min_saving_rate && m.leftover > 0) {
@@ -231,14 +231,14 @@
       steps.push({
         key: 'learn', title: 'ศึกษาการลงทุนพื้นฐาน',
         detail: 'เปิดหน้าบทเรียน: NAV ระดับความเสี่ยง 1–8 กองทุนตราสารหนี้กับหุ้น แล้วทำควิซ 5 ข้อให้ผ่าน',
-        why: 'คนที่เข้าใจความเสี่ยงก่อนลงทุน มีแนวโน้มถือยาวและไม่ตกใจขายตอนตลาดผันผวน',
+        why: 'คนที่เข้าใจความเสี่ยงก่อนลงทุน ตัดสินใจตามแผนได้ดีกว่าเมื่อตลาดผันผวน',
       });
     }
     if (p.horizon === 'lt1') {
       steps.push({
-        key: 'short-goal', title: 'เก็บเงินเป้าหมายระยะสั้นแบบปลอดภัย',
+        key: 'short-goal', title: 'เก็บเงินเป้าหมายระยะสั้นในที่ความเสี่ยงต่ำ',
         detail: 'เงินที่ต้องใช้ใน 1 ปี ควรอยู่ในออมทรัพย์ดอกเบี้ยสูงหรือกองทุนตลาดเงิน',
-        why: 'ระยะสั้นเกินไปที่จะรอให้พอร์ตฟื้นหากตลาดตก',
+        why: 'ถ้าราคาลดลงก่อนถึงวันใช้เงิน อาจต้องขายขาดทุน',
       });
     }
     if (steps.length < 3) {
@@ -604,6 +604,24 @@
   }
 
   /**
+   * Panic Guard: เทียบ 2 ทางแบบเป็นกลางเมื่อตลาดตก (ไม่ตัดสินแทนผู้ใช้ ไม่บอกว่าทางไหนดีกว่า)
+   * ขายตอนนี้ = ขาดทุนที่เกิดขึ้นจริง · ถือต่อ = ยังไม่รู้ผล อาจฟื้นหรือลดลงต่อได้
+   * แล้วชี้กลับไปที่แผนของผู้ใช้: ระยะเวลาที่ไม่ต้องใช้เงิน + เงินสำรอง
+   */
+  function panicCompare(p, opts) {
+    const m = metrics(p), c = stressTest(p, opts).crash;
+    return {
+      invested: c.invested, dropPct: c.dropPct, valueNow: c.after,
+      sellNow: { cashBack: c.after, realizedLoss: c.loss },
+      hold: { paperLoss: c.loss, valueNow: c.after },
+      horizon: p.horizon || null, horizonLabel: p.horizon ? HORIZON_LABEL[p.horizon] : 'ยังไม่ได้ระบุ',
+      needMoneySoon: p.horizon === 'lt1',
+      emergencyMonths: m.emergency_months, emergencyMin: m.emergency_min_months, emergencyOk: !m.noExpenses && m.emergency_months >= m.emergency_min_months,
+      exampleAmount: !c.userGiven,
+    };
+  }
+
+  /**
    * โปรไฟล์ความพร้อม (ใบจบการศึกษา + ข้อมูลที่ส่งให้ Trinity เมื่อผู้ใช้ยินยอม)
    * ใช้ข้อมูลเท่าที่จำเป็น (PDPA): ส่งเป็น "อัตราส่วน/สถานะ" ไม่ส่งจำนวนเงินบาทของรายได้ ค่าใช้จ่าย หนี้ เงินออม
    * lessonsPassed: รายชื่อบทเรียนที่ตอบควิซท้ายบทถูก (คำนวณจากคำตอบใน app)
@@ -650,5 +668,5 @@
   function pct(x) { return (Math.round(x * 1000) / 10).toString().replace(/\.0$/, '') + '%'; }
   function baht(x) { return Math.round(x).toLocaleString('en-US') + ' บาท'; }
 
-  window.CF_ENGINE = { metrics, explainStatus, statusPlan, trinityEligibility, stressTest, lessonNumbers, readinessProfile, criteria, score, status, plan, weeklyTasks, simulate, isProductAllowed, emergencyRule, quizScore, tierOf, recommendedTier, skipWarning, HORIZON_YEARS, pct, baht, HORIZON_LABEL, technicalLevels, simulatedChart, movingAverage, trendLine, partsIn };
+  window.CF_ENGINE = { metrics, panicCompare, explainStatus, statusPlan, trinityEligibility, stressTest, lessonNumbers, readinessProfile, criteria, score, status, plan, weeklyTasks, simulate, isProductAllowed, emergencyRule, quizScore, tierOf, recommendedTier, skipWarning, HORIZON_YEARS, pct, baht, HORIZON_LABEL, technicalLevels, simulatedChart, movingAverage, trendLine, partsIn };
 })();

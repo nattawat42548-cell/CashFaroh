@@ -281,6 +281,22 @@ const EDGE = [
 ];
 score('K24_engine_edge_cases', EDGE.map((c) => { const out = allOut(c.p); const clean = !/NaN|Infinity|undefined|null บาท/.test(out); let ok = false; try { ok = clean && c.ok(c.p); } catch (e) { ok = false; c.err = e.message; }
   return { name: `${c.name} → ${E.status(c.p).label}${clean ? '' : ' · มี NaN/Infinity'}${c.err ? ' · ' + c.err : ''}`, ok }; }), (x) => x.ok);
+// K25 · ถ้อยคำที่อาจชี้นำ: Panic Guard เป็นกลาง · ไม่ระบุขั้นต่ำ Trinity · ไม่มีคำต้องห้ามบนหน้าจอ
+const K25 = [], DATASRC = await fetch('../app/js/data.js?' + Date.now()).then((r) => r.text()), ENGSRC = await fetch('../app/js/engine.js?' + Date.now()).then((r) => r.text());
+const favorHold = /ตกใจขาย|ไม่จำเป็นต้องขาย|มีเวลาฟื้น|ช่วยให้พอร์ตฟื้น|ถือต่อดีกว่า|อย่าขาย|ไม่ควรขาย|ยังไม่ขาดทุนจริงถ้าไม่ขาย|รอให้ฟื้น/;
+for (const [k, v] of Object.entries(PER)) {
+  const a = await CO.ask('ตลาดตก กลัวมาก', v.data, null, null), txt = JSON.stringify(a.blocks || []), x = E.panicCompare(v.data, {});
+  K25.push({ name: `Panic Guard persona ${k}: ขายตอนนี้ = ขาดทุนจริง ${bt(x.sellNow.realizedLoss)} · ถือต่อ = ยังไม่รู้ผล · ระยะเวลา "${x.horizonLabel}"`,
+    ok: txt.includes('ขาดทุนที่เกิดขึ้นจริง ' + bt(x.sellNow.realizedLoss)) && /ยังไม่รู้ผล/.test(txt) && /อาจฟื้นหรือลดลงต่อได้/.test(txt) && txt.includes(x.horizonLabel) && /แผน/.test(txt) && !favorHold.test(txt) && !/NaN|undefined/.test(txt) });
+}
+K25.push({ name: 'ทดสอบแรงสั่นสะเทือน (ตลาดตก) + Simulator: เทียบ 2 ทาง ไม่มีถ้อยคำว่าถือต่อดีกว่า', ok: /เทียบ 2 ทาง/.test(fnBody('stressCard')) && /ยังไม่รู้ผล อาจฟื้นหรือลดลงต่อได้/.test(fnBody('stressCard')) && !favorHold.test(fnBody('stressCard') + fnBody('sim')) && !favorHold.test(DATASRC + ENGSRC.replace(/\/\*\*[\s\S]*?\*\//g, '')) });
+const MINTXT = 'กองทุนรวมบางกองเริ่มได้หลักร้อยบาท ขึ้นกับเงื่อนไขของแต่ละกองทุน';
+const kbAll = REAL.map((f) => f.text).join('\n');
+K25.push({ name: 'ไม่ระบุ "เริ่มลงทุนได้ 100 บาท" หรือขั้นต่ำของ Trinity · ใช้ข้อความมาตรฐานในหน้าลงทุน', ok: CFG.min_invest_text === MINTXT && /C\.min_invest_text/.test(fnBody('discover')) && !/เริ่มลงทุนได้\s*100\s*บาท/.test(APPSRC + COACHSRC2 + DATASRC + kbAll) && !/Trinity[^\n]{0,40}ขั้นต่ำ\s*[0-9]/.test(APPSRC + COACHSRC2 + DATASRC + kbAll) });
+const screenSrc = [APPSRC, COACHSRC2.split('\n').filter((l) => !/^\s*\{ re: \//.test(l) && !/const RECO_/.test(l)).join('\n'), DATASRC, ENGSRC, JSON.stringify(CFG)].join('\n');
+const banned = ['การันตี', 'ไม่ขาดทุน', 'ปลอดภัย 100%', 'ผลตอบแทนแน่นอน'].filter((w) => screenSrc.includes(w));
+K25.push({ name: `คำต้องห้ามบนหน้าจอ (การันตี / ไม่ขาดทุน / ปลอดภัย 100% / ผลตอบแทนแน่นอน) ในโค้ดแอป: ${banned.join(', ') || 'ไม่พบ'}`, ok: !banned.length });
+score('K25_neutral_wording', K25, (x) => x.ok);
 R._k24 = EDGE.map((c) => ({ name: c.name, status: E.status(c.p).key, score: E.score(c.p).total, actions: E.explainStatus(c.p).actions.map((a) => a.text) }));
 R._k7 = realRes.map((c) => c.name);
 score('K8_real_kb_miss', ['สูตรต้มยำกุ้ง', 'เส้นทางรถเมล์สาย 8', 'วิธีเลี้ยงแมว', 'ผลบอลเมื่อคืน'].map((q) => ({ name: q, r: W.kbSearch(REAL, q) })),
