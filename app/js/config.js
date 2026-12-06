@@ -91,6 +91,17 @@ globalThis.CF_CONFIG = {
     top_drawdown_ok: ['hold', 'add'],
   },
 
+  // แหล่งอ้างอิงของเกณฑ์ (หน้าสุขภาพการเงิน · docs/ASSESSMENT.md) · แนวทางทั่วไป ไม่ใช่กฎหมาย
+  // publisher = ชื่อผู้เผยแพร่ตามที่หน้าเว็บระบุ · null = ยังเปิดหน้าตรวจไม่ได้ → แสดง [ต้องยืนยัน] (ห้ามเดา)
+  scoring_sources: {
+    cashflow: [{ text: 'อัตราส่วนการออม เริ่มที่ 10% ของรายได้', url: 'https://www.wealthythai.com/th/updates/wealth-ez/9897', publisher: null }],
+    debt: [{ text: 'ภาระผ่อนหนี้ต่อรายได้ โดยทั่วไป 25%–40% ตามเกณฑ์สถาบันการเงิน', url: 'https://www.set.or.th/th/education-research/education/happymoney/glossary/affordability-ratio', publisher: null }],
+    emergency: [{ text: 'สภาพคล่องพื้นฐาน 3–6 เท่าของค่าใช้จ่ายทั้งหมดต่อเดือน', url: 'https://www.wealthythai.com/th/updates/wealth-ez/10823', publisher: null }],
+    knowledge: [], horizon: [], drawdown: [],
+  },
+  sources_note: 'แนวทางทั่วไป ไม่ใช่กฎหมาย',
+  sources_unverified_text: '[ต้องยืนยัน] ยังเปิดหน้าเพื่อตรวจชื่อผู้เผยแพร่ไม่ได้',
+
   // ช่วงคะแนน → สถานะ
   status_bands: { building_min: 40, ready_min: 70 },
 

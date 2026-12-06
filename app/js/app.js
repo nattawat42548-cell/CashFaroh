@@ -130,7 +130,28 @@
     return `<section class="callout protect" style="margin-bottom:12px">
       <b>🛡️ โหมดปกป้องการเงินเปิดอยู่</b><br>
       <span class="small">สถานะของคุณคือ <b>Preparing</b> (${esc(st.reasons[0] || '')}) แอปจะ<b>ยังไม่ชวนลงทุนหรือเปิดบัญชี</b>จนกว่าพื้นฐานการเงินจะพร้อม${where === 'discover' ? ' ห้องเรียนกราฟด้านล่างใช้เพื่อการเรียนรู้เท่านั้น' : ''}</span>
-      ${helpLinks()}</section>`;
+      ${st.debtHelp ? helpLinks() : budgetLinks()}</section>`;
+  }
+  /** โหมดปกป้องที่สาเหตุไม่ใช่หนี้ (ไม่มีรายได้ / ขาดดุล / คะแนนต่ำ): แผนจัดงบแทนช่องทางแก้หนี้ */
+  function budgetLinks() {
+    return `<div class="row budget-links" style="flex-wrap:wrap;gap:8px;margin-top:8px">
+        <button class="btn btn-gold btn-sm" data-ask="ช่วยวางแผนออมเงินหน่อย">📋 แผนจัดงบของฉัน</button>
+        <button class="btn btn-ghost btn-sm" data-go="health">ดูรายรับ-รายจ่าย</button>
+      </div>`;
+  }
+  /** แถบคะแนน 6 หมวด (ได้ x / เต็ม) · ชื่อไทยนำ อังกฤษตามเล็ก ๆ · ตัวเลขจาก E.score */
+  function catBars(p) {
+    const sc = E.score(p);
+    return `<div class="cat-bars" role="list" aria-label="คะแนน 6 หมวด">${sc.categories.map((c) => { const r = c.max ? c.got / c.max : 0; return `<div class="cat-bar" role="listitem" aria-label="${esc(c.th)} ${c.got} จาก ${c.max} คะแนน">
+      <div class="row between"><span class="cat-name"><b>${esc(c.th)}</b> <small>${esc(c.en)}</small></span><span class="num small"><b>${c.got}</b><span class="muted">/${c.max}</span></span></div>
+      <div class="bar ${r >= 1 ? 'green' : r >= 0.5 ? '' : 'low'}"><i style="width:${Math.round(r * 100)}%"></i></div></div>`; }).join('')}</div>`;
+  }
+  /** ผู้ใช้ที่ยังไม่ได้ตอบข้อความเพียงพอของรายได้ (ทำแบบประเมินชุดเดิม 8 ข้อ): คะแนนข้อนี้ = 0 · ชวนตอบข้อเดียว */
+  const ADQ_Q = D.questions.find((q) => q.key === 'adequacy');
+  function adequacyAsk(p) {
+    if (p.adequacy || (p.assessV2 && !S.v12InviteDone)) return '';
+    return `<section class="callout gold small adequacy-ask" role="note"><b>📝 มีคำถามใหม่ 1 ข้อ: ความเพียงพอของรายได้</b><br>คะแนนตอนนี้ยังไม่รวมข้อนี้ (นับเป็น 0 จาก ${C.scoring.adequacy.max} คะแนนในหมวดกระแสเงินสด) ตอบข้อ ${ADQ_Q.n} ข้อเดียว คำตอบเดิมข้ออื่นยังอยู่ครบ
+      <div class="row" style="margin-top:8px"><button class="btn btn-gold btn-sm" data-act="ask-adequacy">ตอบข้อ ${ADQ_Q.n} →</button></div></section>`;
   }
   /** ช่องทางช่วยเรื่องหนี้ (ศคง. 1213 + คลินิกแก้หนี้) ใช้ในโหมดปกป้องและเมื่อส่งต่อ Trinity ไม่ได้ */
   function helpLinks() {
@@ -168,21 +189,24 @@
       <ol class="plan3">${items.map((it) => `<li><b>${esc(it.title)}</b><div class="small" style="line-height:1.6">${esc(it.detail)}</div><button class="link" data-go="${it.go}">ไปทำ →</button>${st.key === 'preparing' && D.planLessons[it.key] ? ` · <button class="link" data-lesson="${D.planLessons[it.key]}">📚 บทเรียน: ${esc(D.allLessons.find((L) => L.key === D.planLessons[it.key]).title)} →</button>` : ''}</li>`).join('')}</ol>
       <p class="tiny" style="margin:6px 0 0">ตัวเลขคำนวณจากข้อมูลของคุณโดย Math Rule Engine · เป็นการกระทำที่ควรทำ ไม่ใช่คำแนะนำให้ซื้อผลิตภัณฑ์ใด</p></section>`;
   }
-  /** "ทำไมได้สถานะนี้": ผ่าน/ไม่ผ่านต่อเกณฑ์ + ระยะทางถึงขั้นถัดไปเป็นบาท (คำนวณใน E.explainStatus เท่านั้น) */
+  /** "ทำไมได้ระดับนี้": เงื่อนไขที่ทำงาน (บอกก่อน) + คะแนนรายหมวด + ระยะทางถึงขั้นถัดไป (คำนวณใน E.explainStatus เท่านั้น) */
   function whyCard(p) {
-    const ex = E.explainStatus(p), mark = { pass: '✓ ผ่าน', near: '! ใกล้แล้ว', fail: '✕ ไม่ผ่าน', todo: '… ยังไม่ทำ' };
-    return `<section class="card" aria-label="ทำไมได้สถานะนี้"><h2><span class="glyph">𓂀</span>ทำไมได้สถานะ ${esc(ex.status.label)}</h2>
-      <div class="tbl"><table class="mini why"><tr><th>เกณฑ์</th><th>ของคุณ</th><th>เกณฑ์ที่ต้องถึง</th><th>ผล</th></tr>
-      ${ex.rows.map((r) => `<tr><td>${esc(r.name)}</td><td>${esc(r.value)}</td><td class="tiny">${esc(r.rule)}</td><td class="${r.pass ? 'pos' : 'neg'}" style="white-space:nowrap">${mark[r.state]}</td></tr>`).join('')}</table></div>
+    const ex = E.explainStatus(p), lv = { preparing: 'ระดับฐาน (Preparing)', cap: 'สูงสุด Building' };
+    return `<section class="card why-card" aria-label="ทำไมได้ระดับนี้"><h2><span class="glyph">𓂀</span>ทำไมได้ระดับ ${esc(ex.status.label)}</h2>
+      ${ex.conditions.length ? `<div class="callout red small cond-list"><b>🔒 เงื่อนไขที่ทำงาน (ตรวจก่อนคะแนน)</b><ul style="margin:6px 0 0;padding-left:18px;line-height:1.6">${ex.conditions.map((c) => `<li><b>${lv[c.level]}:</b> ${esc(c.text)}</li>`).join('')}</ul></div>`
+        : '<div class="callout green small cond-list">✓ ไม่ติดเงื่อนไขจำกัดระดับ ระดับมาจากคะแนนรวม</div>'}
+      <div class="tbl" style="margin-top:10px"><table class="mini why"><tr><th>หมวด</th><th>ของคุณ</th><th>คะแนน</th></tr>
+      ${ex.rows.map((r) => `<tr><td>${esc(r.name)}<div class="tiny muted">${esc(r.en)}</div></td><td class="small">${esc(r.value)}</td><td class="num ${r.got >= r.max ? 'pos' : r.got > 0 ? '' : 'neg'}" style="white-space:nowrap">${r.got}/${r.max}</td></tr>`).join('')}
+      <tr><td><b>คะแนนรวม</b></td><td class="tiny">Preparing &lt; ${C.status_bands.building_min} · Building ${C.status_bands.building_min}–${C.status_bands.ready_min - 1} · Investing Ready ≥ ${C.status_bands.ready_min}</td><td class="num"><b>${ex.score}/100</b></td></tr></table></div>
       ${ex.next ? `<div class="callout gold small" style="margin-top:10px"><b>🧭 ระยะทางถึง ${esc(ex.nextLabel)}</b><ul style="margin:6px 0 0;padding-left:18px;line-height:1.6">${ex.actions.map((a) => `<li>${esc(a.text)}</li>`).join('')}</ul></div>`
-        : '<div class="callout green small" style="margin-top:10px">✓ ผ่านเกณฑ์ข้อ 1–5 และคะแนนถึงเกณฑ์แล้ว (ขั้นถัดไปคือ Suitability กับ Trinity ตามความสมัครใจ)</div>'}
-      <p class="tiny" style="margin:6px 0 0">คำนวณโดย Math Rule Engine (สูตรใน engine.js · เกณฑ์ใน config.js) ไม่ได้ให้ AI คำนวณ</p></section>`;
+        : `<div class="callout green small" style="margin-top:10px">✓ คะแนนถึง ${C.status_bands.ready_min} และไม่ติดเงื่อนไขจำกัดระดับแล้ว (ขั้นถัดไปคือ Suitability กับ Trinity ตามความสมัครใจ)</div>`}
+      <p class="tiny" style="margin:6px 0 0">คำนวณโดย Math Rule Engine (สูตรใน engine.js · เกณฑ์ใน config.js) ไม่ได้ให้ AI คำนวณ · <button class="link" data-go="health">ดูตารางเกณฑ์ทุกหมวด →</button></p></section>`;
   }
   /** ส่งต่อ Trinity ไม่ได้: บอกเหตุผล + ช่องทางช่วยเหลือ (โหมดปกป้อง) */
   function trinityBlocked(el) {
     return `<section class="callout protect" aria-label="ส่งต่อ Trinity ไม่ได้"><b>🛡️ ส่งต่อ Trinity ไม่ได้ในตอนนี้</b><br>
       <span class="small">${el.protect ? 'คุณอยู่ใน<b>โหมดปกป้องการเงิน</b> แอปจึงไม่ส่งโปรไฟล์ให้ Trinity และไม่ชวนเปิดบัญชี' : `สถานะตอนนี้คือ <b>${esc(el.status.label)}</b> ส่งต่อ Trinity ได้เมื่อถึง Investing Ready`} · เหตุผล: ${el.reasons.map(esc).join(' · ')}</span>
-      ${el.protect ? helpLinks() : ''}</section>`;
+      ${el.protect ? (el.debtHelp ? helpLinks() : budgetLinks()) : ''}</section>`;
   }
 
   /* =================== HOME =================== */
@@ -208,6 +232,7 @@
           </ul>
         </div>
       </div>
+      ${catBars(p)}
       <p class="small muted" style="margin:12px 0 6px">${nm}</p>
       ${readyNote('margin:0 0 12px')}
       <div class="grid2">
@@ -218,6 +243,7 @@
     </section>
 
     ${v12Invite(p)}
+    ${adequacyAsk(p)}
     ${protectNote(st, 'home')}
     ${irregularTipCard(p)}
     ${planCard(p)}
@@ -232,10 +258,10 @@
     </section>
 
     <section class="card">
-      <div class="row between"><h2 style="margin:0"><span class="glyph">𓊝</span>เงินสำรองฉุกเฉิน</h2><span class="tiny">เป้า ${C.emergency_months_target} เดือน</span></div>
+      <div class="row between"><h2 style="margin:0"><span class="glyph">𓊝</span>เงินสำรองฉุกเฉิน</h2><span class="tiny">เป้า ${C.emergency_months_target} เดือนของรายจ่าย + ผ่อนหนี้</span></div>
       <div class="row between" style="margin:10px 0 6px"><b class="num" style="font-size:20px">${fmt(m.liquid)}</b><span class="small muted">/ ${fmt(m.emergency_target)} บาท</span></div>
       <div class="bar green"><i style="width:${efPct}%"></i></div>
-      <div class="tiny" style="margin-top:6px">มีแล้ว ${m.emergency_months.toFixed(1)} เดือน · ขาดอีก ${b(m.emergency_gap)}</div>
+      <div class="tiny" style="margin-top:6px">${m.noBurn ? 'ยังไม่ได้กรอกรายจ่ายจำเป็น จึงคิดเป็นเดือนไม่ได้' : `มีแล้ว ${m.emergency_months.toFixed(1)} เดือน (เงินสำรอง ÷ (รายจ่าย ${fmt(m.expenses)} + ผ่อนหนี้ ${fmt(m.debt)})) · ขาดอีก ${b(m.emergency_gap)}`}</div>
     </section>
 
     <section class="card">
@@ -256,12 +282,12 @@
   /* =================== HEALTH CHECK =================== */
   let editing = false;
   function health() {
-    const p = P(), m = E.metrics(p), crit = E.criteria(p), pl = E.plan(p), st = E.status(p);
+    const p = P(), m = E.metrics(p), crit = E.criteria(p), pl = E.plan(p), st = E.status(p), sc = E.score(p);
     const max = Math.max(m.income, 1);
     const rows = [['รายได้', m.income, 'var(--green)'], ['ค่าใช้จ่าย', m.expenses, 'var(--orange)'], ['ผ่อนหนี้', m.debt, 'var(--red)'], ['เหลือออม', Math.max(m.leftover, 0), 'var(--gold)']];
-    const label = { pass: 'ผ่าน', near: 'ใกล้แล้ว', fail: 'ยังไม่ผ่าน', todo: 'ยังไม่ทำ' };
-    const sym = { pass: '✓', near: '!', fail: '✕', todo: '…' };
-    const dtiDeg = Math.min(1, m.dti / 0.8) * 180;
+    const dsrHigh = C.hard_rules.preparing.find((r) => r.id === 'dsr_high').value, gMax = dsrHigh * 1.6; // ปลายเกจ = 80% เมื่อเกณฑ์ระดับฐาน 50%
+    const dsrDeg = m.dsrUnknown ? 180 : Math.min(1, m.dsr / gMax) * 180, tick = (v) => `x1="60" y1="64" x2="${60 + 44 * Math.cos(Math.PI - (v / gMax) * Math.PI)}" y2="${64 - 44 * Math.sin((v / gMax) * Math.PI)}"`;
+    const dsrCls = m.dsrUnknown || m.dsr > dsrHigh ? 'neg' : m.dsr > C.max_dti ? 'warn' : 'pos';
     return `${hero({ eyebrow: '01 · FINANCIAL HEALTH CHECK', title: 'สุขภาพการเงินของคุณ', sub: 'ตัวเลขทั้งหมดคำนวณโดย Math Rule Engine' })}
     <section class="card lift egypt">
       <div class="row between"><h2 style="margin:0">กระแสเงินสดต่อเดือน</h2><button class="link" data-act="edit">${editing ? 'ปิด' : '✎ แก้ไขตัวเลข'}</button></div>
@@ -270,34 +296,41 @@
         ${rows.map(([n, v, c]) => `<div class="flow-row"><span>${n}</span><div class="bar"><i style="width:${(v / max) * 100}%;background:${c}"></i></div><span class="v">${fmt(v)}</span></div>`).join('')}
       </div>
       ${m.leftover < 0 ? `<div class="callout red small" style="margin-top:10px">⚠️ รายจ่ายรวมผ่อนหนี้เกินรายได้ ${b(-m.leftover)}/เดือน</div>` : ''}
-      ${m.debt === 0 && (p.unpaidCard || p.arrears) ? `<div class="callout gold small debt-status-note" style="margin-top:10px">ℹ️ ยอดผ่อนต่อเดือนเป็น 0 (DTI 0%) แต่คุณตอบในแบบประเมินข้อ 4 ว่า<b>${p.unpaidCard ? 'มีหนี้บัตร/สินเชื่อที่จ่ายไม่เต็มจำนวน' : ''}${p.unpaidCard && p.arrears ? ' และ' : ''}${p.arrears ? 'มีหนี้ค้างชำระเกิน 30 วัน' : ''}</b> เกณฑ์ภาระหนี้จึงยังไม่ผ่าน · ถ้าไม่ใช่ กด <button class="link" data-act="edit">✎ แก้ไขตัวเลข</button> แล้วเอาติ๊กออก</div>` : ''}
+      ${m.debt === 0 && (p.unpaidCard || p.arrears) ? `<div class="callout gold small debt-status-note" style="margin-top:10px">ℹ️ ยอดผ่อนต่อเดือนเป็น 0 (DSR 0%) แต่คุณตอบในแบบประเมินข้อ 4 ว่า<b>${p.unpaidCard ? 'มีหนี้บัตร/สินเชื่อที่จ่ายไม่เต็มจำนวน' : ''}${p.unpaidCard && p.arrears ? ' และ' : ''}${p.arrears ? 'มีหนี้ค้างชำระเกิน 30 วัน' : ''}</b> ${p.arrears ? 'หมวดภาระหนี้จึงได้ 0 คะแนนและอยู่ระดับฐาน' : `หมวดภาระหนี้จึงได้ × ${C.scoring.dsr.unpaid_card_factor} และยังไม่ถึง Investing Ready`} · ถ้าไม่ใช่ กด <button class="link" data-act="edit">✎ แก้ไขตัวเลข</button> แล้วเอาติ๊กออก</div>` : ''}
     </section>
+    ${adequacyAsk(p)}
     ${irregularTipCard(p)}
     <div class="gauges">
       <div class="gauge">
         <svg viewBox="0 0 120 70" width="120" height="70"><path d="M10 64 A50 50 0 0 1 110 64" fill="none" stroke="#FCE9C4" stroke-width="12" stroke-linecap="round"/>
-        <path d="M10 64 A50 50 0 0 1 110 64" fill="none" stroke="${m.dti > C.max_dti ? '#D9452F' : '#12A374'}" stroke-width="12" stroke-linecap="round" stroke-dasharray="${(dtiDeg / 180) * 157} 200"/>
-        <line x1="60" y1="64" x2="${60 + 44 * Math.cos(Math.PI - (C.max_dti / 0.8) * Math.PI)}" y2="${64 - 44 * Math.sin((C.max_dti / 0.8) * Math.PI)}" stroke="#3A2412" stroke-width="1.5" stroke-dasharray="3 3"/></svg>
-        <div class="num ${m.dti > C.max_dti ? 'neg' : 'pos'}">${pc(m.dti)}</div><div class="tiny">DTI · เกณฑ์ ≤ ${pc(C.max_dti)}</div>
-        <button class="link" data-jargon="dti">DTI คืออะไร?</button>
+        <path d="M10 64 A50 50 0 0 1 110 64" fill="none" stroke="${dsrCls === 'neg' ? '#D9452F' : dsrCls === 'warn' ? '#E8A33D' : '#12A374'}" stroke-width="12" stroke-linecap="round" stroke-dasharray="${(dsrDeg / 180) * 157} 200"/>
+        <line ${tick(C.max_dti)} stroke="#3A2412" stroke-width="1.5" stroke-dasharray="3 3"/><line ${tick(dsrHigh)} stroke="#D9452F" stroke-width="1.5" stroke-dasharray="3 3"/></svg>
+        <div class="num ${dsrCls === 'warn' ? '' : dsrCls}">${m.dsrUnknown ? 'ไม่มีรายได้' : pc(m.dsr)}</div><div class="tiny">DSR ภาระผ่อนหนี้ · ${sc.parts.debt}/${C.scoring.dsr.max} คะแนน<br>เกิน ${pc(C.max_dti)} ยังไม่ถึง Ready · เกิน ${pc(dsrHigh)} ระดับฐาน</div>
+        <button class="link" data-jargon="dti">DSR คืออะไร?</button>
       </div>
       <div class="gauge">
         <div style="display:flex;gap:4px;justify-content:center;align-items:flex-end;height:70px">
           ${Array.from({ length: C.emergency_months_target }, (_, i) => `<i style="width:14px;height:${20 + i * 8}px;border-radius:4px;background:${i < Math.floor(m.emergency_months) ? 'var(--green)' : 'var(--sand-2)'}"></i>`).join('')}
         </div>
-        <div class="num">${m.emergency_months.toFixed(1)}<span class="small muted">/${C.emergency_months_target}</span></div><div class="tiny">เดือน เงินสำรอง</div>
+        <div class="num">${m.noBurn ? '–' : m.emergency_months.toFixed(1)}<span class="small muted">/${C.emergency_months_target}</span></div><div class="tiny">เดือนของรายจ่าย + ผ่อนหนี้ · ${sc.parts.emergency}/${C.scoring.liquidity.max} คะแนน</div>
         <button class="link" data-jargon="emergency">ทำไม ${C.emergency_months_target} เดือน?</button>
       </div>
     </div>
     <div class="gauges" style="margin-top:10px">
-      <div class="gauge"><div class="num ${m.saving_rate >= C.min_saving_rate ? 'pos' : ''}">${pc(m.saving_rate)}</div><div class="tiny">อัตราการออม · เป้า ${pc(C.min_saving_rate)}</div></div>
+      <div class="gauge"><div class="num ${m.saving_rate >= C.min_saving_rate ? 'pos' : ''}">${m.noIncome ? 'ไม่มีรายได้' : pc(m.saving_rate)}</div><div class="tiny">อัตราส่วนการออม · ${sc.sub.saving}/${C.scoring.saving_ratio.max} คะแนน · ต่ำกว่า ${pc(C.min_saving_rate)} ยังไม่ถึง Ready</div></div>
       <div class="gauge"><div class="num">${st.score}</div><div class="tiny">Readiness · <span class="st-${st.key}">${st.label}</span></div></div>
     </div>
     ${readyNote('margin:8px 2px 0')}
 
-    <h2 class="sec-title"><span class="glyph">𓂀</span>เกณฑ์ความพร้อม 6 ข้อ</h2>
-    <section class="card">
-      ${crit.map((c) => `<div class="crit"><span class="badge ${c.state}">${sym[c.state]}</span><div><div class="t">${c.name}</div><div class="d">${c.rule}</div><div class="d"><b>${c.value}</b></div></div><span class="s st-${c.state === 'pass' ? 'ready' : c.state === 'fail' ? 'preparing' : 'building'}">${label[c.state]}</span></div>`).join('')}
+    ${whyCard(p)}
+
+    <h2 class="sec-title"><span class="glyph">𓂀</span>ตารางเกณฑ์ 100 คะแนน 6 หมวด</h2>
+    <section class="card crit-table">
+      ${crit.map((c) => `<div class="crit"><span class="badge ${c.state}">${c.got}/${c.max}</span><div><div class="t">${esc(c.name)} <small class="muted">${esc(c.en)}</small></div>
+        <div class="d"><b>สูตร:</b> ${esc(c.formula)}</div><div class="d"><b>เกณฑ์:</b> ${esc(c.rule)}</div><div class="d"><b>ของคุณ:</b> ${esc(c.value)}</div>
+        ${(C.scoring_sources[c.id] || []).map((x) => `<div class="d src">📚 ${esc(x.text)} · ${x.publisher ? esc(x.publisher) : `<span class="neg">${esc(C.sources_unverified_text)}</span>`} <a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">ดูหน้าเว็บ</a> · ${esc(C.sources_note)}</div>`).join('') || `<div class="d src muted">เกณฑ์ของ CashFaroh (ตั้งค่าใน config.js)</div>`}</div></div>`).join('')}
+      <h3 style="margin:14px 0 6px;font-size:15px">เงื่อนไขจำกัดระดับ (ตรวจก่อนคะแนน)</h3>
+      <ul class="hard-rules small">${[['preparing', 'ระดับฐาน + โหมดปกป้อง'], ['cap', 'สูงสุด Building']].map(([lv, th]) => (lv === 'preparing' ? C.hard_rules.preparing : C.hard_rules.cap_building).map((r) => { const on = st.rules[lv].some((x) => x.id === r.id); return `<li class="${on ? 'on' : ''}">${on ? '✕' : '✓'} <b>${th}:</b> ${esc(E.ruleLabel(r, p))}${on ? ' ← ของคุณติดข้อนี้' : ''}</li>`; }).join('')).join('')}</ul>
     </section>
 
     <section class="callout gold">
@@ -519,8 +552,9 @@
         <div style="display:flex;justify-content:center">${pyramidSVG(st.score, st.key)}</div>
         <div class="pyr-score" style="margin-top:6px">${st.score}<small>/100</small></div>
         <span class="pill ${st.key}">${st.label} · ${st.th}</span>
+        ${catBars(p)}
         <ul style="text-align:left;font-size:13px;margin:12px 0 0;padding-left:18px">${st.reasons.map((r) => `<li>${esc(r)}</li>`).join('')}</ul>
-        <p class="tiny" style="margin:10px 0 0">ตัวเลขมาจากช่วงที่คุณเลือก (ค่ากลางของช่วง) · DTI ${pc(m.dti)} · เงินสำรอง ${m.emergency_months.toFixed(1)} เดือน (ขั้นต่ำ ${m.emergency_min_months}${m.irregular ? ' เพราะรายได้ไม่แน่นอน' : ''}) · <button class="link" data-go="health">แก้เป็นตัวเลขจริง</button></p>
+        <p class="tiny" style="margin:10px 0 0">ตัวเลขมาจากตัวเลขจริงที่คุณกรอก หรือค่ากลางของช่วงที่เลือก · อัตราส่วนการออม ${m.noIncome ? 'คิดไม่ได้ (ไม่มีรายได้)' : pc(m.saving_rate)} · DSR ${m.dsrUnknown ? 'คิดไม่ได้ (ไม่มีรายได้)' : pc(m.dsr)} · เงินสำรอง ${m.noBurn ? 'คิดเป็นเดือนไม่ได้' : m.emergency_months.toFixed(1) + ' เดือน'}ของรายจ่าย + ผ่อนหนี้ (ขั้นต่ำ ${m.emergency_min_months}${m.irregular ? ' เพราะรายได้ไม่แน่นอน' : ''}) · <button class="link" data-go="health">แก้เป็นตัวเลขจริง</button></p>
         ${readyNote('text-align:left;margin:8px 0 0')}
       </section>
       ${protectNote(st, 'assess')}
@@ -1082,7 +1116,7 @@
   function ready() {
     const p = P(), st = E.status(p), crit = E.criteria(p);
     if (st.key !== 'ready') {
-      const miss = crit.filter((c) => c.id !== 'suitability' && c.state !== 'pass');
+      const ex = E.explainStatus(p);
       return `${hero({ eyebrow: 'INVESTING READY', title: 'ยังไม่ถึงยอดพีระมิด', sub: 'ทำตามแผนอีกนิด แล้วค่อยเปิดบัญชีลงทุน', back: 'home' })}
         <section class="card lift egypt" style="text-align:center">
           <div style="display:flex;justify-content:center">${pyramidSVG(st.score, st.key)}</div>
@@ -1091,7 +1125,7 @@
           ${readyNote('margin:8px 0 0')}
         </section>
         ${trinityBlocked(E.trinityEligibility(p))}
-        <section class="card"><h2>${I.lock} สิ่งที่ยังขาด</h2>${miss.map((c) => `<div class="crit"><span class="badge ${c.state}">!</span><div><div class="t">${c.name}</div><div class="d">${c.rule} · ตอนนี้: <b>${c.value}</b></div></div></div>`).join('')}</section>
+        <section class="card"><h2>${I.lock} สิ่งที่ยังขาด</h2>${ex.conditions.map((c) => `<div class="crit"><span class="badge fail">!</span><div><div class="t">${esc(c.text)}</div></div></div>`).join('')}${ex.actions.map((a) => `<div class="crit"><span class="badge near">→</span><div><div class="d">${esc(a.text)}</div></div></div>`).join('')}${catBars(p)}</section>
         <div class="callout gold small">"การลงทุนที่ดีไม่ใช่การรีบเริ่ม แต่คือการเริ่มต้นในเวลาที่เหมาะสม" · Everyone starts somewhere.</div>
         <div class="grid2" style="margin-top:12px"><button class="btn btn-ghost" data-go="health">ดูสุขภาพการเงิน</button><button class="btn btn-gold" data-ask="อยากเริ่มลงทุน ต้องทำอะไรก่อน">ขอแผนจาก AI</button></div>`;
     }
@@ -1133,7 +1167,7 @@
         <div class="q-sec" style="text-align:center">CASHFAROH WEALTH JOURNEY</div>
         <h2 style="text-align:center;margin:2px 0 4px">🎓 ใบจบการศึกษา</h2>
         <p class="small" style="text-align:center;margin:0 0 10px;line-height:1.6">ผู้ใช้ CashFaroh ผ่านพีระมิดการเงินครบทั้ง 3 ขั้น<br>(ฐาน → กลาง → ยอด) และถึงสถานะ <span class="pill ready">${esc(rp.status.label)}</span></p>
-        <div class="tbl"><table class="mini">${fieldRows(rp.fields.filter((f) => ['status', 'saving_rate', 'dti', 'emergency', 'quiz'].includes(f.key)))}</table></div>
+        <div class="tbl"><table class="mini">${fieldRows(rp.fields.filter((f) => ['status', 'categories', 'saving_rate', 'dsr', 'emergency', 'quiz'].includes(f.key)))}</table></div>
         <div class="small" style="margin-top:10px"><b>📚 บทเรียนที่ผ่าน (${passed.length}/${D.lessons.length})</b></div>
         ${passed.length ? `<ul class="small" style="margin:4px 0 0 18px;padding:0;line-height:1.7">${passed.map((t) => `<li>✓ ${esc(t)}</li>`).join('')}</ul>` : `<p class="tiny" style="margin:4px 0 0">ยังไม่มีบทที่ตอบควิซท้ายบทถูก <button class="link" data-go="learn">ไปเรียน</button></p>`}
         <p class="small cert-not-suit" role="note" style="text-align:center;margin:10px 0 0"><b>⚠️ ${esc(C.certificate_not_suitability_text)}</b></p>
@@ -1227,7 +1261,7 @@
           <tr><td>ประวัติแชตกับ AI · แสดงบทสนทนาต่อเนื่อง</td><td>ในเครื่องคุณ</td><td>เก็บ 30 ข้อความล่าสุด · ลบด้วยปุ่มล้างแชต หรือปุ่มลบทั้งหมด</td></tr>
           <tr><td>บันทึกการทำงานของ AI (Audit Log) · ตรวจสอบย้อนหลังว่า AI ตอบอะไร</td><td>ในเครื่องคุณ</td><td>ลบอัตโนมัติเมื่อครบ ${AUDIT_DAYS} วัน · หรือปุ่มลบทั้งหมด</td></tr>
           <tr><td>คำถามที่พิมพ์ถาม AI ฟาโรห์ (เฉพาะคำถามที่ต้องค้นฐานความรู้)</td><td>ส่งผ่าน HTTPS ไปเซิร์ฟเวอร์ของทีม (Vercel) แล้วต่อไป <b>Cloudflare Workers AI</b> · ทีมผู้ดูแลเซิร์ฟเวอร์เห็นข้อความคำถาม 200 ตัวอักษรแรกใน log ของระบบ</td><td>เซิร์ฟเวอร์ไม่ได้เก็บลงฐานข้อมูล · log ของระบบเก็บตามระยะของ Vercel · ฝั่ง AI <b>เป็นไปตามเงื่อนไขของผู้ให้บริการ</b> (<a href="https://developers.cloudflare.com/workers-ai/platform/data-usage/" target="_blank" rel="noopener noreferrer">นโยบายข้อมูลของ Cloudflare Workers AI</a>)</td></tr>
-          <tr><td><b>ส่งต่อ Trinity:</b> โปรไฟล์ความพร้อม (สถานะ คะแนน อัตราออม DTI เดือนเงินสำรอง ควิซ บทเรียนที่ผ่าน ขั้นพีระมิด) · <b>ไม่มีจำนวนเงินบาท</b> · ใช้เริ่มขั้นตอนเปิดบัญชีเท่านั้น</td><td><b>ส่งเมื่อติ๊กยินยอมแยกเท่านั้น</b> (เฉพาะสถานะ Investing Ready) · เดโม: ไม่ได้ส่งจริง เก็บบันทึกการยินยอมในเครื่อง · ระบบจริง: Trinity Securities</td><td>ถอนได้ทุกเมื่อ: ปุ่ม "ถอนความยินยอม" ด้านล่าง หรือในหน้าส่งต่อ Trinity · ระบบจริง: Trinity ลบตามนโยบายของ Trinity</td></tr>
+          <tr><td><b>ส่งต่อ Trinity:</b> โปรไฟล์ความพร้อม (สถานะ คะแนนรวมและรายหมวด อัตราส่วนการออม DSR เดือนเงินสำรอง ควิซ บทเรียนที่ผ่าน ขั้นพีระมิด) · <b>ไม่มีจำนวนเงินบาท</b> · ใช้เริ่มขั้นตอนเปิดบัญชีเท่านั้น</td><td><b>ส่งเมื่อติ๊กยินยอมแยกเท่านั้น</b> (เฉพาะสถานะ Investing Ready) · เดโม: ไม่ได้ส่งจริง เก็บบันทึกการยินยอมในเครื่อง · ระบบจริง: Trinity Securities</td><td>ถอนได้ทุกเมื่อ: ปุ่ม "ถอนความยินยอม" ด้านล่าง หรือในหน้าส่งต่อ Trinity · ระบบจริง: Trinity ลบตามนโยบายของ Trinity</td></tr>
         </table></div>
         <div class="callout lapis small" style="margin-top:8px"><b>🤖 ส่งอะไรให้ Cloudflare Workers AI</b><ul style="margin:4px 0 0;padding-left:18px;line-height:1.6">
           <li>คำถามที่คุณพิมพ์ + บทสนทนาก่อนหน้าไม่เกิน 6 ข้อความ (เฉพาะคำถามที่คุณพิมพ์ และคำตอบที่มาจากเซิร์ฟเวอร์) + เนื้อหาจากฐานความรู้ CashFaroh</li>
@@ -1461,6 +1495,7 @@
         save(); toast('บันทึกความยินยอมแล้ว (เดโม)'); return go('trinity');
       }
       case 'v12-dismiss': S.v12InviteDone = true; save(); return keepScroll();
+      case 'ask-adequacy': startAssess(); AS.page = Math.max(0, D.assessPages.findIndex((pg) => pg.includes('adequacy'))); return go('assess');
       case 'trinity-withdraw':
         S.trinityShare = null; trinityTick = false;
         audit({ t: Date.now(), q: 'ถอนความยินยอมส่งโปรไฟล์ความพร้อมให้ Trinity', intent: 'PDPA: ถอนความยินยอม', kind: 'consent' });

@@ -113,6 +113,8 @@
     const t = ruleLimit(r, m);
     return r.fmt === 'pct' ? pct(t) : r.fmt === 'months' ? `${t} เดือน${m.irregular ? ' (รายได้ไม่แน่นอน)' : ''}` : r.fmt === 'quiz' ? `${t}/${C.quiz_total} ข้อ` : r.fmt === 'years' ? `${t} ปี` : String(t);
   }
+  /** ข้อความเงื่อนไข (ภาษาง่าย พร้อมค่าเกณฑ์) สำหรับตารางเกณฑ์ */
+  function ruleLabel(r, p) { return r.th.replace('{t}', limitText(r, metrics(p))); }
   /** ค่าของผู้ใช้ที่ทำให้เงื่อนไขทำงาน (ภาษาง่าย) */
   function ruleValue(id, p, m) {
     switch (id) {
@@ -763,5 +765,5 @@
   function pct(x) { return (Math.round(x * 1000) / 10).toString().replace(/\.0$/, '') + '%'; }
   function baht(x) { return (Math.round(x) || 0).toLocaleString('en-US') + ' บาท'; }
 
-  window.CF_ENGINE = { metrics, levelRules, ADEQUACY_LABEL, DRAWDOWN_LABEL, panicCompare, explainStatus, statusPlan, trinityEligibility, stressTest, lessonNumbers, lessonLevel, reserveMin, irregularTip, readinessProfile, criteria, score, status, plan, weeklyTasks, simulate, isProductAllowed, emergencyRule, quizScore, tierOf, recommendedTier, skipWarning, HORIZON_YEARS, pct, baht, HORIZON_LABEL, technicalLevels, simulatedChart, movingAverage, trendLine, partsIn, explainCalc };
+  window.CF_ENGINE = { metrics, levelRules, ruleLabel, ADEQUACY_LABEL, DRAWDOWN_LABEL, panicCompare, explainStatus, statusPlan, trinityEligibility, stressTest, lessonNumbers, lessonLevel, reserveMin, irregularTip, readinessProfile, criteria, score, status, plan, weeklyTasks, simulate, isProductAllowed, emergencyRule, quizScore, tierOf, recommendedTier, skipWarning, HORIZON_YEARS, pct, baht, HORIZON_LABEL, technicalLevels, simulatedChart, movingAverage, trendLine, partsIn, explainCalc };
 })();

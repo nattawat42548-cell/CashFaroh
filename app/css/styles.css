@@ -673,3 +673,19 @@ details.sess .row { padding: 3px 0; }
 .q-xnote { color: var(--lapis); }
 .q-why-btn { display: inline-block; margin: 2px 0 6px; font-size: 12.5px; }
 .q-why { margin: 0 0 8px; padding: 8px 10px; border-radius: 10px; background: var(--sand-2, #FFF4E3); }
+
+/* ---------- คะแนน 100 จาก 6 หมวด + เงื่อนไขจำกัดระดับ ---------- */
+.cat-bars { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; margin: 12px 0 4px; text-align: left; }
+.cat-bar .row { margin-bottom: 4px; gap: 6px; align-items: flex-end; flex-wrap: nowrap; }
+.cat-bar .cat-name { font-size: 13px; line-height: 1.25; }
+.cat-bar .cat-name small { display: block; font-size: 10.5px; color: var(--ink-3); font-weight: 500; }
+.cat-bar .bar { height: 10px; }
+.cat-bar .num b { font-size: 15px; }
+.bar.low > i { background: linear-gradient(90deg, #F08A78, var(--red)); }
+.crit-table .crit .badge { width: auto; min-width: 38px; padding: 0 6px; font-family: var(--num); font-size: 12px; }
+.crit-table .d.src { margin-top: 4px; }
+.hard-rules { margin: 0; padding-left: 0; list-style: none; line-height: 1.6; }
+.hard-rules li.on { color: var(--red); font-weight: 600; }
+.cond-list { margin-top: 4px; }
+.adequacy-ask { margin-bottom: 12px; }
+@media (max-width: 340px) { .cat-bars { grid-template-columns: 1fr; } }

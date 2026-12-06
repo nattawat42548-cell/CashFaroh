@@ -508,12 +508,12 @@ const pageOf = (dd) => (dd.body.innerText.match(/หน้า (\d)\/5/) || [])[1
 const COACHSRC34 = await fetch('../app/js/coach.js?' + Date.now()).then((r) => r.text()), ENG34 = await fetch('../app/js/engine.js?' + Date.now()).then((r) => r.text());
 K34.push({ name: 'ไม่ส่งให้ AI/Trinity และไม่ใช้คิดคะแนน (แชตส่งแค่ question+history · โปรไฟล์ Trinity ไม่มีอาชีพ · engine ไม่อ่าน incomeDetail)', ok: /body: JSON\.stringify\(\{ question, history: history \|\| \[\] \}\)/.test(COACHSRC34) && !/incomeDetail/.test(COACHSRC34 + ENG34) && !JSON.stringify(E.readinessProfile({ ...PER.C.data, incomeDetail: 'XYZ' }, []).fields).includes('XYZ') && E.status({ ...PER.sample.data, incomeType: 'irregular', incomeDetail: 'XYZ' }).score === E.status({ ...PER.sample.data, incomeType: 'irregular' }).score });
 score('K34_income_detail', K34, (x) => x.ok);
-// K35 · ไม่มีหนี้ผ่อน (DTI 0%) แต่ตอบข้อ 4 (คำถามย่อย) ว่าบัตรจ่ายไม่เต็ม: หน้าสุขภาพอธิบายเหตุผล · แก้ได้ในฟอร์มแก้ไขตัวเลข · ข้อ 5 เตือนเมื่อข้อ 4 ตอบไม่มีหนี้ · เกณฑ์เดิมไม่เปลี่ยน
+// K35 · ไม่มีหนี้ผ่อน (DSR 0%) แต่ตอบข้อ 4 (คำถามย่อย) ว่าบัตรจ่ายไม่เต็ม: หน้าสุขภาพอธิบายเหตุผล · แก้ได้ในฟอร์มแก้ไขตัวเลข · ข้อ 5 เตือนเมื่อข้อ 4 ตอบไม่มีหนี้ · เกณฑ์เดิมไม่เปลี่ยน
 const K35 = [], case35 = { ...PER.C.data, income: 60000, expenses: 7500, debt: 0, liquid: 250000, unpaidCard: true, arrears: false, incomeType: 'mixed', quizCorrect: 5 };
 K35.push({ name: `บัตรจ่ายไม่เต็ม → ภาระหนี้ × 0.5 แม้ DSR 0% (${cat(case35, 'debt')}/20 · ${E.criteria(case35).find((c) => c.id === 'debt').state}) + สูงสุด Building · เอาออกแล้วเต็ม (${cat({ ...case35, unpaidCard: false }, 'debt')}/20 · ${E.criteria({ ...case35, unpaidCard: false }).find((c) => c.id === 'debt').state})`, ok: cat(case35, 'debt') === 10 && E.criteria(case35).find((c) => c.id === 'debt').state === 'near' && E.status(case35).key === 'building' && cat({ ...case35, unpaidCard: false }, 'debt') === 20 && E.criteria({ ...case35, unpaidCard: false }).find((c) => c.id === 'debt').state === 'pass' });
 {
   const v = await appView(case35, 'health'), dd = v.doc, win = v.f.contentWindow, note = dd.querySelector('.debt-status-note');
-  K35.push({ name: `หน้าสุขภาพมีคำอธิบาย: "${note ? note.innerText.slice(0, 70).replace(/\s+/g, ' ') : '-'}…"`, ok: !!note && /DTI 0%/.test(note.innerText) && /จ่ายไม่เต็มจำนวน/.test(note.innerText) && !/หลังภาษี/.test(dd.body.innerText) });
+  K35.push({ name: `หน้าสุขภาพมีคำอธิบาย: "${note ? note.innerText.slice(0, 70).replace(/\s+/g, ' ') : '-'}…"`, ok: !!note && /DSR 0%/.test(note.innerText) && /จ่ายไม่เต็มจำนวน/.test(note.innerText) && !/หลังภาษี/.test(dd.body.innerText) });
   note.querySelector('[data-act="edit"]').click(); await wait(200);
   const cb = dd.querySelector('form[data-form="edit"] input[name="unpaidCard"]'), was = cb && cb.checked;
   cb.checked = false; dd.querySelector('form[data-form="edit"] button[type="submit"]').click(); await wait(300);
@@ -707,6 +707,48 @@ K39.push({ name: `รายได้ 0 ไม่มีหนี้ ไม่ท�
 K39.push({ name: 'หมวด 6 หมวดคะแนนเต็มรวม 100 · ตาราง/เงื่อนไขอยู่ใน config (scoring + hard_rules) · engine ไม่มีตัวเลขเกณฑ์', ok: CFG.scoring.categories.reduce((a, c) => a + c.max, 0) === 100 && CFG.scoring.saving_ratio.max + CFG.scoring.adequacy.max === CFG.scoring.categories[0].max && CFG.hard_rules.preparing.length === 5 && CFG.hard_rules.cap_building.length === 7 && !/0\.(05|2|3|4|5)\b|\b(15|20|25)\s*:/.test(ENGSRC.split('function score(')[1].split('function ruleHit')[0]) });
 K39.push({ name: 'คะแนนรวม = ปัดลงเป็นจำนวนเต็ม 0–100 และเท่ากับผลรวม 6 หมวด', ok: Object.values(PER).every((v) => { const s9 = E.score(v.data); return s9.total === Math.floor(Object.values(s9.parts).reduce((a, b) => a + b, 0)) && Number.isInteger(s9.total); }) });
 score('K39_six_category_scoring', K39, (x) => x.ok);
+// K40 · หน้าจอเกณฑ์ 6 หมวด (ส่วน 5): แถบ 6 หมวดหน้าแรก/ผลประเมิน · "ทำไมได้ระดับนี้" บอกเงื่อนไขก่อนคะแนน · ตารางเกณฑ์จาก config + แหล่ง [ต้องยืนยัน] · โหมดปกป้องแยกสาเหตุหนี้/งบ · ชวนตอบข้อ 5 · ไม่มีข้อความ DTI ผ่าน/ไม่ผ่าน
+const K40 = [];
+for (const [k, v] of Object.entries(PER)) {
+  const w = await appView(v.data, 'home'), bars = [...w.doc.querySelectorAll('.cat-bar')].map((b) => b.getAttribute('aria-label'));
+  const want = E.score(v.data).categories.map((c) => `${c.th} ${c.got} จาก ${c.max} คะแนน`);
+  K40.push({ name: `หน้าแรก persona ${k}: แถบ 6 หมวด ${bars.length} แถบ ตรง engine · ชื่อไทย + อังกฤษ`, ok: bars.join('|') === want.join('|') && w.doc.querySelectorAll('.cat-bar .cat-name small').length === 6 && !/NaN|undefined/.test(w.text) });
+  w.done();
+}
+K40.push({ name: 'หน้าผลประเมินมีแถบ 6 หมวด + การ์ด "ทำไมได้ระดับนี้"', ok: /catBars\(p\)/.test(fnBody('assessResult')) && /whyCard\(p\)/.test(fnBody('assessResult')) && /catBars\(p\)/.test(fnBody('home')) });
+{ const w = await appView(PER.sample.data, 'health'), why = w.doc.querySelector('.why-card'), cond = why && why.querySelector('.cond-list'), tbl = why && why.querySelector('table');
+  const order = cond && tbl && (cond.compareDocumentPosition(tbl) & Node.DOCUMENT_POSITION_FOLLOWING);
+  const condTxt = cond ? cond.innerText : '', rows = tbl ? tbl.querySelectorAll('tr').length : 0;
+  K40.push({ name: `ทำไมได้ระดับนี้ (sample): เงื่อนไข ${E.levelRules(PER.sample.data).cap.length} ข้อแสดงก่อนตารางคะแนน=${!!order} · ตาราง ${rows - 2} หมวด + คะแนนรวม · ระยะทาง "${(why.innerText.match(/เพิ่มเงินสำรองอีก[^\n]*/) || [''])[0]}"`, ok: !!order && /สูงสุด Building/.test(condTxt) && /เงินสำรองยังไม่ถึง 3 เดือน/.test(condTxt) && rows === 8 && /เพิ่มเงินสำรองอีก 24,000 บาท ให้ถึง 3 เดือน[^\n]*\(\+8 คะแนน และปลดเงื่อนไขเงินสำรอง\)/.test(why.innerText) });
+  const ct = w.doc.querySelector('.crit-table'), crits = ct ? ct.querySelectorAll('.crit') : [], srcs = ct ? [...ct.querySelectorAll('.d.src a')].map((a) => a.href) : [];
+  const hr = ct ? [...ct.querySelectorAll('.hard-rules li')] : [];
+  K40.push({ name: `ตารางเกณฑ์หน้าสุขภาพ: ${crits.length} หมวด (สูตร + เกณฑ์ + ของคุณ) · แหล่ง ${srcs.length} ลิงก์จาก config ติด "[ต้องยืนยัน]" + "แนวทางทั่วไป ไม่ใช่กฎหมาย" · เงื่อนไข ${hr.length} ข้อ ติด ${hr.filter((x) => x.classList.contains('on')).length}`,
+    ok: crits.length === 6 && [...crits].every((c) => /สูตร:/.test(c.innerText) && /เกณฑ์:/.test(c.innerText) && /ของคุณ:/.test(c.innerText)) && srcs.length === 3 && Object.values(CFG.scoring_sources).flat().every((x) => srcs.includes(x.url))
+      && (ct.innerText.match(/\[ต้องยืนยัน\]/g) || []).length === Object.values(CFG.scoring_sources).flat().filter((x) => !x.publisher).length && /แนวทางทั่วไป ไม่ใช่กฎหมาย/.test(ct.innerText)
+      && hr.length === CFG.hard_rules.preparing.length + CFG.hard_rules.cap_building.length && hr.filter((x) => x.classList.contains('on')).length === E.levelRules(PER.sample.data).cap.length && /15,000 บาท \+ 8,000 บาท|\(15,000 บาท \+ 8,000 บาท\)/.test(ct.innerText) });
+  K40.push({ name: 'หน้าสุขภาพไม่มี "DTI" และเกจแสดง DSR + เกณฑ์ 40%/50% + เงินสำรองเป็นเดือนของรายจ่าย + ผ่อนหนี้', ok: !/DTI/.test(w.text) && /DSR/.test(w.text) && /เกิน 40% ยังไม่ถึง Ready/.test(w.text) && /เกิน 50% ระดับฐาน/.test(w.text) && /เดือนของรายจ่าย \+ ผ่อนหนี้/.test(w.text) });
+  w.done(); }
+// โหมดปกป้อง: สาเหตุหนี้ → 1213 + คลินิกแก้หนี้ · สาเหตุงบ (ขาดดุล/ไม่มีรายได้) → แผนจัดงบ ไม่มีช่องทางแก้หนี้
+const deficit = { ...PER.A.data, income: 20000, expenses: 21000, debt: 0, unpaidCard: false, arrears: false, adequacy: 'some_short' };
+for (const [nm, pd, debtCause] of [['หนี้ (persona B ต้องกู้มาใช้)', PER.B.data, true], ['ขาดดุลอย่างเดียว', deficit, false], ['ไม่มีรายได้', { ...deficit, income: 0, expenses: 10000 }, false], ['ค้างชำระ', { ...PER.C.data, arrears: true }, true]]) {
+  const w = await appView(pd, 'home'), box = w.doc.querySelector('.callout.protect'), t = box ? box.innerHTML : '';
+  K40.push({ name: `โหมดปกป้อง สาเหตุ${nm}: ${E.status(pd).protectCauses} → ${/tel:1213/.test(t) ? 'ช่องทางแก้หนี้ 1213 + คลินิกแก้หนี้' : /แผนจัดงบของฉัน/.test(t) ? 'แผนจัดงบ' : '-'}`,
+    ok: !!box && E.status(pd).key === 'preparing' && (debtCause ? /tel:1213/.test(t) && /คลินิกแก้หนี้/.test(t) : !/tel:1213/.test(t) && /แผนจัดงบของฉัน/.test(t)) });
+  w.done(); }
+// ผู้ใช้ชุดเดิม (ยังไม่ได้ตอบข้อ 5): คะแนนขึ้นทันที (ข้อนี้ 0) · การ์ดชวนตอบบนหน้าแรก+สุขภาพ · ปุ่มเปิดหน้า 3 ของแบบประเมิน
+{ const old = { ...PER.C.data }; delete old.adequacy;
+  const w = await appView(old, 'home', { lastAssessed: Date.now() - 864e5 }), card = w.doc.querySelector('.adequacy-ask'), sc0 = w.doc.querySelector('.pyr-score').innerText;
+  const w2 = await appView(old, 'health', { lastAssessed: Date.now() - 864e5 }), card2 = !!w2.doc.querySelector('.adequacy-ask'); w2.done();
+  card.querySelector('[data-act="ask-adequacy"]').click(); await wait(300);
+  const dd = w.doc, onPage = /หน้า 3\/5/.test(dd.body.innerText) && !!dd.querySelector('[data-qcard="adequacy"]'), liqKept = dd.querySelector('[data-qo^="liquid:"].on');
+  dd.querySelector('[data-qo="adequacy:0"]').click(); await wait(250); dd.getElementById('qnext').click(); await wait(300); dd.getElementById('qnext').click(); await wait(300); dd.getElementById('qnext').click(); await wait(400);
+  const prof = JSON.parse(w.f.contentWindow.localStorage.getItem(APPKEY)).profile, same = ['income', 'expenses', 'debt', 'liquid', 'horizon', 'drawdown', 'quizCorrect'].every((k) => prof[k] === old[k]);
+  K40.push({ name: `ผู้ใช้ชุดเดิมไม่มีคำตอบข้อ 5: คะแนน ${sc0.split('/')[0]} (ข้อนี้ 0) · การ์ดหน้าแรก=${!!card} หน้าสุขภาพ=${card2} · กดแล้วเปิดหน้า 3=${onPage} (เงินสำรองเลือกไว้แล้ว=${!!liqKept}) · ตอบแล้วบันทึก adequacy=${prof.adequacy} ข้ออื่นเหมือนเดิม=${same}`,
+    ok: sc0.startsWith(String(E.score(old).total)) && E.score(old).sub.adequacy === 0 && !!card && card2 && onPage && !!liqKept && prof.adequacy === 'surplus' && same && !w.doc.querySelector('.adequacy-ask') });
+  w.done(); }
+{ const w = await appView(PER.C.data, 'home'); K40.push({ name: 'ผู้ใช้ที่ตอบข้อ 5 แล้วไม่เห็นการ์ดชวนตอบ', ok: !w.doc.querySelector('.adequacy-ask') }); w.done(); }
+K40.push({ name: 'ข้อความในแอปไม่มี "DTI ไม่เกิน 40%" แบบผ่าน/ไม่ผ่าน · เงินสำรองไม่หารด้วยค่าใช้จ่ายอย่างเดียว', ok: !/DTI ไม่เกิน|DTI ≤|เกณฑ์ ≤ \$\{pc\(C\.max_dti\)\}|ภาระหนี้ \(DTI\)/.test(APPSRC + COACHSRC2 + DATASRC + ENGSRC) && !/emergency_months = safeDiv\(liquid, expenses\)/.test(ENGSRC) && !/÷ ค่าใช้จ่าย \$\{b\(n\.expenses\)\}\/เดือน =/.test(DATASRC) });
+score('K40_six_category_screens', K40, (x) => x.ok);
 R._k24 = EDGE.map((c) => ({ name: c.name, status: E.status(c.p).key, score: E.score(c.p).total, actions: E.explainStatus(c.p).actions.map((a) => a.text) }));
 R._k7 = realRes.map((c) => c.name);
 score('K8_real_kb_miss', ['สูตรต้มยำกุ้ง', 'เส้นทางรถเมล์สาย 8', 'วิธีเลี้ยงแมว', 'ผลบอลเมื่อคืน'].map((q) => ({ name: q, r: W.kbSearch(REAL, q) })),
