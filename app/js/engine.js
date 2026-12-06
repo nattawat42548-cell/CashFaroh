@@ -194,7 +194,7 @@
     if (m.leftover <= 0) {
       steps.push({
         key: 'budget', title: 'จัดงบให้มีเงินเหลือทุกเดือน',
-        detail: `ตอนนี้ขาดดุล ${baht(-m.leftover)}/เดือน ลองลดรายจ่ายไม่จำเป็นอย่างน้อย ${baht(roundUp(-m.leftover + 500, 500))}`,
+        detail: `${m.leftover < 0 ? `ตอนนี้ขาดดุล ${baht(-m.leftover)}/เดือน` : 'ตอนนี้รายรับพอดีกับรายจ่าย ไม่มีเงินเหลือเก็บ'} ลองลดรายจ่ายไม่จำเป็นอย่างน้อย ${baht(roundUp(Math.max(0, -m.leftover) + 500, 500))}`,
         why: 'ถ้ารายจ่ายมากกว่ารายรับ ทุกแผนการออมและลงทุนจะสะดุด ต้องแก้กระแสเงินสดเป็นอันดับแรก',
       });
     }
@@ -702,7 +702,7 @@
   }
 
   function pct(x) { return (Math.round(x * 1000) / 10).toString().replace(/\.0$/, '') + '%'; }
-  function baht(x) { return Math.round(x).toLocaleString('en-US') + ' บาท'; }
+  function baht(x) { return (Math.round(x) || 0).toLocaleString('en-US') + ' บาท'; }
 
   window.CF_ENGINE = { metrics, panicCompare, explainStatus, statusPlan, trinityEligibility, stressTest, lessonNumbers, lessonLevel, reserveMin, irregularTip, readinessProfile, criteria, score, status, plan, weeklyTasks, simulate, isProductAllowed, emergencyRule, quizScore, tierOf, recommendedTier, skipWarning, HORIZON_YEARS, pct, baht, HORIZON_LABEL, technicalLevels, simulatedChart, movingAverage, trendLine, partsIn };
 })();

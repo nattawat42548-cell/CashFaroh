@@ -7,7 +7,7 @@
   const b = E.baht, pc = E.pct;
   const $app = document.getElementById('app');
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const fmt = (n) => Math.round(n).toLocaleString('en-US');
+  const fmt = (n) => (Math.round(n) || 0).toLocaleString('en-US');
 
   /* ---------------- State (เก็บในเครื่องเท่านั้น) ---------------- */
   const KEY = 'cashfaroh.v1';
