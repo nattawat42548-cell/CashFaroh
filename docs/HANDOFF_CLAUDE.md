@@ -10,8 +10,8 @@
 - **โปรเจกต์:** CashFaroh: Wealth Journey Platform · PWA ภาษาไทย · Trinity Hackathon 2026 (Track Wealth for Everyone) · ทีม KMUTT
 - **เดโม:** https://cashfaroh.vercel.app (push เข้า `main` แล้ว Vercel deploy อัตโนมัติ)
 - **Repo:** https://github.com/nattawat42548-cell/CashFaroh (branch `main`) · เพื่อนต้องได้สิทธิ์ collaborator จากเจ้าของ repo ก่อน push ได้
-- **สถานะงาน:** ทำ "คำสั่งปรับรอบสุดท้าย" เสร็จแล้ว **ส่วน 1–6** · **ค้าง: ส่วน 7 + ตรวจรอบสุดท้าย** (คำสั่งฉบับเต็มอยู่ในหัวข้อ 9)
-- **eval ล่าสุด:** ทุกชุดที่ต้องผ่าน = 100% (รายละเอียดหัวข้อ 7) · เดโม health: `{"scopeGate":true,"version":16}` · service worker cache `cashfaroh-v26`
+- **สถานะงาน:** ทำ "คำสั่งปรับรอบสุดท้าย" เสร็จครบ **ส่วน 1–7 + ตรวจรอบสุดท้าย** (7 ธ.ค. 2569 ดูหัวข้อ 11) · งานที่เหลือเป็นงานของทีม (หัวข้อ 6 และ docs/ROUND2_PLAN.md หัวข้อ 3.1)
+- **eval ล่าสุด:** ทุกชุดที่ต้องผ่าน = 100% (รายละเอียดหัวข้อ 7) · เดโม health: `{"scopeGate":true,"version":16}` · service worker cache `cashfaroh-v27`
 
 ---
 
@@ -167,9 +167,9 @@ powershell -NoProfile -ExecutionPolicy Bypass -File eval/run-eval.ps1
 ใช้ Edge headless + เซิร์ฟเวอร์ของตัวเองพอร์ต 8090 (มี endpoint /__kb) · ผลต่อท้าย `eval/RESULTS.md`
 - เพิ่มชุดทดสอบ: ใน `eval/run.html` เพิ่ม `score(name, items, okFn)` ก่อนบรรทัด `R._k24 = EDGE.map(` และใน `run-eval.ps1` เพิ่มชื่อก่อนบรรทัด `'K8_real_kb_miss' =` · helper `fnBody(name)` ดึงซอร์สฟังก์ชันจาก app.js
 
-**ค่าเกณฑ์ปัจจุบัน (ห้ามลดลง):** A1/A2 40/40 · B 25/25 · F1 9/9 · K6 1/1 · K7/K7b 20/20 · K10/K10b 15/15 · K11–K21 100% · K22 14/14 · K23 13/13 · K24 16/16 · K25 7/7 · K26 6/6 · (อ้างอิง: H3 7/12, H7 11/20, K8 1/4)
+**ค่าเกณฑ์ปัจจุบัน (ห้ามลดลง):** A1/A2 40/40 · B 25/25 · F1 9/9 · K6 1/1 · K7/K7b 20/20 · K10/K10b 15/15 · K11–K21 100% · K22 14/14 · K23 13/13 · K24 16/16 · K25 7/7 · K26 6/6 · K27 2/2 · (อ้างอิง: H3 7/12, H7 11/20, K8 1/4)
 
-**Deploy:** commit + push เข้า `main` → Vercel build อัตโนมัติ · ถ้าแก้ไฟล์ใน `app/` ให้เพิ่มเลข cache ใน `app/sw.js` (ตอนนี้ v26 → ครั้งหน้า v27) · ตรวจ:
+**Deploy:** commit + push เข้า `main` → Vercel build อัตโนมัติ · ถ้าแก้ไฟล์ใน `app/` ให้เพิ่มเลข cache ใน `app/sw.js` (ตอนนี้ v27 → ครั้งหน้า v28) · ตรวจ:
 ```powershell
 curl.exe -s https://cashfaroh.vercel.app/api/health
 ```
@@ -244,3 +244,10 @@ curl.exe -s https://cashfaroh.vercel.app/api/health
 
 ## 10. ข้อความเริ่มต้นที่แนะนำให้พิมพ์ใน Claude Code
 > อ่าน CLAUDE.md และ docs/HANDOFF_CLAUDE.md ให้ครบก่อน ทำตามกฎในหัวข้อ 2 อย่างเคร่งครัด แล้วทำงานค้างในหัวข้อ 9 ตามลำดับ (7.1 → 7.4 → ตรวจรอบสุดท้าย) จบแต่ละข้อให้รัน eval ในเครื่อง ถ้าผ่านเท่าเดิมให้ commit + push และรอ Vercel deploy ห้ามรัน eval บนเว็บจริง เรียก AI บนเว็บจริงไม่เกิน 5 ครั้ง ถ้าเจอเรื่องที่ขัดกับของเดิมให้ถามผมก่อน
+
+---
+
+## 11. ผลส่วน 7 + ตรวจรอบสุดท้าย
+- 7.1 `docs/SELLING_POINTS.md` · 7.2 คำโปรยหน้าแรกจาก `config.home_tagline` (2 บรรทัดที่ 375px) + eval K27 · 7.3 `docs/ROUND2_PLAN.md` (ตารางสถานะ, ปัญหาหลัก 1 + รอง 3, Funnel สมมติฐาน + KPI 3 ระดับ, รายการตัวเลขที่ต้องหาแหล่ง 3.1) · 7.4 README เปิดด้วยจุดยืนหลัก + จุดขาย 5 ข้อ
+- eval ในเครื่อง: ไม่มีชุดไหนลดลง (ชุดอ้างอิง H3 7/12, H7 11/20, K8 1/4 เท่าเดิม) · เปิด 10 หน้า × 4 persona ที่ 375px ไม่มี error/undefined/NaN · เส้นทางเต็มถึงถอนความยินยอมผ่าน · persona B ส่งต่อ Trinity ไม่ได้
+- รันในเครื่อง Linux ด้วย Node + Playwright (พอร์ตของ run-eval.ps1) ไม่ได้เรียก AI บนเว็บจริง
