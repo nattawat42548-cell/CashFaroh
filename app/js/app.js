@@ -753,27 +753,22 @@
    * ถ้าทีมอัดเสียงไว้: media/voice/<หมวด>-<ขั้น>.mp3 → เล่นไฟล์นั้นแทน · หยุดเสียงเมื่อเปลี่ยนขั้น/ปิด/ออกจากหน้า */
   const VOICE = { last: null, token: 0, el: null };
   const synth = () => (typeof window.speechSynthesis !== 'undefined' ? window.speechSynthesis : null);
-  const thVoice = () => { const s = synth(); return s ? (s.getVoices() || []).find((v) => /^th/i.test(v.lang)) : null; };
+  /** เลือกเสียงภาษาไทยที่ดีที่สุดในเครื่อง (เสียง Neural/Natural > Google > เสียงในเครื่อง) */
+  const thVoice = () => {
+    const s = synth(), vs = s ? (s.getVoices() || []).filter((v) => /^th/i.test(v.lang)) : [];
+    const rank = (v) => (/Premwadee|Niwat|Natural|Neural|Online/i.test(v.name) ? 3 : /Google/i.test(v.name) ? 2 : /Kanya|Narisa|Achara/i.test(v.name) ? 1 : 0);
+    return vs.sort((a, b) => rank(b) - rank(a))[0] || null;
+  };
+  const noThaiVoice = () => { const s = synth(); return !s || ((s.getVoices() || []).length > 0 && !thVoice()); };
   const voiceFile = (key, i) => `${C.explain.clip_dir}voice/${key}-${i + 1}.mp3`;
   function voiceNote() {
     const s = synth(), x = S.discover.xp;
     if (x && fileOk[voiceFile(x.key, x.i)]) return '';
     if (!s) return 'เครื่องนี้ไม่รองรับเสียงอ่าน ลองเปิดด้วย Chrome หรือ Safari';
     const vs = s.getVoices() || [];
-    return vs.length && !thVoice() ? 'ถ้าไม่ได้ยินเสียง: เครื่องนี้ยังไม่มีเสียงภาษาไทย เพิ่มได้ในการตั้งค่าเครื่อง (ข้อความเป็นเสียงพูด / Spoken Content)' : '';
+    return vs.length && !thVoice() ? '⚠️ เครื่องนี้ยังไม่มีเสียงภาษาไทย แอปจึงไม่อ่านออกเสียง (เสียงภาษาอื่นอ่านไทยไม่ได้) · เพิ่มได้ที่ Android: ตั้งค่า → การช่วยเหลือพิเศษ → เอาต์พุตการอ่านออกเสียง → ภาษาไทย · iPhone: ตั้งค่า → การช่วยการเข้าถึง → เนื้อหาที่พูด → เสียง → ไทย' : '';
   }
-  /** ข้อความที่อ่าน = หัวข้อ + คำอธิบาย + รายการในภาพ (แปลงสัญลักษณ์ให้อ่านออกเสียงได้) */
-  function xSayText(s) {
-    const v = s.viz, parts = [s.t, s.d];
-    if (v && (v.k === 'check' || v.k === 'steps')) parts.push((v.h ? v.h + ' , ' : '') + v.items.join(' , '));
-    if (v && v.k === 'split') parts.push([v.a, v.b].map((x) => [x.h, x.s, ...x.items].join(' , ')).join(' . '));
-    return parts.join(' . ')
-      .replace(/\p{Extended_Pictographic}|️/gu, ' ')
-      .replace(/(\d)\s*[–-]\s*(\d)/g, '$1 ถึง $2')
-      .replace(/\s*·\s*/g, ' , ').replace(/÷/g, ' หาร ').replace(/\s=\s/g, ' เท่ากับ ').replace(/\s\+\s/g, ' บวก ').replace(/→/g, ' , ')
-      .replace(/(\d)\s*%/g, '$1 เปอร์เซ็นต์').replace(/\/(ปี|เดือน)/g, 'ต่อ$1').replace(/[…"“”()]/g, ' ')
-      .replace(/\s+/g, ' ').trim();
-  }
+  const SP = window.CF_SPEECH; // แปลงข้อความบนจอเป็นข้อความอ่านออกเสียง (speech.js)
   function xVoiceStop() {
     VOICE.token++;
     const s = synth(); if (s) s.cancel();
@@ -797,9 +792,17 @@
     };
     const speak = () => {
       const s = synth(); if (!s || tok !== VOICE.token) return;
-      const u = new SpeechSynthesisUtterance(xSayText(st)); u.lang = 'th-TH'; u.rate = C.explain.voice_rate;
-      try { const v = thVoice(); if (v) u.voice = v; } catch { /* ใช้เสียงตาม lang แทน */ }
-      u.onend = next; s.speak(u);
+      if (noThaiVoice()) { if (!VOICE.warned) { VOICE.warned = true; toast('เครื่องนี้ยังไม่มีเสียงภาษาไทย จึงไม่อ่านออกเสียง · ดูวิธีเพิ่มเสียงในการ์ด'); } return; }
+      const chunks = SP.chunks(st), v = thVoice(); let k = 0;
+      const one = () => {
+        if (tok !== VOICE.token) return;
+        if (k >= chunks.length) return next();
+        const u = new SpeechSynthesisUtterance(chunks[k++]); u.lang = 'th-TH'; u.rate = C.explain.voice_rate;
+        try { if (v) u.voice = v; } catch { /* ใช้เสียงตาม lang แทน */ }
+        u.onend = one; u.onerror = (e) => { if (!/interrupted|canceled/.test(e && e.error)) one(); };
+        s.speak(u);
+      };
+      one();
     };
     if (fileOk[voiceFile(key, i)]) {
       VOICE.el = VOICE.el || new Audio(); VOICE.el.src = voiceFile(key, i); VOICE.el.onended = next;

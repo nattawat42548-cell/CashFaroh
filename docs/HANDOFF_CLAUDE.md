@@ -11,7 +11,7 @@
 - **เดโม:** https://cashfaroh.vercel.app (push เข้า `main` แล้ว Vercel deploy อัตโนมัติ)
 - **Repo:** https://github.com/nattawat42548-cell/CashFaroh (branch `main`) · เพื่อนต้องได้สิทธิ์ collaborator จากเจ้าของ repo ก่อน push ได้
 - **สถานะงาน:** ทำ "คำสั่งปรับรอบสุดท้าย" เสร็จครบ **ส่วน 1–7 + ตรวจรอบสุดท้าย** (7 ธ.ค. 2569 ดูหัวข้อ 11) · งานที่เหลือเป็นงานของทีม (หัวข้อ 6 และ docs/ROUND2_PLAN.md หัวข้อ 3.1)
-- **eval ล่าสุด:** ทุกชุดที่ต้องผ่าน = 100% (รายละเอียดหัวข้อ 7) · เดโม health: `{"scopeGate":true,"guardFailClosed":true,"version":17}` · service worker cache `cashfaroh-v44` · งานเพิ่ม "บทเรียนตามระดับ + ทิปฟรีแลนซ์ + พีระมิดสั่น" เสร็จแล้ว (หัวข้อ 15)
+- **eval ล่าสุด:** ทุกชุดที่ต้องผ่าน = 100% (รายละเอียดหัวข้อ 7) · เดโม health: `{"scopeGate":true,"guardFailClosed":true,"version":17}` · service worker cache `cashfaroh-v45` · งานเพิ่ม "บทเรียนตามระดับ + ทิปฟรีแลนซ์ + พีระมิดสั่น" เสร็จแล้ว (หัวข้อ 15)
 
 ---
 
@@ -62,7 +62,7 @@ app/                       PWA (vanilla JS ไม่มี build step)
   js/data.js               CF_DATA: กองทุนจำลอง, jargon, ควิซ, personas
   js/coach.js              CF_COACH: AI Coach ฝั่งเครื่อง (ตอบเรื่องตัวเลขผู้ใช้ในเครื่อง) + แผงเหตุผล
   js/app.js                UI ทุกหน้า, router, state (localStorage คีย์ 'cashfaroh.v1')
-  sw.js                    service worker · ชื่อ cache 'cashfaroh-v44' → ต้องเพิ่มเลขทุกครั้งที่ deploy ไฟล์ใน app/
+  sw.js                    service worker · ชื่อ cache 'cashfaroh-v45' → ต้องเพิ่มเลขทุกครั้งที่ deploy ไฟล์ใน app/
   css/styles.css
   serve.ps1                เซิร์ฟเวอร์ในเครื่อง (PowerShell)
 api/index.js               Vercel Function: ห่อ server/worker.js, import ../app/js/config.js, สร้าง binding Workers AI จาก env, โหลด knowledge/*.md
@@ -167,9 +167,9 @@ powershell -NoProfile -ExecutionPolicy Bypass -File eval/run-eval.ps1
 ใช้ Edge headless + เซิร์ฟเวอร์ของตัวเองพอร์ต 8090 (มี endpoint /__kb) · ผลต่อท้าย `eval/RESULTS.md`
 - เพิ่มชุดทดสอบ: ใน `eval/run.html` เพิ่ม `score(name, items, okFn)` ก่อนบรรทัด `R._k24 = EDGE.map(` และใน `run-eval.ps1` เพิ่มชื่อก่อนบรรทัด `'K8_real_kb_miss' =` · helper `fnBody(name)` ดึงซอร์สฟังก์ชันจาก app.js
 
-**ค่าเกณฑ์ปัจจุบัน (ห้ามลดลง):** A1/A2 40/40 · B 25/25 · F1 9/9 · K6 1/1 · K7/K7b 20/20 · K10/K10b 15/15 · K11–K21 100% · K22 14/14 · K23 13/13 · K24 16/16 · K25 7/7 · K26 6/6 · K27 2/2 · K28 7/7 · K29 3/3 · K30 22/22 · K31 12/12 · K32 6/6 · K33 15/15 · K34 6/6 · K35 4/4 · K36 12/12 · K37 7/7 · (อ้างอิง: H3 7/12, H7 11/20, K8 1/4)
+**ค่าเกณฑ์ปัจจุบัน (ห้ามลดลง):** A1/A2 40/40 · B 25/25 · F1 9/9 · K6 1/1 · K7/K7b 20/20 · K10/K10b 15/15 · K11–K21 100% · K22 14/14 · K23 13/13 · K24 16/16 · K25 7/7 · K26 6/6 · K27 2/2 · K28 7/7 · K29 3/3 · K30 22/22 · K31 12/12 · K32 6/6 · K33 15/15 · K34 6/6 · K35 4/4 · K36 12/12 · K37 11/11 · (อ้างอิง: H3 7/12, H7 11/20, K8 1/4)
 
-**Deploy:** commit + push เข้า `main` → Vercel build อัตโนมัติ · ถ้าแก้ไฟล์ใน `app/` ให้เพิ่มเลข cache ใน `app/sw.js` (ตอนนี้ v44 → ครั้งหน้า v45) · ตรวจ:
+**Deploy:** commit + push เข้า `main` → Vercel build อัตโนมัติ · ถ้าแก้ไฟล์ใน `app/` ให้เพิ่มเลข cache ใน `app/sw.js` (ตอนนี้ v45 → ครั้งหน้า v46) · ตรวจ:
 ```powershell
 curl.exe -s https://cashfaroh.vercel.app/api/health
 ```
@@ -306,4 +306,8 @@ curl.exe -s https://cashfaroh.vercel.app/api/health
 - **เสียงบรรยาย:** ปุ่ม "🔊 ดูพร้อมเสียงบรรยาย" อ่านข้อความเดียวกับบนจอ (หัวข้อ + คำอธิบาย + รายการในภาพ) ด้วยเสียงภาษาไทยของเครื่อง (Web Speech API · ไม่ใช้เน็ต ไม่ส่งข้อมูลออก) แล้วไปขั้นถัดไปเอง (ปิดได้) · ปุ่ม "ดูแบบไม่มีเสียง" ปิดเสียง · หยุดเสียงเมื่อเปลี่ยนขั้น ปิด ออกจากหน้า หรือสลับแอป · ความเร็ว/ระยะรอใน `C.explain.voice_rate` / `auto_next_ms`
 - เสียงพากย์คนจริงจากทีม (ไม่บังคับ): `app/media/voice/<หมวด>-<ขั้น>.mp3` เช่น `funds-1.mp3` → เล่นแทนเสียงเครื่องในขั้นนั้น · เครื่องที่ไม่มีเสียงภาษาไทยจะเห็นคำแนะนำให้เพิ่มเสียงในการตั้งค่า
 - eval K37 7/7 · SW v44
+- **เสียงบรรยายชัดขึ้น (หลังผู้ใช้ทดลองฟังแล้วฟังไม่รู้เรื่อง):** แยกตัวแปลงข้อความเป็น `app/js/speech.js` (`CF_SPEECH.text/chunks`) · คำย่อ/ภาษาอังกฤษมีคำอ่าน (`D.sayWords` ใน data.js เช่น NAV → แนฟ, ก.ล.ต. → กอลอตอ) · "=" อ่านว่า "คือ" · "/" อ่านว่า "หรือ" · ไม่อ่านรายการที่ซ้ำกับคำอธิบาย · อ่านทีละประโยค (ไม่เกิน `C.explain.voice_chunk_chars` ไม่ตัดกลางคำอ่าน/ตัวเลขกับหน่วย) · เลือกเสียงไทยที่ดีที่สุดในเครื่อง · **เครื่องไม่มีเสียงไทย = ไม่อ่าน** (เดิมเสียงภาษาอื่นอ่านไทย ฟังไม่รู้เรื่อง) แล้วบอกวิธีเพิ่มเสียงไทยใน Android/iPhone
+- บทพากย์ให้ทีม `docs/VOICE_SCRIPT.md` (46 ขั้น พร้อมชื่อไฟล์) สร้างจากตัวแปลงเดียวกัน: `node eval/gen-voice-script.mjs` · แก้เนื้อหาอนิเมชั่นหรือ sayWords แล้วต้องรันใหม่ (K37 ตรวจ)
+- เสียงของเครื่องคุณภาพไม่เท่ากันแต่ละรุ่น · ถ้าต้องการเสียงเหมือนกันทุกเครื่อง ให้ทีมอัด/สร้างไฟล์ตามบทพากย์แล้ววางที่ `app/media/voice/`
+- eval K37 11/11 · SW v45
 
