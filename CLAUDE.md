@@ -58,7 +58,7 @@ Gen Z และ First Jobbers ที่เริ่มมีรายได้ �
 - Backend: **Node.js** + **Python FastAPI**
   - Math Rule Engine: คำนวณตัวชี้วัดและกฎ Adaptive
   - Recommendation Engine: สร้างคำแนะนำตามข้อมูลและสถานะผู้ใช้
-- AI Layer: **Gemini** + **RAG** + **ChromaDB** (เก็บ embedding ของ Fund Factsheets)
+- AI Layer: **LLM** + **RAG** + **ChromaDB** (เก็บ embedding ของ Fund Factsheets) · ต้นแบบที่ใช้จริง: **Cloudflare Workers AI** + ค้นด้วย BM25
 - การเชื่อมต่อภายนอก: **e-KYC**, **NDID**, บริการของ **Trinity Securities** (ตามขอบเขตที่ได้รับอนุญาต)
 - Database & Security: จัดเก็บข้อมูล กำหนดสิทธิ์ เข้ารหัส
 

@@ -189,7 +189,7 @@ score('K20_certificate_trinity_consent', [
   { name: 'โปรไฟล์มีสถานะ อัตราออม DTI เงินสำรอง ควิซ บทเรียนที่ผ่าน', ok: ['status', 'saving_rate', 'dti', 'emergency', 'quiz', 'lessons'].every((k) => rpC.fields.some((f) => f.key === k)) && rpC.fields.find((f) => f.key === 'lessons').value === 'บท A' },
   { name: 'ช่องยินยอมแยก เริ่มต้นไม่ติ๊ก + ปุ่มส่งปิดจนกว่าจะติ๊ก + ล้างเมื่อเปลี่ยนหน้า', ok: /let trinityTick = false;/.test(APPSRC) && /data-act="trinity-send" \$\{trinityTick \? '' : 'disabled'\}/.test(APPSRC) && /if \(!trinityTick\) return;/.test(APPSRC) && /function go\(r\) \{ if \(r !== route\) trinityTick = false;/.test(APPSRC) },
   { name: 'หน้าจำลองมีป้าย "หน้าจำลองสำหรับเดโม" + ต้องทำ e-KYC กับ Trinity', ok: /function trinity\(\)[\s\S]{0,600}หน้าจำลองสำหรับเดโม/.test(APPSRC) && /เปิดบัญชีจริงต้องทำ e-KYC กับ Trinity/.test(APPSRC) },
-  { name: 'ถอนความยินยอมได้ (ล้างข้อมูล + บันทึก Audit Log) และมีในตาราง PDPA', ok: /case 'trinity-withdraw':\s*S\.trinityShare = null;[\s\S]{0,200}audit\(/.test(APPSRC) && /<tr><td>โปรไฟล์ความพร้อม/.test(APPSRC) },
+  { name: 'ถอนความยินยอมได้ (ล้างข้อมูล + บันทึก Audit Log) และมีในตาราง PDPA', ok: /case 'trinity-withdraw':\s*S\.trinityShare = null;[\s\S]{0,200}audit\(/.test(APPSRC) && /<tr><td>(<b>ส่งต่อ Trinity:<\/b> )?โปรไฟล์ความพร้อม/.test(APPSRC) },
 ], (x) => x.ok);
 // K21 · ตรวจรอบสุดท้าย: ข้อความสำรองแสดงเฉพาะ "สรุปสั้น" ≤ 3 เรื่อง ไม่มี "หมายเหตุสำหรับ AI" · รายการแหล่งมีเลข [แหล่งที่ n] ตรงลำดับ
 const K21 = [];
@@ -297,6 +297,19 @@ const screenSrc = [APPSRC, COACHSRC2.split('\n').filter((l) => !/^\s*\{ re: \//.
 const banned = ['การันตี', 'ไม่ขาดทุน', 'ปลอดภัย 100%', 'ผลตอบแทนแน่นอน'].filter((w) => screenSrc.includes(w));
 K25.push({ name: `คำต้องห้ามบนหน้าจอ (การันตี / ไม่ขาดทุน / ปลอดภัย 100% / ผลตอบแทนแน่นอน) ในโค้ดแอป: ${banned.join(', ') || 'ไม่พบ'}`, ok: !banned.length });
 score('K25_neutral_wording', K25, (x) => x.ok);
+// K26 · PDPA ตรงกับระบบจริง
+const K26 = [], APPSRC2 = await fetch('../app/js/app.js?' + Date.now()).then((r) => r.text());
+const getTxt = (u) => fetch(u + '?' + Date.now()).then((r) => (r.ok ? r.text() : '')).catch(() => '');
+const DOCS = { privacy: await getTxt('../docs/PRIVACY.md'), plan: await getTxt('../docs/ROUND2_PLAN.md'), readme: await getTxt('../README.md'), mobile: await getTxt('../docs/MOBILE_SETUP.md') };
+const ch = fnBody('chatHistory');
+K26.push({ name: 'ประวัติแชตที่ส่งเซิร์ฟเวอร์: เฉพาะคำถามที่ผู้ใช้พิมพ์ + คำตอบจากเซิร์ฟเวอร์ (ไม่ส่งคำตอบในเครื่องที่มีตัวเลขของผู้ใช้)', ok: /c\.role === 'me' \|\| fromServer\(c\)/.test(ch) && /provider === 'ai'/.test(ch) && /JSON\.stringify\(\{ question, history: history \|\| \[\] \}\)/.test(COACHSRC2) && !/profile|metrics|P\(\)/.test(COACHSRC2.split('async function chatRemote')[1].split('\n  }\n')[0]) });
+const st = fnBody('settings');
+K26.push({ name: 'ตาราง PDPA: เก็บที่ไหน · ใครเข้าถึงได้ · นานเท่าไร · ลบอย่างไร · ส่งอะไรให้ Cloudflare Workers AI', ok: /เก็บที่ไหน · ใครเข้าถึงได้/.test(st) && /นานเท่าไร · ลบอย่างไร/.test(st) && /ส่งอะไรให้ Cloudflare Workers AI/.test(st) && /ถ้าคุณ<b>พิมพ์ตัวเลขของตัวเองลงในคำถาม<\/b>/.test(st) });
+K26.push({ name: 'ฝั่ง AI "เป็นไปตามเงื่อนไขของผู้ให้บริการ" + ลิงก์นโยบาย Cloudflare · ไม่อ้างว่าไม่เก็บข้อมูลเลย', ok: /เป็นไปตามเงื่อนไขของผู้ให้บริการ/.test(st) && /developers\.cloudflare\.com\/workers-ai\/platform\/data-usage/.test(st) && !/ไม่เก็บข้อมูลเลย|zero data retention/i.test(APPSRC2 + DOCS.privacy + DOCS.plan + DOCS.readme) });
+K26.push({ name: 'แถวส่งต่อ Trinity ในตาราง PDPA ระบุขอบเขตความยินยอม + วิธีถอน', ok: /<b>ส่งต่อ Trinity:<\/b>[^\n]*ใช้เริ่มขั้นตอนเปิดบัญชีเท่านั้น[^\n]*ถอนได้ทุกเมื่อ: ปุ่ม "ถอนความยินยอม"/.test(st) });
+K26.push({ name: 'ไม่มีคำว่า Gemini / นิรนาม / anonymous ในโค้ดและเอกสาร · มี docs/PRIVACY.md', ok: DOCS.privacy.length > 500 && !/gemini|anonymous|นิรนาม(?!" )/i.test(APPSRC2 + COACHSRC2 + WSRC + DOCS.plan + DOCS.readme + DOCS.mobile) && /แปลงรหัสเพื่อลดการระบุตัวตน/.test(DOCS.privacy) });
+K26.push({ name: 'ข้อความในแอป/แผงเหตุผลไม่อ้างว่า "ไม่แนบตัวเลข" แบบเกินจริง', ok: !/ไม่แนบตัวเลขการเงินของคุณ|ตัวเลขการเงินส่วนตัวของคุณไม่ถูกส่งออกไป/.test(APPSRC2 + COACHSRC2) });
+score('K26_pdpa_matches_system', K26, (x) => x.ok);
 R._k24 = EDGE.map((c) => ({ name: c.name, status: E.status(c.p).key, score: E.score(c.p).total, actions: E.explainStatus(c.p).actions.map((a) => a.text) }));
 R._k7 = realRes.map((c) => c.name);
 score('K8_real_kb_miss', ['สูตรต้มยำกุ้ง', 'เส้นทางรถเมล์สาย 8', 'วิธีเลี้ยงแมว', 'ผลบอลเมื่อคืน'].map((q) => ({ name: q, r: W.kbSearch(REAL, q) })),

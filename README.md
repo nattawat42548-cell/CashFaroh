@@ -58,7 +58,7 @@ powershell -ExecutionPolicy Bypass -File eval\run-eval.ps1 -Server https://cashf
  ├─ Math Rule Engine (app/js/engine.js)   คะแนน สถานะ DTI เงินสำรอง Simulator กราฟจำลอง · deterministic
  ├─ config (app/js/config.js)             เกณฑ์ทุกตัวอยู่ที่เดียว (ตัวเลขเป็นข้อเสนอ ทีมยังไม่ยืนยัน)
  ├─ AI Coach ฝั่งแอป (app/js/coach.js)     ด่านขาเข้า · Jargon Buster · ตอบเรื่องตัวเลขส่วนตัวจาก Engine
- └─ ข้อมูลผู้ใช้เก็บในเครื่อง (localStorage) · ไม่ส่งตัวเลขการเงินออกไป
+ └─ ข้อมูลผู้ใช้เก็บในเครื่อง (localStorage) · ไม่ส่งตัวเลขที่กรอกในแอปออกไป (ดู docs/PRIVACY.md)
         │  ส่งเฉพาะ "คำถาม" (HTTPS)
         ▼
 Vercel Function (api/index.js → server/worker.js)   /api/chat · /api/guard · /api/health
@@ -69,7 +69,7 @@ Vercel Function (api/index.js → server/worker.js)   /api/chat · /api/guard ·
 
 ไม่มีข้อมูลราคาหุ้น กราฟจริง หรือข่าวในแอป (เอาออกเมื่อ 6 ธ.ค. 2569 เพราะข้อมูลล่าช้า ไม่มีสิทธิ์เชิงพาณิชย์ และแนวรับของหุ้นรายตัวเป็นการชี้นำ)
 
-สถาปัตยกรรมเป้าหมายที่นำเสนอ: Flutter + Node.js/Python FastAPI + Gemini + RAG (ChromaDB, Fund Factsheet) + e-KYC/NDID กับบริษัทหลักทรัพย์ ทรีนีตี้ (ดู [docs/ROUND2_PLAN.md](docs/ROUND2_PLAN.md))
+สถาปัตยกรรมเป้าหมายที่นำเสนอ: Flutter + Node.js/Python FastAPI + LLM (ต้นแบบใช้ Cloudflare Workers AI) + RAG (ChromaDB, Fund Factsheet) + e-KYC/NDID กับบริษัทหลักทรัพย์ ทรีนีตี้ (ดู [docs/ROUND2_PLAN.md](docs/ROUND2_PLAN.md))
 
 ---
 
@@ -90,7 +90,7 @@ Vercel Function (api/index.js → server/worker.js)   /api/chat · /api/guard ·
 
 ## ข้อจำกัดที่รู้อยู่
 
-- **เป็นต้นแบบ PWA** (HTML/JS) ไม่ใช่ Flutter ตามที่เสนอ · ไม่ได้ใช้ Gemini/ChromaDB แต่ใช้ Cloudflare Workers AI + ค้นด้วย BM25
+- **เป็นต้นแบบ PWA** (HTML/JS) ไม่ใช่ Flutter ตามที่เสนอ · ใช้ Cloudflare Workers AI + ค้นด้วย BM25 (ยังไม่ได้ใช้ ChromaDB)
 - **กองทุนในหน้าลงทุนเป็นข้อมูลสมมติ** ("CF Demo") รอข้อมูล Fund Factsheet จริงจากบริษัทหลักทรัพย์ ทรีนีตี้
 - **Suitability Test, e-KYC/NDID, การเปิดบัญชี** เป็นการจำลองขั้นตอน ยังไม่ได้เชื่อมระบบจริง
 - **เกณฑ์คะแนนและน้ำหนัก** เป็นข้อเสนอของทีม ยังไม่ได้ยืนยัน (แก้ได้ที่ `app/js/config.js`)

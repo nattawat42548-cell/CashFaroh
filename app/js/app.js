@@ -429,8 +429,14 @@
   function pruneAudit() { const cut = Date.now() - AUDIT_DAYS * 864e5; S.audit = (S.audit || []).filter((a) => a.t >= cut).slice(0, 200); }
   function audit(entry) { S.audit.unshift(entry); pruneAudit(); }
   const plain = (html) => { const d = document.createElement('div'); d.innerHTML = html; return d.textContent.replace(/\s+/g, ' ').trim(); };
+  /**
+   * บทสนทนาก่อนหน้าที่ส่งไปเซิร์ฟเวอร์ (PDPA: ใช้ข้อมูลเท่าที่จำเป็น)
+   * ส่งเฉพาะ (1) คำถามที่ผู้ใช้พิมพ์เอง และ (2) คำตอบที่มาจากเซิร์ฟเวอร์ (ฐานความรู้)
+   * ไม่ส่งคำตอบที่แอปคำนวณในเครื่อง เพราะมีตัวเลขการเงินส่วนตัว (คะแนน DTI เงินสำรอง จำนวนบาท)
+   */
   function chatHistory() {
-    return S.chat.filter((c) => !c.typing).slice(-6).map((c) => ({
+    const fromServer = (c) => c.ans && c.ans.online && (c.ans.online.provider === 'ai' || c.ans.online.provider === 'kb-miss');
+    return S.chat.filter((c) => !c.typing && (c.role === 'me' || fromServer(c))).slice(-6).map((c) => ({
       role: c.role === 'me' ? 'me' : 'ai',
       text: c.role === 'me' ? c.text : plain(c.ans.blocks.map((b) => b.h + ': ' + b.body).join('\n')).slice(0, 1500),
     }));
@@ -816,7 +822,7 @@
         <form data-form="ai">
           <div class="field"><label for="ai-url">ลิงก์เซิร์ฟเวอร์ค้นข้อมูล</label><input class="input" id="ai-url" name="url" placeholder="https://cashfaroh-ai.xxx.workers.dev" value="${esc(a.url)}" style="font-size:14px;font-family:var(--font)" autocomplete="off"></div>
           <div class="field"><label for="ai-token">รหัสแอป (App Token) <span class="tiny">ถ้าตั้งไว้ในเซิร์ฟเวอร์</span></label><input class="input" id="ai-token" name="token" type="password" value="${esc(a.token)}" style="font-size:14px;font-family:var(--font)" autocomplete="off"></div>
-          <p class="tiny" style="margin:-4px 0 12px">🔒 ส่งไปเฉพาะคำถาม ไม่ส่งตัวเลขการเงินส่วนตัวของคุณ</p>
+          <p class="tiny" style="margin:-4px 0 12px">🔒 ส่งไปเฉพาะคำถามที่คุณพิมพ์ (และคำตอบก่อนหน้าจากเซิร์ฟเวอร์) ไม่ส่งตัวเลขที่กรอกในแอป · ถ้าพิมพ์ตัวเลขของตัวเองในคำถาม ข้อความนั้นจะถูกส่งไปด้วย</p>
           <div class="grid2"><button class="btn btn-gold" type="submit">บันทึก</button><button class="btn btn-ghost" type="button" data-act="ai-test">ทดสอบการเชื่อมต่อ</button></div>
           <div id="ai-status" class="tiny" style="margin-top:8px">${a.url ? '🟢 ตั้งค่าแล้ว · AI ตอบจากฐานความรู้ได้' : '⚪ ยังไม่ได้เชื่อมต่อ (ตอบได้เฉพาะเรื่องในเครื่อง)'}</div>
           ${a.url ? '<button class="link" type="button" data-act="ai-off">ปิดการค้นข้อมูลออนไลน์</button>' : ''}
@@ -828,13 +834,19 @@
       </section>
       <section class="card"><h2>🔒 ความเป็นส่วนตัวและข้อมูลของคุณ (PDPA)</h2>
         <div class="tbl"><table class="mini">
-          <tr><th>ข้อมูล</th><th>ใช้ทำอะไร</th><th>เก็บที่ไหน / นานเท่าไร</th></tr>
-          <tr><td>รายได้ ค่าใช้จ่าย หนี้ เงินสำรอง คำตอบแบบประเมิน</td><td>คำนวณสุขภาพการเงินและคะแนน</td><td><b>ในเครื่องคุณเท่านั้น</b> · จนกว่าคุณจะลบ</td></tr>
-          <tr><td>ประวัติแชตกับ AI</td><td>แสดงบทสนทนาต่อเนื่อง</td><td>ในเครื่อง · 30 ข้อความล่าสุด</td></tr>
-          <tr><td>บันทึกการทำงานของ AI (Audit Log)</td><td>ตรวจสอบย้อนหลังว่า AI ตอบอะไร</td><td>ในเครื่อง · ลบอัตโนมัติเมื่อครบ ${AUDIT_DAYS} วัน</td></tr>
-          <tr><td>คำถามที่พิมพ์ถาม AI</td><td>ส่งไปค้นข้อมูล/ให้ AI ตอบ</td><td>ส่งผ่าน HTTPS · <b>ไม่แนบตัวเลขการเงินของคุณ</b> · ไม่ใช้ฝึก AI สาธารณะ</td></tr>
-          <tr><td>โปรไฟล์ความพร้อม (สถานะ คะแนน อัตราออม DTI เดือนเงินสำรอง ควิซ บทเรียนที่ผ่าน ขั้นพีระมิด) · <b>ไม่มีจำนวนเงินบาท</b></td><td>ส่งให้ Trinity Securities เพื่อเริ่มเปิดบัญชี</td><td><b>ส่งเมื่อติ๊กยินยอมแยกเท่านั้น</b> · เดโม: ไม่ได้ส่งจริง เก็บบันทึกการยินยอมในเครื่อง · ระบบจริง: ตามนโยบายของ Trinity · ถอนได้ทุกเมื่อ</td></tr>
+          <tr><th>ข้อมูล · ใช้ทำอะไร</th><th>เก็บที่ไหน · ใครเข้าถึงได้</th><th>นานเท่าไร · ลบอย่างไร</th></tr>
+          <tr><td>รายได้ ค่าใช้จ่าย หนี้ เงินสำรอง คำตอบแบบประเมิน ควิซ · คำนวณสุขภาพการเงินและคะแนน</td><td><b>ในเครื่องคุณเท่านั้น</b> (localStorage ของเบราว์เซอร์) · เฉพาะคนที่ใช้เครื่อง/เบราว์เซอร์นี้ ทีม CashFaroh มองไม่เห็น</td><td>จนกว่าคุณจะลบ · ปุ่ม "ถอนความยินยอม + ลบทั้งหมด" ด้านล่าง หรือล้างข้อมูลเบราว์เซอร์</td></tr>
+          <tr><td>ประวัติแชตกับ AI · แสดงบทสนทนาต่อเนื่อง</td><td>ในเครื่องคุณ</td><td>เก็บ 30 ข้อความล่าสุด · ลบด้วยปุ่มล้างแชต หรือปุ่มลบทั้งหมด</td></tr>
+          <tr><td>บันทึกการทำงานของ AI (Audit Log) · ตรวจสอบย้อนหลังว่า AI ตอบอะไร</td><td>ในเครื่องคุณ</td><td>ลบอัตโนมัติเมื่อครบ ${AUDIT_DAYS} วัน · หรือปุ่มลบทั้งหมด</td></tr>
+          <tr><td>คำถามที่พิมพ์ถาม AI ฟาโรห์ (เฉพาะคำถามที่ต้องค้นฐานความรู้)</td><td>ส่งผ่าน HTTPS ไปเซิร์ฟเวอร์ของทีม (Vercel) แล้วต่อไป <b>Cloudflare Workers AI</b> · ทีมผู้ดูแลเซิร์ฟเวอร์เห็นข้อความคำถาม 200 ตัวอักษรแรกใน log ของระบบ</td><td>เซิร์ฟเวอร์ไม่ได้เก็บลงฐานข้อมูล · log ของระบบเก็บตามระยะของ Vercel · ฝั่ง AI <b>เป็นไปตามเงื่อนไขของผู้ให้บริการ</b> (<a href="https://developers.cloudflare.com/workers-ai/platform/data-usage/" target="_blank" rel="noopener noreferrer">นโยบายข้อมูลของ Cloudflare Workers AI</a>)</td></tr>
+          <tr><td><b>ส่งต่อ Trinity:</b> โปรไฟล์ความพร้อม (สถานะ คะแนน อัตราออม DTI เดือนเงินสำรอง ควิซ บทเรียนที่ผ่าน ขั้นพีระมิด) · <b>ไม่มีจำนวนเงินบาท</b> · ใช้เริ่มขั้นตอนเปิดบัญชีเท่านั้น</td><td><b>ส่งเมื่อติ๊กยินยอมแยกเท่านั้น</b> (เฉพาะสถานะ Investing Ready) · เดโม: ไม่ได้ส่งจริง เก็บบันทึกการยินยอมในเครื่อง · ระบบจริง: Trinity Securities</td><td>ถอนได้ทุกเมื่อ: ปุ่ม "ถอนความยินยอม" ด้านล่าง หรือในหน้าส่งต่อ Trinity · ระบบจริง: Trinity ลบตามนโยบายของ Trinity</td></tr>
         </table></div>
+        <div class="callout lapis small" style="margin-top:8px"><b>🤖 ส่งอะไรให้ Cloudflare Workers AI</b><ul style="margin:4px 0 0;padding-left:18px;line-height:1.6">
+          <li>คำถามที่คุณพิมพ์ + บทสนทนาก่อนหน้าไม่เกิน 6 ข้อความ (เฉพาะคำถามที่คุณพิมพ์ และคำตอบที่มาจากเซิร์ฟเวอร์) + เนื้อหาจากฐานความรู้ CashFaroh</li>
+          <li><b>ไม่ส่ง</b>ตัวเลขที่คุณกรอกในแอป และไม่ส่งคำตอบที่แอปคำนวณในเครื่อง (คะแนน DTI เงินสำรอง จำนวนบาท) · แต่ถ้าคุณ<b>พิมพ์ตัวเลขของตัวเองลงในคำถาม</b> ข้อความนั้นจะถูกส่งไปด้วย</li>
+          <li>คำถามเรื่องตัวเลขของคุณ คะแนน แผน และศัพท์ในคลัง ตอบในเครื่อง ไม่ส่งออก · คำถามนอกเรื่องถูกกันที่เซิร์ฟเวอร์ ไม่ส่งให้ AI</li>
+          <li>การเก็บข้อมูลฝั่งผู้ให้บริการ AI เป็นไปตามเงื่อนไขของผู้ให้บริการ (ลิงก์ในตาราง) · ทีมไม่นำข้อมูลไปฝึก AI สาธารณะ</li>
+        </ul></div>
         <div class="callout ${S.trinityShare ? 'gold' : 'lapis'} small" style="margin-top:8px">📤 ส่งโปรไฟล์ความพร้อมให้ Trinity: ${S.trinityShare ? `<b>ยินยอมแล้ว</b> (${new Date(S.trinityShare.t).toLocaleDateString('th-TH')}) <button class="link" data-act="trinity-withdraw">ถอนความยินยอม</button>` : '<b>ยังไม่ได้ยินยอม</b>'}</div>
         <ul class="small" style="padding-left:18px;line-height:1.7;margin:8px 0 0">
           <li>ไม่มีบัญชีผู้ใช้ ไม่เก็บชื่อ เบอร์ หรือเลขบัตรประชาชนในแอป (ใช้ข้อมูลเท่าที่จำเป็น)</li>
