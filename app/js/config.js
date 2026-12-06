@@ -15,6 +15,11 @@ globalThis.CF_CONFIG = {
   emergency_months_min_gate: 3,     // ขั้นต่ำ: ต่ำกว่านี้ห้ามเป็น Investing Ready
   emergency_months_min_irregular: 6, // ขั้นต่ำเมื่อรายได้ไม่แน่นอน
   irregular_income_types: ['irregular', 'freelance', 'business'],
+  // รายได้หลายทาง (ติ๊กทั้ง "ประจำ" และ "ไม่แน่นอน" ในแบบประเมินข้อ 2) · ทีมเลือกแล้ว: มีเงินเดือนเป็นฐาน → ใช้เกณฑ์รายได้ประจำ (ขั้นต่ำ 3 เดือน)
+  // ถ้าจะให้ใช้ 6 เดือน ให้เพิ่ม 'mixed' ใน irregular_income_types ด้านบน
+  mixed_income_type: 'mixed',
+  // ประเภทรายได้ที่เห็นทิป "กันเงินเป็น % ของเงินที่ได้รับแต่ละครั้ง" + ช่องพิมพ์อาชีพ (ไม่มีผลกับเกณฑ์)
+  irregular_tip_types: ['irregular', 'freelance', 'business', 'mixed'],
   emergency_near_ratio: 0.5,        // มีเงินสำรอง ≥ ครึ่งหนึ่งของขั้นต่ำ = "ใกล้แล้ว"
   // เกณฑ์ 4: ควิซความรู้ (อยู่ในหน้าบทเรียน)
   quiz_pass: 4,

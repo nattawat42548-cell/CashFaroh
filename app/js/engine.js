@@ -686,10 +686,11 @@
    */
   function irregularTip(p) {
     const m = metrics(p);
-    if (!m.irregular) return null;
+    if (!m.irregular && !(C.irregular_tip_types || []).includes(p.incomeType)) return null;
     const rate = C.irregular_set_aside_rate != null ? C.irregular_set_aside_rate : C.min_saving_rate;
     return { rate, income: m.income, amount: Math.round(m.income * rate), hasIncome: !m.noIncome,
-      minMonths: m.emergency_min_months, regularMinMonths: C.emergency_months_min_gate };
+      minMonths: m.emergency_min_months, regularMinMonths: C.emergency_months_min_gate, irregularMinMonths: C.emergency_months_min_irregular,
+      mixed: p.incomeType === C.mixed_income_type, irregular: m.irregular };
   }
 
   /** กลุ่มบทเรียนที่แนะนำตามสถานะ (ป้าย "แนะนำสำหรับระดับคุณ") · ไม่ล็อกบทใด และไม่มีผลกับสถานะ/คะแนน */

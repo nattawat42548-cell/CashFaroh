@@ -537,3 +537,6 @@ details.sess .row { padding: 3px 0; }
 /* แบบประเมิน: ช่องพิมพ์อาชีพเมื่อเลือกรายได้ไม่แน่นอน */
 .q-detail { display: flex; flex-direction: column; gap: 6px; margin-top: 12px; }
 .q-detail input { width: 100%; box-sizing: border-box; padding: 12px 14px; border-radius: 14px; border: 1.5px solid var(--orange, #EE6F1E); font: inherit; font-size: 15px; background: #fff; }
+.opt.chk .rd { border-radius: 6px; display: grid; place-items: center; }
+.opt.chk.on .rd { border: 2px solid var(--orange); background: var(--orange); }
+.opt.chk.on .rd::after { content: '✓'; color: #fff; font-size: 14px; font-weight: 700; line-height: 1; }

@@ -470,10 +470,24 @@ const K34 = [], wait = (ms) => new Promise((r) => setTimeout(r, ms));
 }
 {
   const v = await appView(PER.sample.data, 'assess'), dd = v.doc, qn = () => (dd.body.innerText.match(/ข้อ (\d+)\/10/) || [])[1];
-  dd.querySelector('[data-opt="0"]').click(); await wait(400); dd.querySelector('[data-opt="0"]').click(); await wait(80);
-  const box = !!dd.getElementById('q-detail'); await wait(400);
-  K34.push({ name: `เลือก "ประจำ" → ไม่มีช่องพิมพ์=${!box} · ข้ามไปข้อ ${qn()} อัตโนมัติเหมือนเดิม`, ok: !box && qn() === '3' }); v.done();
+  dd.querySelector('[data-opt="0"]').click(); await wait(400); dd.querySelector('[data-opt="0"]').click(); await wait(450);
+  const box = !!dd.getElementById('q-detail');
+  K34.push({ name: `ติ๊ก "ประจำ" อย่างเดียว → ไม่มีช่องพิมพ์=${!box} · อยู่ข้อ ${qn()} (ติ๊กได้หลายข้อ ไม่ข้ามอัตโนมัติ) · ถัดไปกดได้`, ok: !box && qn() === '2' && !dd.getElementById('qnext').disabled }); v.done();
 }
+{ // ติ๊กทั้งสองข้อ → รายได้หลายทาง (mixed) · เกณฑ์ 3 เดือนตาม config · ยังเห็นทิป + ช่องพิมพ์
+  const v = await appView(PER.sample.data, 'assess'), dd = v.doc, win = v.f.contentWindow;
+  dd.querySelector('[data-opt="0"]').click(); await wait(400); dd.querySelector('[data-opt="0"]').click(); await wait(150); dd.querySelector('[data-opt="1"]').click(); await wait(150);
+  const both = dd.querySelectorAll('.opt.chk.on').length, inp = dd.getElementById('q-detail');
+  if (inp) { inp.value = 'สอนพิเศษ'; inp.dispatchEvent(new win.Event('input', { bubbles: true })); }
+  dd.getElementById('qnext').click(); await wait(300);
+  for (let i = 0; i < 12 && !/ผลการประเมิน/.test(dd.body.innerText); i++) { const o = dd.querySelector('[data-opt="0"]'); if (o) o.click(); await wait(320); const nx = dd.getElementById('qnext'); if (nx && /ดูผลลัพธ์/.test(nx.innerText) && !nx.disabled) { nx.click(); await wait(300); } }
+  const saved = JSON.parse(win.localStorage.getItem(APPKEY)).profile, tip = dd.querySelector('.irregular-tip'), tt = tip ? tip.innerText : '';
+  K34.push({ name: `ติ๊กทั้งสองข้อ: ติ๊กอยู่ ${both} · ช่องพิมพ์=${!!inp} → incomeType=${saved.incomeType} · ทิป "${tt.slice(0, 60).replace(/\s+/g, ' ')}…"`, ok: both === 2 && !!inp && saved.incomeType === CFG.mixed_income_type && saved.incomeDetail === 'สอนพิเศษ' && /รายได้หลายทาง/.test(tt) && tt.includes('สอนพิเศษ') && tt.includes(CFG.emergency_months_min_gate + ' เดือน') });
+  v.done();
+}
+{ const mx = { ...PER.sample.data, incomeType: CFG.mixed_income_type }, sl = PER.sample.data, tp = E.irregularTip(mx);
+  K34.push({ name: `รายได้หลายทาง ใช้เกณฑ์รายได้ประจำ (config ทีมเลือก): ขั้นต่ำ ${E.metrics(mx).emergency_min_months} เดือน · สถานะ/คะแนน ${E.status(mx).key} ${E.status(mx).score} = รายได้ประจำ ${E.status(sl).key} ${E.status(sl).score} · ทิปกัน ${tp && E.baht(tp.amount)}`,
+    ok: !CFG.irregular_income_types.includes(CFG.mixed_income_type) && E.metrics(mx).emergency_min_months === CFG.emergency_months_min_gate && E.status(mx).key === E.status(sl).key && E.status(mx).score === E.status(sl).score && !!tp && tp.amount === Math.round(sl.income * tipRate) && E.irregularTip(sl) === null }); }
 const COACHSRC34 = await fetch('../app/js/coach.js?' + Date.now()).then((r) => r.text()), ENG34 = await fetch('../app/js/engine.js?' + Date.now()).then((r) => r.text());
 K34.push({ name: 'ไม่ส่งให้ AI/Trinity และไม่ใช้คิดคะแนน (แชตส่งแค่ question+history · โปรไฟล์ Trinity ไม่มีอาชีพ · engine ไม่อ่าน incomeDetail)', ok: /body: JSON\.stringify\(\{ question, history: history \|\| \[\] \}\)/.test(COACHSRC34) && !/incomeDetail/.test(COACHSRC34 + ENG34) && !JSON.stringify(E.readinessProfile({ ...PER.C.data, incomeDetail: 'XYZ' }, []).fields).includes('XYZ') && E.status({ ...PER.sample.data, incomeType: 'irregular', incomeDetail: 'XYZ' }).score === E.status({ ...PER.sample.data, incomeType: 'irregular' }).score });
 score('K34_income_detail', K34, (x) => x.ok);

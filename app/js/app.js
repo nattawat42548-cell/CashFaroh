@@ -148,8 +148,8 @@
     const ex = t.hasIncome
       ? `เช่น ได้ค่าจ้าง ${b(t.income)} กันไว้ ${pc(t.rate)} = <b>${b(t.amount)}</b>`
       : `เช่น ได้ค่าจ้างครั้งไหน กันไว้ ${pc(t.rate)} ของครั้งนั้นก่อนใช้ (กรอกรายได้ต่อเดือนในหน้าสุขภาพการเงินเพื่อดูตัวอย่างเป็นบาท)`;
-    return `<section class="callout gold small irregular-tip" aria-label="ทิปรายได้ไม่แน่นอน"><b>💼 รายได้ไม่แน่นอน${p.incomeDetail ? ` (${esc(p.incomeDetail)})` : ''}:</b> ลองกันเงินเป็น % ของเงินที่ได้รับแต่ละครั้ง ${ex} · เดือนไหนไม่มีเงินเข้าก็ไม่ผิดแผน
-      <div style="margin-top:6px">เกณฑ์เงินสำรองขั้นต่ำของคุณคือ <b>${t.minMonths} เดือน</b>ของค่าใช้จ่าย (รายได้ประจำใช้ ${t.regularMinMonths} เดือน) <button class="link" data-lesson="L6">📚 บทเรียนเงินสำรอง →</button></div>
+    return `<section class="callout gold small irregular-tip" aria-label="ทิปรายได้ไม่แน่นอน"><b>💼 ${t.mixed ? 'รายได้หลายทาง (เงินเดือน + รายได้ไม่แน่นอน)' : 'รายได้ไม่แน่นอน'}${p.incomeDetail ? ` (${esc(p.incomeDetail)})` : ''}:</b> ลองกันเงินเป็น % ของเงินที่ได้รับแต่ละครั้ง ${ex} · เดือนไหนไม่มีเงินเข้าก็ไม่ผิดแผน
+      <div style="margin-top:6px">เกณฑ์เงินสำรองขั้นต่ำของคุณคือ <b>${t.minMonths} เดือน</b>ของค่าใช้จ่าย ${t.irregular ? `(รายได้ประจำใช้ ${t.regularMinMonths} เดือน)` : `(มีเงินเดือนเป็นฐาน · ถ้ารายได้ทั้งหมดไม่แน่นอนใช้ ${t.irregularMinMonths} เดือน)`} <button class="link" data-lesson="L6">📚 บทเรียนเงินสำรอง →</button></div>
       <div class="tiny" style="margin-top:4px">เป็นคำแนะนำเรื่องการออม ไม่ใช่การชี้ชวนผลิตภัณฑ์ · ตัวอย่างใช้รายได้ต่อเดือนของคุณ · คลังความรู้ CashFaroh: เงินสำรองฉุกเฉิน, ธุรกิจและฟรีแลนซ์เบื้องต้น</div></section>`;
   }
   /** ความหมายของ Investing Ready (ข้อความจาก config) · แสดงทุกหน้าที่แสดงสถานะ */
@@ -311,6 +311,19 @@
       ? p[q.key] != null && +p[q.key] >= o.range[0] && +p[q.key] < o.range[1]
       : Object.entries(o.set).every(([k, v]) => p[k] === v));
   }
+  /** ข้อแบบติ๊กได้หลายข้อ (multi): คำตอบเก็บเป็นตัวเลือกเดียว (ตัวเลือกซ่อน = ทั้งหมด) · คืนรายการตัวเลือกที่ติ๊กอยู่ */
+  function multiOn(q, v) {
+    if (v == null) return [];
+    const shown = q.options.map((o, k) => k).filter((k) => !q.options[k].hidden);
+    return q.options[v].hidden ? shown : [v];
+  }
+  function multiFrom(q, on) {
+    const shown = q.options.map((o, k) => k).filter((k) => !q.options[k].hidden);
+    if (!on.length) return null;
+    if (on.length === 1) return on[0];
+    const all = q.options.findIndex((o) => o.hidden);
+    return on.length === shown.length && all >= 0 ? all : on[0];
+  }
   function startAssess() {
     const p = P();
     AS.i = 0; AS.done = false; AS.ans = {}; AS.pre = {}; AS.detail = p.incomeDetail || '';
@@ -328,8 +341,11 @@
         <div class="row between tiny" style="margin:6px 0 12px"><span>ตอบแล้ว ${answered}/${total}</span><span>เหลือประมาณ ${left >= 60 ? Math.ceil(left / 60) + ' นาที' : left + ' วินาที'}</span></div>
         <div class="q-title">${q.q}</div>
         ${q.unit ? `<p class="tiny" style="margin:-4px 0 10px">หน่วย: ${q.unit} · เลือกช่วงที่ใกล้เคียง</p>` : ''}
-        <div class="opt-grid ${q.options.length > 4 ? 'two' : ''}">${q.options.map((o, k) => `<button class="opt ${v === k ? 'on' : ''}" data-opt="${k}" aria-pressed="${v === k}"><span class="rd"></span>${o.l}</button>`).join('')}</div>
-        ${q.detail && v != null && q.options[v].set[q.key] === q.detail.when ? `<label class="q-detail" for="q-detail"><span class="small"><b>${esc(q.detail.label)}</b> <span class="tiny">(ไม่บังคับ)</span></span>
+        ${q.multi ? '<p class="tiny" style="margin:-4px 0 10px">เลือกได้มากกว่า 1 ข้อ</p>' : ''}
+        <div class="opt-grid ${q.options.length > 4 ? 'two' : ''}">${q.options.map((o, k) => o.hidden ? '' : q.multi
+          ? `<button class="opt chk ${multiOn(q, v).includes(k) ? 'on' : ''}" data-opt="${k}" role="checkbox" aria-checked="${multiOn(q, v).includes(k)}"><span class="rd"></span>${o.l}</button>`
+          : `<button class="opt ${v === k ? 'on' : ''}" data-opt="${k}" aria-pressed="${v === k}"><span class="rd"></span>${o.l}</button>`).join('')}</div>
+        ${q.detail && v != null && (q.multi ? multiOn(q, v).some((k) => q.options[k].set[q.key] === q.detail.when) : q.options[v].set[q.key] === q.detail.when) ? `<label class="q-detail" for="q-detail"><span class="small"><b>${esc(q.detail.label)}</b> <span class="tiny">(ไม่บังคับ)</span></span>
           <input id="q-detail" type="text" maxlength="${q.detail.max}" placeholder="${esc(q.detail.placeholder)}" value="${esc(AS.detail || '')}" data-qdetail="1" autocomplete="off"></label>` : ''}
         ${q.hint ? `<p class="tiny" style="margin-top:8px">💡 ${q.hint}</p>` : ''}
       </section>
@@ -345,7 +361,7 @@
     D.questions.forEach((q) => { const k = AS.ans[q.key]; if (k != null && k !== AS.pre[q.key]) Object.assign(p, q.options[k].set); });
     // ข้อความอาชีพ (รายได้ไม่แน่นอน) เก็บเฉพาะเมื่อยังเป็นรายได้ไม่แน่นอน · ใช้แสดงผลในเครื่องเท่านั้น
     const det = String(AS.detail || '').trim().slice(0, 60);
-    if (C.irregular_income_types.includes(p.incomeType) && det) p.incomeDetail = det; else delete p.incomeDetail;
+    if ((C.irregular_income_types.includes(p.incomeType) || C.irregular_tip_types.includes(p.incomeType)) && det) p.incomeDetail = det; else delete p.incomeDetail;
     ['saving', 'overspend', 'survive', 'insurance', 'goalAmount'].forEach((k) => delete p[k]); // คำถามชุดเก่า ไม่ใช้แล้ว
     S.lastAssessed = Date.now(); S.tasksDone = {}; S.skipAck = {};
     save(); AS.done = true;
@@ -1078,7 +1094,13 @@
     }
     if (d.suit) { P().riskLevel = +d.suit; P().suitabilityDone = true; save(); sheetState.open = null; toast(`บันทึกผล: รับความเสี่ยงได้ระดับ ${d.suit}`); return render(); }
     if (d.opt !== undefined) {
-      const q = D.questions[AS.i]; AS.ans[q.key] = +d.opt; render();
+      const q = D.questions[AS.i];
+      if (q.multi) { // ติ๊ก/เอาติ๊กออก ไม่ข้ามข้ออัตโนมัติ
+        const on = multiOn(q, AS.ans[q.key]), k = +d.opt, next = multiFrom(q, on.includes(k) ? on.filter((x) => x !== k) : [...on, k].sort());
+        if (next == null) delete AS.ans[q.key]; else AS.ans[q.key] = next;
+        return keepScroll();
+      }
+      AS.ans[q.key] = +d.opt; render();
       // ตัวเลือกที่มีช่องพิมพ์เพิ่ม (รายได้ไม่แน่นอน) → ไม่ข้ามข้ออัตโนมัติ ให้พิมพ์แล้วกด "ถัดไป" เอง
       if (q.detail && q.options[+d.opt].set[q.key] === q.detail.when) { const inp = document.getElementById('q-detail'); if (inp && matchMedia('(hover: hover)').matches) inp.focus(); return; }
       // กดเลือกแล้วไปข้อถัดไปอัตโนมัติ (ข้อสุดท้ายให้กด "ดูผลลัพธ์" เอง)
