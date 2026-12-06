@@ -685,7 +685,8 @@ window.CF_COACH = (function () {
         }
       } catch (e) {
         ans = A.offline(profile, question, reco);
-        ans.blocks.unshift({ h: '⚠️ เชื่อมต่อเซิร์ฟเวอร์ไม่สำเร็จ', body: escH(String(e.message || e)) });
+        const why = e && e.name === 'AbortError' ? 'AI ฟาโรห์ตอบช้าเกิน 60 วินาที' : !navigator.onLine ? 'อุปกรณ์ไม่ได้เชื่อมต่ออินเทอร์เน็ต' : 'เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ในตอนนี้';
+        ans.blocks.unshift({ h: '⚠️ ยังถาม AI ฟาโรห์ไม่ได้', body: escH(why) + ' จึงแสดงคำตอบจากคลังความรู้ในเครื่องแทน ลองถามใหม่อีกครั้งภายหลังได้' });
       }
     } else {
       ans = A.offline(profile, question, reco);

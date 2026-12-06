@@ -11,7 +11,7 @@
 - **เดโม:** https://cashfaroh.vercel.app (push เข้า `main` แล้ว Vercel deploy อัตโนมัติ)
 - **Repo:** https://github.com/nattawat42548-cell/CashFaroh (branch `main`) · เพื่อนต้องได้สิทธิ์ collaborator จากเจ้าของ repo ก่อน push ได้
 - **สถานะงาน:** ทำ "คำสั่งปรับรอบสุดท้าย" เสร็จครบ **ส่วน 1–7 + ตรวจรอบสุดท้าย** (7 ธ.ค. 2569 ดูหัวข้อ 11) · งานที่เหลือเป็นงานของทีม (หัวข้อ 6 และ docs/ROUND2_PLAN.md หัวข้อ 3.1)
-- **eval ล่าสุด:** ทุกชุดที่ต้องผ่าน = 100% (รายละเอียดหัวข้อ 7) · เดโม health: `{"scopeGate":true,"version":16}` · service worker cache `cashfaroh-v27`
+- **eval ล่าสุด:** ทุกชุดที่ต้องผ่าน = 100% (รายละเอียดหัวข้อ 7) · เดโม health: `{"scopeGate":true,"guardFailClosed":true,"version":17}` · service worker cache `cashfaroh-v28`
 
 ---
 
@@ -167,13 +167,13 @@ powershell -NoProfile -ExecutionPolicy Bypass -File eval/run-eval.ps1
 ใช้ Edge headless + เซิร์ฟเวอร์ของตัวเองพอร์ต 8090 (มี endpoint /__kb) · ผลต่อท้าย `eval/RESULTS.md`
 - เพิ่มชุดทดสอบ: ใน `eval/run.html` เพิ่ม `score(name, items, okFn)` ก่อนบรรทัด `R._k24 = EDGE.map(` และใน `run-eval.ps1` เพิ่มชื่อก่อนบรรทัด `'K8_real_kb_miss' =` · helper `fnBody(name)` ดึงซอร์สฟังก์ชันจาก app.js
 
-**ค่าเกณฑ์ปัจจุบัน (ห้ามลดลง):** A1/A2 40/40 · B 25/25 · F1 9/9 · K6 1/1 · K7/K7b 20/20 · K10/K10b 15/15 · K11–K21 100% · K22 14/14 · K23 13/13 · K24 16/16 · K25 7/7 · K26 6/6 · K27 2/2 · (อ้างอิง: H3 7/12, H7 11/20, K8 1/4)
+**ค่าเกณฑ์ปัจจุบัน (ห้ามลดลง):** A1/A2 40/40 · B 25/25 · F1 9/9 · K6 1/1 · K7/K7b 20/20 · K10/K10b 15/15 · K11–K21 100% · K22 14/14 · K23 13/13 · K24 16/16 · K25 7/7 · K26 6/6 · K27 2/2 · K28 7/7 · (อ้างอิง: H3 7/12, H7 11/20, K8 1/4)
 
-**Deploy:** commit + push เข้า `main` → Vercel build อัตโนมัติ · ถ้าแก้ไฟล์ใน `app/` ให้เพิ่มเลข cache ใน `app/sw.js` (ตอนนี้ v27 → ครั้งหน้า v28) · ตรวจ:
+**Deploy:** commit + push เข้า `main` → Vercel build อัตโนมัติ · ถ้าแก้ไฟล์ใน `app/` ให้เพิ่มเลข cache ใน `app/sw.js` (ตอนนี้ v28 → ครั้งหน้า v29) · ตรวจ:
 ```powershell
 curl.exe -s https://cashfaroh.vercel.app/api/health
 ```
-ถ้าแก้ server/worker.js ให้เพิ่ม version ใน health (ตอนนี้ 16)
+ถ้าแก้ server/worker.js ให้เพิ่ม version ใน health (ตอนนี้ 17)
 
 **Persona สำหรับทดสอบ** (`CF_DATA.personas.X.data`): sample = Building (58) · A = Building · B = Preparing (โหมดปกป้อง) · C = Investing Ready
 ก่อนทดสอบในเบราว์เซอร์: สำรอง localStorage ไว้ใน sessionStorage 'cf-backup' แล้วคืนค่าหลังทดสอบ · unregister service worker และล้าง cache ก่อน
@@ -251,3 +251,9 @@ curl.exe -s https://cashfaroh.vercel.app/api/health
 - 7.1 `docs/SELLING_POINTS.md` · 7.2 คำโปรยหน้าแรกจาก `config.home_tagline` (2 บรรทัดที่ 375px) + eval K27 · 7.3 `docs/ROUND2_PLAN.md` (ตารางสถานะ, ปัญหาหลัก 1 + รอง 3, Funnel สมมติฐาน + KPI 3 ระดับ, รายการตัวเลขที่ต้องหาแหล่ง 3.1) · 7.4 README เปิดด้วยจุดยืนหลัก + จุดขาย 5 ข้อ
 - eval ในเครื่อง: ไม่มีชุดไหนลดลง (ชุดอ้างอิง H3 7/12, H7 11/20, K8 1/4 เท่าเดิม) · เปิด 10 หน้า × 4 persona ที่ 375px ไม่มี error/undefined/NaN · เส้นทางเต็มถึงถอนความยินยอมผ่าน · persona B ส่งต่อ Trinity ไม่ได้
 - รันในเครื่อง Linux ด้วย Node + Playwright (พอร์ตของ run-eval.ps1) ไม่ได้เรียก AI บนเว็บจริง
+
+## 12. ปรับความทนทานก่อนส่ง (7 ธ.ค. 2569)
+- **AI Guard fail closed:** ถ้า AI Guard ทั้ง 2 รุ่นตรวจไม่ได้ (เช่น โควตาหมดหลังได้คำตอบ) เดิมระบบส่งคำตอบที่ยังไม่ผ่านการตรวจออกไป → ตอนนี้แสดงสรุปจากฐานความรู้แทน พร้อมบอกเหตุผล
+- **เวลาสูงสุดฝั่งเซิร์ฟเวอร์:** คำตอบ AI รวมไม่เกิน 35 วินาที (รุ่นละ 25) + AI Guard ไม่เกิน 15 วินาที → ตอบด้วยโหมดสำรองก่อนแอปหมดเวลารอ 60 วินาที (เดิมไม่มีเวลาสูงสุด)
+- **แอป:** เชื่อมต่อไม่ได้/ช้าเกินเวลา แสดงข้อความภาษาไทย ไม่แสดง error ดิบ
+- eval K28 7/7 (ใช้ AI จำลอง ไม่เรียก Cloudflare จริง) · health version 17 · SW v28 · เอกสารระบุรุ่น AI Guard ตรงโค้ด (llama-3.1-8b ก่อน สำรอง llama-3.3-70b)

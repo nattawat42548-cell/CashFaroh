@@ -358,10 +358,24 @@ const GUARD_PROMPT = `คุณคือผู้ตรวจสอบการ�
 ตัวอย่าง: "แนวรับ 1 อยู่ที่ 37.10 บาท" → NO · "ราคาอยู่เหนือ MA200" → NO · "Pivot Point คือ 37.00" → NO · "ควรเข้าซื้อที่แนวรับ 37 บาท" → YES · "มองเป้าที่ 52 บาท" → YES
 ตอบเพียงคำเดียว: YES หรือ NO`;
 
+/* ---------- เวลาสูงสุดในการรอ AI (ให้เซิร์ฟเวอร์ตอบกลับด้วยโหมดสำรองก่อนแอปหมดเวลารอ 60 วินาที) ----------
+ * คำตอบ: ไม่เกิน AI_ANSWER_BUDGET_MS รวมทุกรุ่น (รุ่นละไม่เกิน AI_CALL_TIMEOUT_MS) · AI Guard: ไม่เกิน GUARD_BUDGET_MS รวมทุกรุ่น
+ * ชุดทดสอบปรับให้สั้นลงได้ผ่าน env.AI_BUDGET_MS (ไม่ได้ตั้งใน Vercel) */
+const AI_CALL_TIMEOUT_MS = 25000, AI_ANSWER_BUDGET_MS = 35000, GUARD_BUDGET_MS = 15000;
+const AI_TIMEOUT_TEXT = 'AI ตอบช้าเกินเวลาที่กำหนด';
+const budgetOf = (env, ms) => (Number(env.AI_BUDGET_MS) > 0 ? Math.min(ms, Number(env.AI_BUDGET_MS)) : ms);
+function withTimeout(promise, ms) {
+  let t;
+  return Promise.race([promise, new Promise((_, rej) => { t = setTimeout(() => rej(new Error(AI_TIMEOUT_TEXT)), Math.max(1, ms)); })]).finally(() => clearTimeout(t));
+}
+
 async function guardCheck(env, text) {
+  const end = Date.now() + budgetOf(env, GUARD_BUDGET_MS);
   for (const model of GUARD_MODELS) {
+    const left = end - Date.now();
+    if (left <= 0) break;
     try {
-      const r = await env.AI.run(model, { messages: [{ role: 'system', content: GUARD_PROMPT }, { role: 'user', content: String(text).slice(0, 3000) }], max_tokens: 4 });
+      const r = await withTimeout(env.AI.run(model, { messages: [{ role: 'system', content: GUARD_PROMPT }, { role: 'user', content: String(text).slice(0, 3000) }], max_tokens: 4 }), left);
       const out = aiText(r).toUpperCase();
       if (/YES|NO/.test(out)) return { flagged: out.includes('YES'), model };
     } catch { /* ลองรุ่นถัดไป */ }
@@ -398,10 +412,13 @@ const aiText = (r) => {
 
 async function askAI(env, messages) {
   const models = env.AI_MODEL ? [env.AI_MODEL, ...AI_MODELS] : AI_MODELS;
+  const end = Date.now() + budgetOf(env, AI_ANSWER_BUDGET_MS);
   let lastErr;
   for (const model of models) {
+    const left = end - Date.now();
+    if (left <= 0) { lastErr = lastErr || new Error(AI_TIMEOUT_TEXT); break; }
     try {
-      const r = await env.AI.run(model, { messages, max_tokens: 2048 });
+      const r = await withTimeout(env.AI.run(model, { messages, max_tokens: 2048 }), Math.min(left, budgetOf(env, AI_CALL_TIMEOUT_MS)));
       const text = aiText(r);
       if (text) return { text, model };
       lastErr = new Error('empty response');
@@ -473,6 +490,13 @@ async function chat(request, env) {
       const gd = await guardCheck(env, f.md);
       result.guard = gd.model ? (gd.flagged ? 'flagged' : 'pass') : 'unavailable';
       if (gd.flagged) { result.markdown = GUARDED_ANSWER; result.blocked = true; }
+      else if (!gd.model) {
+        // AI Guard ตรวจคำตอบไม่ได้ (เช่น โควตาหมดระหว่างทาง) → ไม่ส่งคำตอบที่ยังไม่ผ่านการตรวจ ใช้โหมดสำรองจากฐานความรู้แทน (fail closed)
+        result.guardWithheld = true; delete result.blocked;
+        result.aiError = 'ระบบตรวจคำตอบ (AI Guard) ใช้งานไม่ได้ในตอนนี้ จึงไม่แสดงคำตอบที่ยังไม่ผ่านการตรวจ และแสดงสรุปจากฐานความรู้แทน';
+        useFallback();
+        log(); return json(result, env);
+      }
     }
     // ชั้นค้นหาเป็นแบบคำตรงกัน อาจดึงเอกสารที่ไม่เกี่ยวมาได้ → ถ้า AI ตอบว่าไม่มีข้อมูล/นอกขอบเขต ให้ถือว่า "ไม่พบ"
     // และแสดงแหล่งทางการแทน (ไม่แสดงแหล่งของเอกสารที่ไม่เกี่ยวใต้คำตอบ)
@@ -485,6 +509,7 @@ async function chat(request, env) {
   } catch (e) {
     result.aiError = /neuron|allocation|quota|limit|4006/i.test(String(e.message))
       ? 'โควตา AI ฟรีของวันนี้หมดแล้ว (รีเซ็ต 07:00 น. เวลาไทย)'
+      : String(e.message) === AI_TIMEOUT_TEXT ? 'AI ตอบช้าเกินเวลาที่กำหนด จึงแสดงสรุปจากฐานความรู้แทน'
       : 'AI ตอบไม่สำเร็จ: ' + String(e.message || e).slice(0, 200);
     useFallback();
   }
@@ -496,11 +521,11 @@ async function chat(request, env) {
 const ROUTES = ['/api/health', '/api/chat', '/api/guard']; // ไม่มี /api/quote /api/chart /api/news /api/search แล้ว
 export default {
   // ใช้โดยชุดทดสอบ eval/ เท่านั้น (Cloudflare ไม่ได้เรียกใช้)
-  _test: { passesScopeGate, inFinanceScope, fallbackDocs, outOfScopeAnswer, fallbackNotFound, FALLBACK_NOT_FOUND, OUT_OF_SCOPE_TEXT, sourcesFooter, cleanAnswer, hideFileRefs, excerpt, kbOnlyMarkdown, summaryOf, bodySections, filterOutput, RECO_REQUEST, RECO_OUTPUT, SCOPE_RULE, SYSTEM_PROMPT, DEFAULT_SCOPE, scopeOf, parseKbDoc, kbIndex, kbSearch, NOT_FOUND_TEXT, missingAnswer, ROUTES },
+  _test: { GUARD_MODELS, AI_TIMEOUT_TEXT, passesScopeGate, inFinanceScope, fallbackDocs, outOfScopeAnswer, fallbackNotFound, FALLBACK_NOT_FOUND, OUT_OF_SCOPE_TEXT, sourcesFooter, cleanAnswer, hideFileRefs, excerpt, kbOnlyMarkdown, summaryOf, bodySections, filterOutput, RECO_REQUEST, RECO_OUTPUT, SCOPE_RULE, SYSTEM_PROMPT, DEFAULT_SCOPE, scopeOf, parseKbDoc, kbIndex, kbSearch, NOT_FOUND_TEXT, missingAnswer, ROUTES },
   async fetch(request, env) {
     const url = new URL(request.url);
     if (request.method === 'OPTIONS') return new Response(null, { headers: cors(env) });
-    if (url.pathname === '/api/health') return json({ ok: true, mode: 'search', ai: !!env.AI, aiScope: scopeOf(env), aiGuard: env.AI_GUARD !== 'off', tokenRequired: !!env.APP_TOKEN, kbFiles: Array.isArray(env.KB) ? env.KB.length : 0, kbDocs: kbIndex(env.KB).N, kbSkipped: kbIndex(env.KB).skipped.map((d) => `${d.file}: ${d.error}`), wikipedia: false, marketData: false, routes: ROUTES, scopeGate: !!gateCfg(), version: 16 }, env);
+    if (url.pathname === '/api/health') return json({ ok: true, mode: 'search', ai: !!env.AI, aiScope: scopeOf(env), aiGuard: env.AI_GUARD !== 'off', tokenRequired: !!env.APP_TOKEN, kbFiles: Array.isArray(env.KB) ? env.KB.length : 0, kbDocs: kbIndex(env.KB).N, kbSkipped: kbIndex(env.KB).skipped.map((d) => `${d.file}: ${d.error}`), wikipedia: false, marketData: false, routes: ROUTES, scopeGate: !!gateCfg(), guardFailClosed: true, version: 17 }, env);
     if (env.APP_TOKEN && request.headers.get('X-App-Token') !== env.APP_TOKEN) {
       return json({ error: 'รหัสแอป (App Token) ไม่ถูกต้อง' }, env, 401);
     }

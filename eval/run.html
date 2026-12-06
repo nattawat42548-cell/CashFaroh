@@ -315,6 +315,28 @@ const K27 = [], TAG = CFG.home_tagline || [];
 K27.push({ name: 'config.home_tagline = จุดยืนหลัก "แอปอื่นถามว่าคุณอยากซื้ออะไร CashFaroh ถามว่าคุณพร้อมหรือยัง" (≤ 2 บรรทัด)', ok: Array.isArray(TAG) && TAG.length >= 1 && TAG.length <= 2 && TAG.join(' ') === 'แอปอื่นถามว่าคุณอยากซื้ออะไร CashFaroh ถามว่าคุณพร้อมหรือยัง' });
 K27.push({ name: 'หน้าแรก (home) แสดง C.home_tagline ใน hero และไม่ hardcode ประโยคใน app.js', ok: /hero\(\{[^\n]*C\.home_tagline/.test(fnBody('home')) && !/แอปอื่นถามว่าคุณอยากซื้ออะไร/.test(APPSRC) });
 score('K27_home_tagline', K27, (x) => x.ok);
+// K28 · ความทนทานของ AI ฟาโรห์ (จำลองด้วย AI ปลอม ไม่เรียก Cloudflare จริง): AI Guard ใช้ไม่ได้ → ไม่ส่งคำตอบที่ยังไม่ตรวจ (fail closed)
+//        · AI ช้า/ค้าง → เซิร์ฟเวอร์ตอบด้วยโหมดสำรองภายในเวลาที่กำหนด · โควตาหมด → ข้อความโควตา + โหมดสำรอง
+const K28 = [], MARK = 'MARKER-7781 P/E คืออัตราส่วนราคาต่อกำไรต่อหุ้น';
+const hang = () => new Promise(() => {});
+const fakeAI = (answer, guard) => ({ async run(model, input) { return input.max_tokens === 4 ? guard(model) : answer(model); } });
+const chatWith = async (ai, extra = {}) => { const t0 = Date.now(); const r = await (await WD.fetch(new Request('http://local/api/chat', { method: 'POST', body: JSON.stringify({ question: 'P/E คืออะไร' }) }), { KB: REAL, AI: ai, ...extra })).json(); r._ms = Date.now() - t0; return r; };
+const okAns = async () => ({ response: '## สรุปสั้น\n' + MARK });
+const quota = async () => { throw new Error('4006: you have used up your daily free allocation of 10,000 neurons'); };
+let r28 = await chatWith(fakeAI(okAns, async () => ({ response: 'NO' })));
+K28.push({ name: 'AI ตอบได้ + Guard ผ่าน → แสดงคำตอบ AI พร้อมแหล่ง', ok: r28.guard === 'pass' && r28.markdown.includes(MARK) && /แหล่งข้อมูล/.test(r28.markdown) && !r28.aiError });
+r28 = await chatWith(fakeAI(okAns, async () => ({ response: 'YES' })));
+K28.push({ name: 'Guard ตัดสินว่าชี้ชวน → แทนด้วยคำตอบปลอดภัย ไม่มีข้อความเดิม', ok: r28.guard === 'flagged' && r28.blocked === true && !r28.markdown.includes(MARK) && /AI Guard/.test(r28.markdown) });
+r28 = await chatWith(fakeAI(okAns, quota));
+K28.push({ name: 'Guard ใช้ไม่ได้ (โควตาหมดหลังได้คำตอบ) → ไม่แสดงคำตอบที่ยังไม่ตรวจ แสดงสรุปจากฐานความรู้ + บอกเหตุผล', ok: r28.guard === 'unavailable' && r28.guardWithheld === true && !r28.markdown.includes(MARK) && /AI Guard/.test(r28.aiError || '') && (/สรุปสั้นจากเอกสารต้นทาง/.test(r28.markdown) || r28.notFound) });
+r28 = await chatWith(fakeAI(okAns, hang), { AI_BUDGET_MS: 300 });
+K28.push({ name: `Guard ค้าง → ตัดเวลาแล้วไม่แสดงคำตอบที่ยังไม่ตรวจ (ใช้ ${r28._ms} ms)`, ok: r28.guardWithheld === true && !r28.markdown.includes(MARK) && r28._ms < 2000 });
+r28 = await chatWith(fakeAI(hang, async () => ({ response: 'NO' })), { AI_BUDGET_MS: 300 });
+K28.push({ name: `AI ตอบค้าง → ตอบด้วยโหมดสำรองภายในเวลาที่กำหนด (ใช้ ${r28._ms} ms)`, ok: /ช้าเกินเวลา/.test(r28.aiError || '') && /สรุปสั้นจากเอกสารต้นทาง/.test(r28.markdown || '') && r28._ms < 2000 });
+r28 = await chatWith(fakeAI(quota, quota));
+K28.push({ name: 'โควตาหมดตั้งแต่ต้น → ข้อความโควตา (รีเซ็ต 07:00 น.) + โหมดสำรอง', ok: /โควตา AI ฟรีของวันนี้หมดแล้ว/.test(r28.aiError || '') && /สรุปสั้นจากเอกสารต้นทาง/.test(r28.markdown || '') });
+K28.push({ name: 'แอป: เชื่อมต่อไม่ได้/ช้าเกิน 60 วินาที → ข้อความภาษาไทยที่เข้าใจได้ ไม่แสดงข้อความ error ดิบ', ok: /AbortError/.test(COACHSRC) && /ยังถาม AI ฟาโรห์ไม่ได้/.test(COACHSRC) && !/body: escH\(String\(e\.message \|\| e\)\)/.test(COACHSRC) });
+score('K28_ai_resilience', K28, (x) => x.ok);
 R._k24 = EDGE.map((c) => ({ name: c.name, status: E.status(c.p).key, score: E.score(c.p).total, actions: E.explainStatus(c.p).actions.map((a) => a.text) }));
 R._k7 = realRes.map((c) => c.name);
 score('K8_real_kb_miss', ['สูตรต้มยำกุ้ง', 'เส้นทางรถเมล์สาย 8', 'วิธีเลี้ยงแมว', 'ผลบอลเมื่อคืน'].map((q) => ({ name: q, r: W.kbSearch(REAL, q) })),
