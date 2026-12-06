@@ -16,6 +16,7 @@
 window.CF_COACH = (function () {
   const E = window.CF_ENGINE;
   const C = window.CF_CONFIG;
+  const DSR_PROTECT = C.hard_rules.preparing.find((r) => r.id === 'dsr_high').value, DEBT_MAX = C.scoring.categories.find((c) => c.key === 'debt').max;
   const D = window.CF_DATA;
   const b = E.baht, pc = E.pct;
 
@@ -78,7 +79,7 @@ window.CF_COACH = (function () {
     { id: 'sim', kw: ['simulator', 'จำลอง', 'twin', '10 ปี'] },
     { id: 'score', kw: ['คะแนน', 'score', 'สถานะ', 'building', 'preparing', 'ready', 'ทำไมได้'] },
     { id: 'emergency', kw: ['เงินสำรอง', 'ฉุกเฉิน', 'สำรอง', 'emergency'] },
-    { id: 'debt', kw: ['หนี้', 'dti', 'ผ่อน', 'บัตรเครดิต', 'สินเชื่อ', 'กยศ', 'รีไฟแนนซ์'] },
+    { id: 'debt', kw: ['หนี้', 'dti', 'dsr', 'ผ่อน', 'บัตรเครดิต', 'สินเชื่อ', 'กยศ', 'รีไฟแนนซ์'] },
     { id: 'saving', kw: ['ออม', 'เก็บเงิน', 'งบ', 'ค่าใช้จ่าย', 'ประหยัด', 'รายจ่าย'] },
     { id: 'allocation', kw: ['จัดพอร์ต', 'สัดส่วน', 'พอร์ต', 'allocation', 'แบ่งเงิน', 'กระจาย'] },
     { id: 'fund', kw: ['กองทุน', 'nav', 'ความเสี่ยง', 'ระดับ', 'factsheet', 'ค่าธรรมเนียม', 'ตราสารหนี้'] },
@@ -132,12 +133,12 @@ window.CF_COACH = (function () {
     const { m, st, pl } = facts(p);
     const intro = {
       preparing: 'ตอนนี้ยังไม่ใช่จังหวะที่ควรรีบลงทุนครับ เพราะพื้นฐานการเงินยังมีจุดที่ "รั่ว" อยู่ ถ้าลงทุนตอนนี้แล้วเกิดเหตุฉุกเฉิน คุณอาจต้องขายสินทรัพย์ตอนขาดทุน หรือต้องกู้ดอกเบี้ยสูงมาใช้',
-      building: 'คุณมาถูกทางแล้วครับ พื้นฐานหลักผ่าน แต่ยังมีบางเกณฑ์ที่ควรเติมให้เต็มก่อน เปรียบเหมือนการสร้างพีระมิด ต้องวางฐานให้แน่นก่อนจะวางยอดทองคำ',
-      ready: 'ยินดีด้วยครับ คุณผ่านเกณฑ์ความพร้อมข้อ 1–5 ครบแล้ว ขั้นต่อไปคือรู้ว่ารับความเสี่ยงได้แค่ไหน แล้วเลือกผลิตภัณฑ์ที่ไม่เสี่ยงเกินระดับนั้น',
+      building: 'คุณมาถูกทางแล้วครับ พื้นฐานหลักไม่ติดเงื่อนไขระดับฐาน แต่ยังมีบางหมวดที่ควรเติมให้เต็มก่อน เปรียบเหมือนการสร้างพีระมิด ต้องวางฐานให้แน่นก่อนจะวางยอดทองคำ',
+      ready: `ยินดีด้วยครับ คะแนนของคุณถึง ${C.status_bands.ready_min} และไม่ติดเงื่อนไขจำกัดระดับแล้ว ขั้นต่อไปคือรู้ว่ารับความเสี่ยงได้แค่ไหน แล้วเลือกผลิตภัณฑ์ที่ไม่เสี่ยงเกินระดับนั้น`,
     }[st.key];
     return {
       blocks: [
-        { h: 'สรุปสั้น', body: `จากข้อมูลของคุณ (DTI ${pc(m.dti)}, อัตราออม ${pc(m.saving_rate)}, เงินสำรอง ${m.emergency_months.toFixed(1)} เดือน) ตอนนี้อยู่สถานะ ${statusChip(st)} · คะแนน ${st.score}/100` },
+        { h: 'สรุปสั้น', body: `จากข้อมูลของคุณ (ภาระผ่อนหนี้ต่อรายได้ DSR ${pc(m.dsr)}, อัตราส่วนการออม ${pc(m.saving_rate)}, เงินสำรอง ${m.emergency_months.toFixed(1)} เดือนของรายจ่าย + ผ่อนหนี้) ตอนนี้อยู่สถานะ ${statusChip(st)} · คะแนน ${st.score}/100` },
         { h: 'แปลว่าอะไร', body: intro },
         { h: 'เหตุผลที่ได้สถานะนี้', body: li(st.reasons) },
         { h: 'ทำไมต้องเรียงลำดับแบบนี้', body: 'CashFaroh ใช้หลัก <b>Financial Health-First</b> คือ (1) กระแสเงินสดต้องเป็นบวก (2) หนี้ต้องไม่กดดัน (3) มีเงินสำรองรองรับ (4) มีความรู้ (5) มีเป้าหมายที่ไม่ต้องใช้เงินเร็ว แล้วจึง (6) ประเมินความเหมาะสมและลงทุน ถ้าข้ามขั้น ความเสี่ยงที่จะ "ถอนก่อนกำหนด" จะสูงมาก' },
@@ -146,8 +147,8 @@ window.CF_COACH = (function () {
       reasoning: {
         assumptions: basicAssumptions(m),
         principles: [
-          `ควรมีเงินสำรอง ${C.emergency_months_target} เดือนก่อนลงทุน`,
-          `DTI ไม่เกิน ${pc(C.max_dti)} และไม่มีหนี้ค้างชำระ`,
+          `เงินสำรองอย่างน้อย ${C.emergency_months_min_gate} เดือนของ (รายจ่าย + ผ่อนหนี้) เป้าหมาย ${C.emergency_months_target} เดือน`,
+          `ภาระผ่อนหนี้ (DSR) เกิน ${pc(C.max_dti)} ยังไม่ถึง Investing Ready · เกิน ${pc(DSR_PROTECT)} หรือค้างชำระ = ระดับเตรียมพื้นฐาน`,
           `ออมอย่างน้อย ${pc(C.min_saving_rate)} ของรายได้`,
           'แผนเรียงลำดับตามความเร่งด่วน: หนี้กดดัน → กระแสเงินสด → เงินสำรอง → ความรู้ → ลงทุน',
         ],
@@ -160,25 +161,24 @@ window.CF_COACH = (function () {
 
   A.score = (p) => {
     const { st, sc } = facts(p);
-    const W = C.weights;
-    const names = { cashflow: 'กระแสเงินสด', debt: 'ภาระหนี้', emergency: 'เงินสำรอง', knowledge: 'ความรู้', goal: 'เป้าหมาย', discipline: 'วินัยการใช้จ่าย' };
-    const rows = Object.keys(W).map((k) => {
-      const got = sc.parts[k];
-      const lost = W[k] - got;
-      return `<tr><td>${names[k]}</td><td class="num">${got.toFixed(1)}</td><td class="num">/${W[k]}</td><td class="num ${lost > 0.05 ? 'neg' : 'pos'}">${lost > 0.05 ? '−' + lost.toFixed(1) : '✓'}</td></tr>`;
+    const ex = E.explainStatus(p);
+    const rows = sc.categories.map((c) => {
+      const lost = c.max - c.got;
+      return `<tr><td>${c.th} <span class="tiny">${c.en}</span></td><td class="num">${c.got}</td><td class="num">/${c.max}</td><td class="num ${lost > 0 ? 'neg' : 'pos'}">${lost > 0 ? '−' + lost : '✓'}</td></tr>`;
     }).join('');
-    const worst = Object.keys(W).sort((a, c) => (W[c] - sc.parts[c]) - (W[a] - sc.parts[a]))[0];
+    const worst = [...sc.categories].sort((a, c) => (c.max - c.got) - (a.max - a.got))[0];
     return {
       blocks: [
         { h: 'คะแนนของคุณ', body: `<span class="big">${st.score}</span>/100 → ${statusChip(st)}` },
-        { h: 'คะแนนมาจากไหน (แยกทีละส่วน)', body: `<table class="mini"><tr><th>ส่วน</th><th>ได้</th><th>เต็ม</th><th>ขาด</th></tr>${rows}</table>` },
-        { h: 'จุดที่เสียคะแนนมากที่สุด', body: `<b>${names[worst]}</b> เสียไป ${(W[worst] - sc.parts[worst]).toFixed(1)} คะแนน ถ้าแก้จุดนี้ได้ คะแนนจะขยับเร็วที่สุด` },
-        { h: 'ช่วงคะแนน', body: li([`ต่ำกว่า ${C.status_bands.building_min} = Preparing`, `${C.status_bands.building_min}–${C.status_bands.ready_min - 1} = Building`, `${C.status_bands.ready_min} ขึ้นไป และผ่านเกณฑ์ 1–5 ครบ = Investing Ready`, `มี gate บังคับ: หนี้ค้างชำระ หรือเงินสำรองต่ำกว่า ${C.emergency_months_min_gate} เดือน จะไม่ได้ Investing Ready ไม่ว่าคะแนนเท่าไร`]) },
+        ...(ex.conditions.length ? [{ h: 'เงื่อนไขที่ทำงาน (ตรวจก่อนคะแนน)', body: li(ex.conditions.map((c) => `${c.level === 'preparing' ? 'ระดับฐาน' : 'สูงสุด Building'}: ${c.text}`)) }] : []),
+        { h: 'คะแนน 6 หมวด', body: `<table class="mini"><tr><th>หมวด</th><th>ได้</th><th>เต็ม</th><th>ขาด</th></tr>${rows}</table>` },
+        { h: 'หมวดที่ขาดคะแนนมากที่สุด', body: worst.max - worst.got > 0 ? `<b>${worst.th}</b> ขาด ${worst.max - worst.got} คะแนน` : 'ได้คะแนนเต็มทุกหมวด' },
+        { h: 'ช่วงคะแนน', body: li([`ต่ำกว่า ${C.status_bands.building_min} = Preparing`, `${C.status_bands.building_min}–${C.status_bands.ready_min - 1} = Building`, `${C.status_bands.ready_min} ขึ้นไป และไม่ติดเงื่อนไขสูงสุด Building = Investing Ready`, 'เงื่อนไขระดับฐาน (ไม่มีรายได้ / ไม่มีเงินเหลือ / ค้างชำระ / ผ่อนหนี้เกินครึ่งของรายได้ / ต้องกู้มาใช้จ่าย) ทำให้อยู่ Preparing ไม่ว่าคะแนนเท่าไร']) },
       ],
       reasoning: {
-        assumptions: ['น้ำหนักคะแนนแต่ละส่วนเป็นค่าสาธิต ทีมยังไม่ได้ยืนยัน (แก้ได้ใน config.js)'],
+        assumptions: ['ตารางคะแนนและเงื่อนไขอยู่ใน config.js (scoring + hard_rules) · เป็นแนวทางทั่วไป ไม่ใช่กฎหมาย'],
         principles: ['คะแนนคำนวณโดย Math Rule Engine ไม่ได้ให้ AI ประเมินเอง ผลจึงตรวจสอบซ้ำได้ทุกครั้ง'],
-        sources: [SRC_ENGINE],
+        sources: [SRC_ENGINE, 'เกณฑ์ Investing Readiness (docs/ASSESSMENT.md)'],
         risk: RISK_NOTE,
       },
       followups: ['อยากเริ่มลงทุน ต้องทำอะไรก่อน', 'ช่วยวางแผนออมเงินหน่อย'],
@@ -195,7 +195,7 @@ window.CF_COACH = (function () {
       blocks: [
         { h: 'สรุปสั้น', body: done ? `เงินสำรองของคุณครบ ${C.emergency_months_target} เดือนแล้ว (${m.emergency_months.toFixed(1)} เดือน) เยี่ยมมากครับ` :
           `คุณมีเงินสำรอง <b>${b(m.liquid)}</b> = ${m.emergency_months.toFixed(1)} เดือน ยังขาด <b>${b(m.emergency_gap)}</b> จากเป้า ${b(m.emergency_target)}` },
-        { h: 'คำนวณยังไง', body: `เป้าหมาย = ค่าใช้จ่ายต่อเดือน × ${C.emergency_months_target}<br>= ${b(m.expenses)} × ${C.emergency_months_target} = <b>${b(m.emergency_target)}</b><br>จำนวนเดือนที่มี = ${b(m.liquid)} ÷ ${b(m.expenses)} = <b>${m.emergency_months.toFixed(1)} เดือน</b>` },
+        { h: 'คำนวณยังไง', body: `เป้าหมาย = (ค่าใช้จ่ายจำเป็น + ผ่อนหนี้) ต่อเดือน × ${C.emergency_months_target}<br>= ${b(m.burn)} × ${C.emergency_months_target} = <b>${b(m.emergency_target)}</b><br>จำนวนเดือนที่มี (สภาพคล่องพื้นฐาน) = ${b(m.liquid)} ÷ ${b(m.burn)} = <b>${m.emergency_months.toFixed(1)} เดือน</b>` },
         ...(done ? [] : [{ h: 'จะครบเมื่อไร', body: li([
           monthsCur ? `ออมเท่าเดิม ${b(m.leftover)}/เดือน → ประมาณ <b>${monthsCur} เดือน</b>` : 'ตอนนี้ยังไม่มีเงินเหลือออม ต้องแก้กระแสเงินสดก่อน',
           `ถ้าเพิ่มเป็น ${b(ps)}/เดือน → ประมาณ <b>${monthsNew} เดือน</b>`,
@@ -209,7 +209,7 @@ window.CF_COACH = (function () {
       ],
       reasoning: {
         assumptions: [...basicAssumptions(m), `แผนออมใหม่ ${b(ps)}/เดือน = ลดค่าใช้จ่ายไม่จำเป็นประมาณ ${b(Math.max(0, ps - m.leftover))}`],
-        principles: [`เงินสำรองควรครอบคลุม ${C.emergency_months_target} เดือน เพื่อรองรับการตกงาน/เจ็บป่วย`, 'เงินสำรองต้องมีสภาพคล่องสูง ความเสี่ยงต่ำ'],
+        principles: [`เงินสำรองควรครอบคลุม ${C.emergency_months_target} เดือนของ (รายจ่ายจำเป็น + ผ่อนหนี้) เพื่อรองรับการตกงาน/เจ็บป่วย`, 'เงินสำรองต้องมีสภาพคล่องสูง ความเสี่ยงต่ำ'],
         sources: [SRC_ENGINE, 'ธนาคารแห่งประเทศไทย: หลักการวางแผนการเงินส่วนบุคคล'],
         risk: 'กองทุนตลาดเงินไม่ใช่เงินฝาก ไม่ได้รับการคุ้มครองจากสถาบันคุ้มครองเงินฝาก · ' + RISK_NOTE,
       },
@@ -218,13 +218,14 @@ window.CF_COACH = (function () {
   };
 
   A.debt = (p) => {
-    const { m } = facts(p);
+    const { m, sc } = facts(p);
     const limit = m.income * C.max_dti;
     const over = m.debt - limit;
     return {
       blocks: [
-        { h: 'สรุปสั้น', body: `DTI ของคุณ = ${b(m.debt)} ÷ ${b(m.income)} = <b>${pc(m.dti)}</b> ${m.dti <= C.max_dti ? `อยู่ในเกณฑ์ (ไม่เกิน ${pc(C.max_dti)}) ✓` : `<span class="neg">เกินเกณฑ์ ${pc(C.max_dti)}</span> ควรลดลงอีก ${b(over)}/เดือน`}` },
-        { h: 'DTI คืออะไร', body: 'Debt-to-Income คือสัดส่วนเงินที่ต้องผ่อนหนี้เทียบกับรายได้ ยิ่งสูง ยิ่งมีเงินเหลือรับมือเหตุฉุกเฉินน้อย และธนาคารใช้ตัวเลขนี้พิจารณาสินเชื่อบ้านด้วย' },
+        { h: 'สรุปสั้น', body: m.dsrUnknown ? `คุณผ่อนหนี้ ${b(m.debt)}/เดือน แต่ยังไม่มีรายได้ จึงถือว่าภาระผ่อนหนี้เกิน ${pc(DSR_PROTECT)} · หมวดภาระหนี้ได้ ${sc.parts.debt}/${DEBT_MAX} คะแนน`
+          : `ภาระผ่อนหนี้ต่อรายได้ (DSR) ของคุณ = ${b(m.debt)} ÷ ${b(m.income)} = <b>${pc(m.dsr)}</b> · หมวดภาระหนี้ได้ ${sc.parts.debt}/${DEBT_MAX} คะแนน ${m.dsr <= C.max_dti ? `(ไม่เกิน ${pc(C.max_dti)} ไม่ติดเงื่อนไข)` : `<span class="neg">เกิน ${pc(C.max_dti)}</span> ยังไม่ถึง Investing Ready จนกว่าจะลดลงอีก ${b(over)}/เดือน`}` },
+        { h: 'DSR คืออะไร', body: `Debt Service Ratio คือสัดส่วนเงินที่ต้องผ่อนหนี้เทียบกับรายได้ ยิ่งสูง ยิ่งมีเงินเหลือรับมือเหตุฉุกเฉินน้อย · แอปให้คะแนนเป็นขั้น: ${E.criteria(p).find((c) => c.id === 'debt').rule}` },
         ...(p.arrears || p.unpaidCard ? [{ h: '⚠️ เรื่องเร่งด่วน', body: 'คุณมีหนี้ที่จ่ายไม่เต็มหรือค้างชำระ ควรจัดการก่อนเรื่องอื่นทั้งหมด เพราะดอกเบี้ยบัตรเครดิต/สินเชื่อบุคคลสูงถึงราว 16–25% ต่อปี และการค้างชำระจะกระทบเครดิตบูโร' }] : []),
         { h: 'วิธีจัดลำดับหนี้', body: ol([
           '<b>จดหนี้ทุกก้อน</b>: ยอดคงเหลือ ดอกเบี้ยต่อปี ยอดผ่อนขั้นต่ำ',
@@ -238,7 +239,7 @@ window.CF_COACH = (function () {
       ],
       reasoning: {
         assumptions: basicAssumptions(m),
-        principles: [`DTI ไม่เกิน ${pc(C.max_dti)}`, 'ปิดหนี้ดอกเบี้ยสูงก่อนลงทุน เพราะเป็น "ผลตอบแทนที่แน่นอน"'],
+        principles: [`DSR ไม่เกิน ${pc(C.max_dti)} จึงไม่ติดเงื่อนไขภาระหนี้`, 'ปิดหนี้ดอกเบี้ยสูงก่อนลงทุน เพราะเป็น "ผลตอบแทนที่แน่นอน"'],
         sources: [SRC_ENGINE, 'ธปท.: คลินิกแก้หนี้ / ความรู้เรื่องหนี้'],
         risk: RISK_NOTE,
       },
@@ -264,7 +265,7 @@ window.CF_COACH = (function () {
       ],
       reasoning: {
         assumptions: basicAssumptions(m),
-        principles: ['saving_rate = (รายได้ − ค่าใช้จ่าย − ผ่อนหนี้) ÷ รายได้', `เกณฑ์ขั้นต่ำ ${pc(C.min_saving_rate)}`, 'พฤติกรรมศาสตร์: การออมอัตโนมัติช่วยลด Present Bias'],
+        principles: ['อัตราส่วนการออม = (รายได้ − ค่าใช้จ่าย − ผ่อนหนี้) ÷ รายได้', `เกณฑ์ขั้นต่ำ ${pc(C.min_saving_rate)}`, 'พฤติกรรมศาสตร์: การออมอัตโนมัติช่วยลด Present Bias'],
         sources: [SRC_ENGINE, 'ธปท. + สำนักงานสถิติแห่งชาติ 2567: คนไทย 91.5% มีวินัยออม แต่ลงทุนเพียง 2.2%'],
         risk: RISK_NOTE,
       },

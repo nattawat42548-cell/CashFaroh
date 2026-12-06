@@ -6,31 +6,77 @@
  * ========================================================================= */
 // globalThis = window ในเบราว์เซอร์ · เซิร์ฟเวอร์ (api/index.js) import ไฟล์นี้เพื่อใช้ค่าเดียวกัน
 globalThis.CF_CONFIG = {
-  // เกณฑ์ 1: กระแสเงินสด
-  min_saving_rate: 0.10,
-  // เกณฑ์ 2: ภาระหนี้ (ทีมตัดสินแล้ว: ไม่เกิน 40% · เท่ากับพอดีถือว่าผ่าน)
-  max_dti: 0.40,
-  // เกณฑ์ 3: เงินสำรองฉุกเฉิน (เดือน)
-  emergency_months_target: 6,       // เป้าหมาย (ใช้คิดคะแนนและแผนออม)
-  emergency_months_min_gate: 3,     // ขั้นต่ำ: ต่ำกว่านี้ห้ามเป็น Investing Ready
+  // ===== เกณฑ์ความพร้อม: 100 คะแนน 6 หมวด + เงื่อนไขจำกัดระดับ (docs/ASSESSMENT.md) =====
+  // นิยาม (คำนวณใน engine.js → metrics): รายได้ I · รายจ่ายจำเป็น E · ผ่อนหนี้ D · เงินสำรอง L
+  //   อัตราส่วนการออม (Saving Ratio) = (I − E − D) ÷ I · I = 0 → ถือว่าติดลบ
+  //   ภาระผ่อนหนี้ต่อรายได้ (DSR) = D ÷ I · มีหนี้แต่ I = 0 → ถือว่าเกิน 50%
+  //   สภาพคล่องพื้นฐาน (Basic Liquidity Ratio, เดือน) = L ÷ (E + D) · E + D = 0 → 0 คะแนน + ให้กรอกรายจ่าย
+  min_saving_rate: 0.10,            // เงื่อนไขสูงสุด Building: ออมได้ต่ำกว่านี้
+  max_dti: 0.40,                    // เงื่อนไขสูงสุด Building: DSR เกินนี้ (ชื่อคีย์เดิม ค่าเป็น DSR)
+  emergency_months_target: 6,       // เป้าหมายเงินสำรอง (เดือนของรายจ่าย + ผ่อนหนี้) · ใช้ในแผนออม
+  emergency_months_min_gate: 3,     // เงื่อนไขสูงสุด Building: สภาพคล่องพื้นฐานต่ำกว่านี้
   emergency_months_min_irregular: 6, // ขั้นต่ำเมื่อรายได้ไม่แน่นอน
   irregular_income_types: ['irregular', 'freelance', 'business'],
-  // รายได้หลายทาง (ติ๊กทั้ง "ประจำ" และ "ไม่แน่นอน" ในแบบประเมินข้อ 2) · ทีมเลือกแล้ว: มีเงินเดือนเป็นฐาน → ใช้เกณฑ์รายได้ประจำ (ขั้นต่ำ 3 เดือน)
+  // รายได้หลายทาง (ติ๊กทั้ง "ประจำ" และ "ไม่แน่นอน" ในแบบประเมินข้อ 1) · ทีมเลือกแล้ว: มีเงินเดือนเป็นฐาน → ใช้เกณฑ์รายได้ประจำ (ขั้นต่ำ 3 เดือน)
   // ถ้าจะให้ใช้ 6 เดือน ให้เพิ่ม 'mixed' ใน irregular_income_types ด้านบน
   mixed_income_type: 'mixed',
   // ประเภทรายได้ที่เห็นทิป "กันเงินเป็น % ของเงินที่ได้รับแต่ละครั้ง" + ช่องพิมพ์อาชีพ (ไม่มีผลกับเกณฑ์)
   irregular_tip_types: ['irregular', 'freelance', 'business', 'mixed'],
-  emergency_near_ratio: 0.5,        // มีเงินสำรอง ≥ ครึ่งหนึ่งของขั้นต่ำ = "ใกล้แล้ว"
-  // เกณฑ์ 4: ควิซความรู้ (อยู่ในหน้าบทเรียน)
-  quiz_pass: 4,
+  quiz_pass: 4,                     // เงื่อนไขสูงสุด Building: ควิซบทเรียนถูกน้อยกว่านี้ (หรือยังไม่ทำ)
   quiz_total: 5,
-  // เกณฑ์ 5: ระยะเวลาเป้าหมาย (ปี)
-  min_horizon_years: 1,
+  min_horizon_years: 1,             // เงื่อนไขสูงสุด Building: ต้องใช้เงินภายในกี่ปี
 
-  // น้ำหนักคะแนน (รวม 100) · ยังไม่ได้กำหนดจริง ใช้เพื่อสาธิต
-  weights: { cashflow: 20, debt: 20, emergency: 25, knowledge: 15, goal: 10, discipline: 10 },
-  // วินัยการลงทุน: คำตอบ "ถ้าพอร์ตลดลง 20% จะทำอย่างไร" → สัดส่วนคะแนน discipline
-  discipline_by_drawdown: { sell_all: 0, sell_some: 0.5, hold: 1, add: 1 },
+  // ตารางคะแนน · band: { max: x } = ≤ x · { lt: x } = < x · ไม่มีทั้งสอง = ที่เหลือทั้งหมด (ตรวจตามลำดับ)
+  scoring: {
+    categories: [
+      { key: 'cashflow', th: 'กระแสเงินสด', en: 'Cash Flow', max: 25 },
+      { key: 'debt', th: 'ภาระหนี้', en: 'Debt Service', max: 20 },
+      { key: 'emergency', th: 'เงินสำรองฉุกเฉิน', en: 'Liquidity', max: 25 },
+      { key: 'knowledge', th: 'ความรู้การลงทุน', en: 'Knowledge', max: 10 },
+      { key: 'horizon', th: 'ระยะเวลาที่ไม่ต้องใช้เงิน', en: 'Time Horizon', max: 10 },
+      { key: 'drawdown', th: 'พฤติกรรมเมื่อพอร์ตลด 20%', en: 'Drawdown Behavior', max: 10 },
+    ],
+    // ① กระแสเงินสด 25 = อัตราส่วนการออม 15 + ความเพียงพอของรายได้ 10
+    saving_ratio: { max: 15, bands: [{ max: 0, pts: 0 }, { max: 0.05, pts: 4 }, { max: 0.10, pts: 8 }, { max: 0.20, pts: 12 }, { pts: 15 }] },
+    adequacy: { max: 10, pts: { surplus: 10, tight: 7, some_short: 4, mostly_short: 2, borrow: 0 } }, // ยังไม่ได้ตอบ = 0
+    // ② ภาระหนี้ 20 (DSR) · จ่ายบัตร/สินเชื่อไม่เต็ม → × 0.5 · ค้างชำระเกิน 30 วัน → 0
+    dsr: { max: 20, bands: [{ max: 0.20, pts: 20 }, { max: 0.30, pts: 16 }, { max: 0.40, pts: 12 }, { max: 0.50, pts: 6 }, { pts: 0 }], unpaid_card_factor: 0.5, arrears_pts: 0 },
+    // ③ เงินสำรองฉุกเฉิน 25 (สภาพคล่องพื้นฐาน เป็นเดือน) · รายได้ไม่แน่นอน: ช่วง 3–<6 เดือนได้ 12
+    liquidity: {
+      max: 25,
+      bands: [{ max: 0, pts: 0 }, { lt: 1, pts: 5 }, { lt: 3, pts: 12 }, { lt: 6, pts: 20 }, { pts: 25 }],
+      bands_irregular: [{ max: 0, pts: 0 }, { lt: 1, pts: 5 }, { lt: 3, pts: 12 }, { lt: 6, pts: 12 }, { pts: 25 }],
+    },
+    // ④ ความรู้ 10 = ควิซบทเรียน ถูก x / quiz_total × 10 (ยังไม่ทำ = 0)
+    knowledge: { max: 10 },
+    // ⑤ ระยะเวลาที่ไม่ต้องใช้เงิน 10
+    horizon: { max: 10, pts: { lt1: 0, y1_3: 3, y3_5: 7, gt5: 10 } },
+    // ⑥ พฤติกรรมเมื่อพอร์ตลด 20% 10 · วัดความเสี่ยงที่จะขายตอนตลาดตกเพราะตกใจ ไม่ได้บอกว่าถือต่อดีกว่าเสมอ
+    drawdown: { max: 10, pts: { sell_all: 0, sell_some: 5, hold: 10, add: 10 } },
+  },
+
+  // เงื่อนไขจำกัดระดับ (ตรวจก่อนคะแนน) · field มาจาก engine.js → facts() · ref = ชื่อคีย์ใน config หรือใน metrics
+  // th = เหตุผลภาษาง่ายที่แสดงใน "ทำไมได้ระดับนี้" ({t} = ค่าเกณฑ์) · cause = สาเหตุของโหมดปกป้อง (debt → แสดงช่องทางแก้หนี้ · budget → แผนจัดงบ)
+  hard_rules: {
+    // ระดับฐาน (Preparing) + โหมดปกป้อง ถ้าเข้าข้อใดข้อหนึ่ง
+    preparing: [
+      { id: 'no_income', field: 'income', op: '<=', value: 0, cause: 'budget', th: 'ยังไม่มีรายได้ต่อเดือน' },
+      { id: 'deficit', field: 'saving_ratio', op: '<=', value: 0, cause: 'budget', skip_if: 'no_income', th: 'รายจ่ายรวมผ่อนหนี้เท่ากับหรือเกินรายได้ (ไม่มีเงินเหลือแต่ละเดือน)' },
+      { id: 'arrears', field: 'arrears', op: '==', value: true, cause: 'debt', th: 'มีหนี้ค้างชำระเกิน 30 วัน' },
+      { id: 'dsr_high', field: 'dsr', op: '>', value: 0.50, fmt: 'pct', cause: 'debt', th: 'ผ่อนหนี้เกิน {t} ของรายได้' },
+      { id: 'borrow', field: 'adequacy', op: '==', value: 'borrow', cause: 'debt', th: 'ต้องกู้ยืมหรือใช้บัตรเครดิตเพื่อให้พอใช้จ่าย' },
+    ],
+    // สูงสุดระดับกลาง (Building): คะแนนถึง ready_min ก็ยังไม่เป็น Investing Ready ถ้าเข้าข้อใดข้อหนึ่ง
+    cap_building: [
+      { id: 'liquidity_low', field: 'liquidity_months', op: '<', ref: 'emergency_min_months', fmt: 'months', th: 'เงินสำรองยังไม่ถึง {t} ของ (รายจ่าย + ผ่อนหนี้)' },
+      { id: 'saving_low', field: 'saving_ratio', op: '<', ref: 'min_saving_rate', fmt: 'pct', th: 'ออมได้ต่ำกว่า {t} ของรายได้' },
+      { id: 'dsr_over', field: 'dsr', op: '>', ref: 'max_dti', fmt: 'pct', th: 'ผ่อนหนี้เกิน {t} ของรายได้' },
+      { id: 'unpaid_card', field: 'unpaidCard', op: '==', value: true, th: 'จ่ายบัตรเครดิตหรือสินเชื่อไม่เต็มจำนวน' },
+      { id: 'quiz', field: 'quiz', op: '<', ref: 'quiz_pass', fmt: 'quiz', th: 'ควิซในหน้าบทเรียนยังไม่ผ่าน {t}' },
+      { id: 'horizon_short', field: 'horizon_years', op: '<', ref: 'min_horizon_years', fmt: 'years', th: 'ต้องใช้เงินภายใน {t}' },
+      { id: 'mostly_short', field: 'adequacy', op: '==', value: 'mostly_short', th: 'รายได้ส่วนใหญ่ไม่พอใช้จ่าย' },
+    ],
+  },
 
   // เริ่มเล็ก โตตามฐาน: พีระมิดการลงทุน (แบ่งตามระดับความเสี่ยงกองทุน 1–8)
   pyramid: {

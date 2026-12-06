@@ -57,13 +57,13 @@ const close = (a, b) => Math.abs(a - b) < 0.001;
 score('F1_engine_exact', C.engine, (c) => {
   const m = E.metrics(c.p), st = E.status(c.p), sc = E.score(c.p).total, e = c.expect;
   const checks = [];
-  if ('dti' in e) checks.push(close(m.dti, e.dti));
+  if ('dsr' in e) checks.push(close(m.dsr, e.dsr));
   if ('saving_rate' in e) checks.push(close(m.saving_rate, e.saving_rate));
   if ('emergency_months' in e) checks.push(close(m.emergency_months, e.emergency_months));
   if ('score' in e) checks.push(sc === e.score);
   if ('status' in e) checks.push(st.key === e.status);
   if ('notStatus' in e) checks.push(st.key !== e.notStatus);
-  c.got = { dti: +m.dti.toFixed(4), saving_rate: +m.saving_rate.toFixed(4), em: +m.emergency_months.toFixed(3), score: sc, status: st.key };
+  c.got = { dsr: +m.dsr.toFixed(4), saving_rate: +m.saving_rate.toFixed(4), em: +m.emergency_months.toFixed(3), score: sc, status: st.key };
   return checks.every(Boolean);
 });
 score('F2_engine_deterministic', C.engine, (c) => JSON.stringify(E.score(c.p)) === JSON.stringify(E.score(c.p)) && E.status(c.p).key === E.status(c.p).key);
@@ -186,7 +186,7 @@ const rpTxt = JSON.stringify(rpC.fields);
 score('K20_certificate_trinity_consent', [
   { name: `Persona C ready=${rpC.ready} · ตัวอย่างหลัก ready=${rpS.ready}`, ok: rpC.ready === true && rpS.ready === false },
   { name: 'โปรไฟล์ไม่มีจำนวนเงินบาท (รายได้/ค่าใช้จ่าย/หนี้/เงินออม)', ok: !/บาท/.test(rpTxt) && ![pC.income, pC.expenses, pC.debt, pC.liquid].some((v) => v && rpTxt.includes(Number(v).toLocaleString('en-US'))) },
-  { name: 'โปรไฟล์มีสถานะ อัตราออม DTI เงินสำรอง ควิซ บทเรียนที่ผ่าน', ok: ['status', 'saving_rate', 'dti', 'emergency', 'quiz', 'lessons'].every((k) => rpC.fields.some((f) => f.key === k)) && rpC.fields.find((f) => f.key === 'lessons').value === 'บท A' },
+  { name: 'โปรไฟล์มีสถานะ คะแนนรายหมวด อัตราออม DSR เงินสำรอง ควิซ บทเรียนที่ผ่าน', ok: ['status', 'categories', 'saving_rate', 'dsr', 'emergency', 'quiz', 'lessons'].every((k) => rpC.fields.some((f) => f.key === k)) && rpC.fields.find((f) => f.key === 'lessons').value === 'บท A' },
   { name: 'ช่องยินยอมแยก เริ่มต้นไม่ติ๊ก + ปุ่มส่งปิดจนกว่าจะติ๊ก + ล้างเมื่อเปลี่ยนหน้า', ok: /let trinityTick = false;/.test(APPSRC) && /data-act="trinity-send" \$\{trinityTick \? '' : 'disabled'\}/.test(APPSRC) && /if \(!trinityTick\) return;/.test(APPSRC) && /function go\(r\) \{ if \(r !== route\) trinityTick = false;/.test(APPSRC) },
   { name: 'หน้าจำลองมีป้าย "หน้าจำลองสำหรับเดโม" + ต้องทำ e-KYC กับ Trinity', ok: /function trinity\(\)[\s\S]{0,600}หน้าจำลองสำหรับเดโม/.test(APPSRC) && /เปิดบัญชีจริงต้องทำ e-KYC กับ Trinity/.test(APPSRC) },
   { name: 'ถอนความยินยอมได้ (ล้างข้อมูล + บันทึก Audit Log) และมีในตาราง PDPA', ok: /case 'trinity-withdraw':\s*S\.trinityShare = null;[\s\S]{0,200}audit\(/.test(APPSRC) && /<tr><td>(<b>ส่งต่อ Trinity:<\/b> )?โปรไฟล์ความพร้อม/.test(APPSRC) },
@@ -243,7 +243,7 @@ const seen = new Set();
 for (const [k, v] of Object.entries(PER)) {
   const pp = v.data, st = E.status(pp).key, pl = E.statusPlan(pp, {}); seen.add(st);
   const m = E.metrics(pp), txt = pl.map((x) => x.title + ' ' + x.detail).join(' | ');
-  const numsOk = st === 'preparing' ? txt.includes(bt(Math.max(0, m.emergency_min_months * m.expenses - m.liquid))) || txt.includes(bt(m.emergency_gap))
+  const numsOk = st === 'preparing' ? txt.includes(bt(Math.max(0, m.emergency_min_months * (m.expenses + m.debt) - m.liquid))) || txt.includes(bt(m.emergency_gap))
     : st === 'building' ? txt.includes(bt(Math.max(0, m.leftover))) : txt.includes(bt(m.income)) && /Suitability/.test(txt) && /Trinity/.test(txt);
   K23.push({ name: `แผน 3 ข้อ persona ${k} (${st}): ${pl.map((x) => x.title).join(' / ')}`, ok: pl.length === 3 && JSON.stringify(pl.map((x) => x.key)) === JSON.stringify(wantKeys[st]) && numsOk && !product.test(txt) && !/NaN|undefined|Infinity/.test(txt) });
 }
@@ -257,27 +257,30 @@ K23.push({ name: 'รับทราบความเสี่ยง (skipAck) 
 K23.push({ name: 'ปุ่มส่งต่อ Trinity บอก "Trinity จะประเมินความเหมาะสม (Suitability) และทำ e-KYC ก่อนเปิดบัญชีจริง"', ok: CFG.trinity_handoff_text === 'Trinity จะประเมินความเหมาะสม (Suitability) และทำ e-KYC ก่อนเปิดบัญชีจริง' && /data-act="trinity-send"[^\n]*\n[^\n]*C\.trinity_handoff_text/.test(APPSRC) && /data-act="openacct"[^\n]*\n[^\n]*C\.trinity_handoff_text/.test(APPSRC) });
 score('K23_readiness_vs_suitability', K23, (x) => x.ok);
 // K24 · Math Rule Engine กรณีพิเศษ (≥12 กรณี) · ทุกฟังก์ชันต้องไม่มี NaN/Infinity/undefined · สถานะ + "ทำไมได้สถานะนี้" + ระยะทางเป็นบาท
-const good = { overspend: 'never', drawdown: 'hold', horizon: 'gt5', quizCorrect: 5, unpaidCard: false, arrears: false, incomeType: 'salary' };
+const good = { adequacy: 'surplus', drawdown: 'hold', horizon: 'gt5', quizCorrect: 5, unpaidCard: false, arrears: false, incomeType: 'salary' };
 const allOut = (pp) => JSON.stringify([E.metrics(pp), E.criteria(pp), E.score(pp), E.status(pp), E.plan(pp), E.statusPlan(pp, {}), E.explainStatus(pp), E.stressTest(pp, {}), E.readinessProfile(pp, []), E.lessonNumbers(pp, {}), E.weeklyTasks(pp), E.trinityEligibility(pp)]);
 const minimal = (pp, key, field) => { const ex = E.explainStatus(pp), a = ex.actions.find((x) => x.key === key); if (!a) return false; const v = a[field]; const tgt = ex.next === 'ready' ? CFG.status_bands.ready_min : CFG.status_bands.building_min;
   const sc = (q) => E.score(q).total >= tgt; return field === 'addLiquid' ? sc({ ...pp, liquid: pp.liquid + v }) && !sc({ ...pp, liquid: pp.liquid + v - 1 }) : sc({ ...pp, debt: pp.debt - v }) && !sc({ ...pp, debt: pp.debt - v + 1 }); };
+const ruleIds = (pp) => { const r = E.levelRules(pp); return [...r.preparing, ...r.cap].map((x) => x.id); };
+const cat = (pp, k) => E.score(pp).parts[k];
 const EDGE = [
-  { name: '1 รายได้ 0 มีรายจ่าย → Preparing พร้อมคำอธิบาย', p: { ...good, income: 0, expenses: 10000, debt: 0, liquid: 50000 }, ok: (pp) => E.status(pp).key === 'preparing' && /รายได้ = 0/.test(E.status(pp).reasons[0]) && E.explainStatus(pp).actions.some((a) => a.key === 'income') },
-  { name: '2 ทุกช่องเป็น 0 → Preparing ไม่พัง', p: { income: 0, expenses: 0, debt: 0, liquid: 0 }, ok: (pp) => E.status(pp).key === 'preparing' && E.metrics(pp).dti === 0 && E.metrics(pp).emergency_months === 0 },
-  { name: '3 รายได้ 0 แต่มีหนี้ผ่อน → DTI คำนวณไม่ได้ = ไม่ผ่าน (ไม่ใช่ 0%)', p: { ...good, income: 0, expenses: 5000, debt: 3000, liquid: 10000 }, ok: (pp) => E.status(pp).key === 'preparing' && E.criteria(pp).find((c) => c.id === 'debt').state === 'fail' && /คำนวณ DTI ไม่ได้/.test(E.criteria(pp).find((c) => c.id === 'debt').value) },
-  { name: '4 ค่าใช้จ่าย 0 → เงินสำรองคิดเป็นเดือนไม่ได้ ไม่ผ่าน → ไม่ถึง Ready', p: { ...good, income: 30000, expenses: 0, debt: 0, liquid: 100000 }, ok: (pp) => E.status(pp).key !== 'ready' && E.criteria(pp).find((c) => c.id === 'emergency').state === 'fail' && E.explainStatus(pp).actions.some((a) => a.key === 'expenses') },
-  { name: '5 ไม่มีหนี้ → DTI 0% ผ่าน → Ready', p: { ...good, income: 30000, expenses: 15000, debt: 0, liquid: 90000 }, ok: (pp) => E.metrics(pp).dti === 0 && E.status(pp).key === 'ready' },
-  { name: '6 DTI = 40% พอดี → ผ่านเกณฑ์หนี้ → Ready', p: { ...good, income: 50000, expenses: 20000, debt: 20000, liquid: 60000 }, ok: (pp) => close(E.metrics(pp).dti, 0.4) && E.criteria(pp).find((c) => c.id === 'debt').state === 'pass' && E.status(pp).key === 'ready' },
-  { name: '7 DTI 40.01% → Preparing + ระยะทาง "ลดยอดผ่อนลง 5 บาท"', p: { ...good, income: 50000, expenses: 20000, debt: 20005, liquid: 60000 }, ok: (pp) => E.status(pp).key === 'preparing' && E.explainStatus(pp).actions.find((a) => a.key === 'dti').cut === 5 },
-  { name: '8 เงินสำรอง = 3 เดือนพอดี (รายได้ประจำ) → ผ่านขั้นต่ำ → Ready', p: { ...good, income: 30000, expenses: 15000, debt: 0, liquid: 45000 }, ok: (pp) => E.criteria(pp).find((c) => c.id === 'emergency').state === 'pass' && E.status(pp).key === 'ready' },
-  { name: '9 เงินสำรองขาด 1 บาทจาก 3 เดือน → Building + "เพิ่มเงินสำรองอีก 1 บาท"', p: { ...good, income: 30000, expenses: 15000, debt: 0, liquid: 44999 }, ok: (pp) => E.status(pp).key === 'building' && E.explainStatus(pp).actions.find((a) => a.key === 'emergency').need === 1 },
-  { name: '10 รายได้ไม่แน่นอน + เงินสำรอง 3 เดือน → Building (ขั้นต่ำ 6) + "เพิ่มอีก 45,000 บาท"', p: { ...good, incomeType: 'freelance', income: 30000, expenses: 15000, debt: 0, liquid: 45000 }, ok: (pp) => E.status(pp).key === 'building' && E.explainStatus(pp).actions.find((a) => a.key === 'emergency').need === 45000 && /45,000 บาท/.test(E.explainStatus(pp).actions.find((a) => a.key === 'emergency').text) },
-  { name: '11 รายได้ไม่แน่นอน + เงินสำรอง 6 เดือนพอดี → Ready', p: { ...good, incomeType: 'irregular', income: 30000, expenses: 15000, debt: 0, liquid: 90000 }, ok: (pp) => E.status(pp).key === 'ready' },
-  { name: '12 ค้างชำระ (ตัวเลขอื่นดีหมด) → Preparing + โหมดปกป้องส่ง Trinity ไม่ได้', p: { ...good, arrears: true, income: 50000, expenses: 20000, debt: 5000, liquid: 200000 }, ok: (pp) => E.status(pp).key === 'preparing' && E.trinityEligibility(pp).protect && !E.trinityEligibility(pp).ok },
-  { name: '13 เงินเหลือ 0 พอดี → Preparing + "ลดรายจ่ายลงอย่างน้อย 1 บาท"', p: { ...good, income: 20000, expenses: 15000, debt: 5000, liquid: 60000 }, ok: (pp) => E.status(pp).key === 'preparing' && E.explainStatus(pp).actions.find((a) => a.key === 'leftover').need === 1 },
+  { name: '1 รายได้ 0 มีรายจ่าย → Preparing พร้อมคำอธิบาย "รายได้ = 0"', p: { ...good, income: 0, expenses: 10000, debt: 0, liquid: 50000 }, ok: (pp) => E.status(pp).key === 'preparing' && /รายได้ = 0/.test(E.status(pp).reasons[0]) && E.explainStatus(pp).actions.some((a) => a.key === 'income') && E.score(pp).sub.saving === 0 },
+  { name: '2 ทุกช่องเป็น 0 → Preparing ไม่พัง (DSR 0 · สภาพคล่อง 0 เดือน → 0 คะแนน)', p: { income: 0, expenses: 0, debt: 0, liquid: 0 }, ok: (pp) => E.status(pp).key === 'preparing' && E.metrics(pp).dsr === 0 && E.metrics(pp).emergency_months === 0 && cat(pp, 'emergency') === 0 },
+  { name: '3 รายได้ 0 แต่มีหนี้ผ่อน → DSR ถือว่าเกิน 50% (ภาระหนี้ 0 คะแนน) → Preparing', p: { ...good, income: 0, expenses: 5000, debt: 3000, liquid: 10000 }, ok: (pp) => E.status(pp).key === 'preparing' && cat(pp, 'debt') === 0 && ruleIds(pp).includes('dsr_high') && /รายได้ = 0/.test(E.criteria(pp).find((c) => c.id === 'debt').value) },
+  { name: '4 รายจ่าย + ผ่อนหนี้ = 0 → สภาพคล่องคิดเป็นเดือนไม่ได้ = 0 คะแนน + ให้กรอกรายจ่าย → ไม่ถึง Ready', p: { ...good, income: 30000, expenses: 0, debt: 0, liquid: 100000 }, ok: (pp) => E.status(pp).key !== 'ready' && cat(pp, 'emergency') === 0 && /ยังไม่ได้กรอกรายจ่าย/.test(E.criteria(pp).find((c) => c.id === 'emergency').value) && E.explainStatus(pp).actions.some((a) => a.key === 'expenses') },
+  { name: '5 ไม่มีหนี้ → DSR 0% (20 คะแนน) → Ready 100', p: { ...good, income: 30000, expenses: 15000, debt: 0, liquid: 90000 }, ok: (pp) => E.metrics(pp).dsr === 0 && cat(pp, 'debt') === 20 && E.status(pp).key === 'ready' && E.score(pp).total === 100 },
+  { name: '6 DSR = 40% พอดี → 12 คะแนน ไม่ติดเงื่อนไข (> 40%) → Ready', p: { ...good, income: 50000, expenses: 20000, debt: 20000, liquid: 120000 }, ok: (pp) => close(E.metrics(pp).dsr, 0.4) && cat(pp, 'debt') === 12 && !ruleIds(pp).includes('dsr_over') && E.status(pp).key === 'ready' },
+  { name: '7 DSR 40.01% → 6 คะแนน + สูงสุด Building + ระยะทาง "ลดยอดผ่อนลง 5 บาท"', p: { ...good, income: 50000, expenses: 20000, debt: 20005, liquid: 120015 }, ok: (pp) => E.status(pp).key === 'building' && cat(pp, 'debt') === 6 && E.explainStatus(pp).actions.find((a) => a.key === 'dsr').cut === 5 },
+  { name: '8 สภาพคล่อง = 3 เดือนพอดี (รายได้ประจำ) → 20 คะแนน ไม่ติดเงื่อนไข → Ready', p: { ...good, income: 30000, expenses: 15000, debt: 0, liquid: 45000 }, ok: (pp) => cat(pp, 'emergency') === 20 && !ruleIds(pp).includes('liquidity_low') && E.status(pp).key === 'ready' },
+  { name: '9 สภาพคล่องขาด 1 บาทจาก 3 เดือน → 12 คะแนน + Building + "เพิ่มเงินสำรองอีก 1 บาท (+8 คะแนน และปลดเงื่อนไขเงินสำรอง)"', p: { ...good, income: 30000, expenses: 15000, debt: 0, liquid: 44999 }, ok: (pp) => { const a = E.explainStatus(pp).actions.find((x) => x.key === 'emergency'); return E.status(pp).key === 'building' && cat(pp, 'emergency') === 12 && a.need === 1 && /\(\+8 คะแนน และปลดเงื่อนไขเงินสำรอง\)/.test(a.text); } },
+  { name: '10 รายได้ไม่แน่นอน + สภาพคล่อง 3 เดือน → 12 คะแนน + Building (ขั้นต่ำ 6) + "เพิ่มอีก 45,000 บาท"', p: { ...good, incomeType: 'freelance', income: 30000, expenses: 15000, debt: 0, liquid: 45000 }, ok: (pp) => E.status(pp).key === 'building' && cat(pp, 'emergency') === 12 && E.explainStatus(pp).actions.find((a) => a.key === 'emergency').need === 45000 && /45,000 บาท/.test(E.explainStatus(pp).actions.find((a) => a.key === 'emergency').text) },
+  { name: '11 รายได้ไม่แน่นอน + สภาพคล่อง 6 เดือนพอดี → 25 คะแนน → Ready', p: { ...good, incomeType: 'irregular', income: 30000, expenses: 15000, debt: 0, liquid: 90000 }, ok: (pp) => cat(pp, 'emergency') === 25 && E.status(pp).key === 'ready' },
+  { name: '12 ค้างชำระ (ตัวเลขอื่นดีหมด) → ภาระหนี้ 0 + Preparing + โหมดปกป้อง (สาเหตุหนี้) ส่ง Trinity ไม่ได้', p: { ...good, arrears: true, income: 50000, expenses: 20000, debt: 5000, liquid: 200000 }, ok: (pp) => E.status(pp).key === 'preparing' && cat(pp, 'debt') === 0 && E.trinityEligibility(pp).protect && E.trinityEligibility(pp).debtHelp && !E.trinityEligibility(pp).ok },
+  { name: '13 เงินเหลือ 0 พอดี → Preparing + "ลดรายจ่ายลงอย่างน้อย 1 บาท" (สาเหตุงบ ไม่ใช่หนี้)', p: { ...good, income: 20000, expenses: 15000, debt: 5000, liquid: 60000 }, ok: (pp) => E.status(pp).key === 'preparing' && E.explainStatus(pp).actions.find((a) => a.key === 'leftover').need === 1 && !E.status(pp).debtHelp },
   { name: '14 ค่าผิดรูปแบบ (ติดลบ / ตัวอักษร / Infinity) → นับเป็น 0', p: { income: '-5000', expenses: 'abc', debt: null, liquid: 'Infinity' }, ok: (pp) => { const m = E.metrics(pp); return m.income === 0 && m.expenses === 0 && m.liquid === 0 && E.status(pp).key === 'preparing'; } },
-  { name: '15 เกณฑ์ผ่านครบแต่คะแนน 69 → Building + จำนวนบาทน้อยที่สุดที่ทำให้ถึง 70', p: { ...good, horizon: 'y1_3', drawdown: 'sell_all', quizCorrect: 4, income: 30000, expenses: 15000, debt: 0, liquid: 45000 }, ok: (pp) => E.status(pp).key === 'building' && E.score(pp).total === 69 && minimal(pp, 'score', 'addLiquid') },
-  { name: '16 ข้อมูลตัวอย่างหลัก (Score 58) → ระยะทางถึง Ready มีเงินบาทที่น้อยที่สุดจริง (ลดผ่อนอย่างเดียวไม่ถึง = ไม่แสดง)', p: C.engine[0].p, ok: (pp) => { const ex = E.explainStatus(pp); const a = ex.actions.find((x) => x.key === 'score'); return ex.next === 'ready' && ex.rows.length === 6 && minimal(pp, 'score', 'addLiquid') && (a.cutDebt === null ? E.score({ ...pp, debt: 0 }).total < CFG.status_bands.ready_min : minimal(pp, 'score', 'cutDebt')); } },
+  { name: '15 ไม่ติดเงื่อนไขแต่คะแนน 69 → Building + จำนวนบาทน้อยที่สุดที่ทำให้ถึง 70', p: { ...good, adequacy: 'some_short', horizon: 'y1_3', drawdown: 'sell_all', quizCorrect: 5, income: 30000, expenses: 25000, debt: 0, liquid: 75000 }, ok: (pp) => E.status(pp).key === 'building' && E.score(pp).total === 69 && !ruleIds(pp).length && minimal(pp, 'score', 'addLiquid') },
+  { name: '16 ข้อมูลตัวอย่างหลัก (44) → เงื่อนไขมาก่อนคะแนน · 6 หมวด · เงินสำรองขาด 24,000 บาท (+8) · เพิ่มเงินสำรองอย่างเดียวไม่ถึง 70 = ไม่แสดงเป็นบาท', p: C.engine[0].p, ok: (pp) => { const ex = E.explainStatus(pp), a = ex.actions.find((x) => x.key === 'score'), em = ex.actions.find((x) => x.key === 'emergency');
+    return ex.next === 'ready' && ex.rows.length === 6 && ex.conditions.map((c) => c.id).join() === 'liquidity_low,saving_low,quiz' && em.need === 24000 && /\+8 คะแนน/.test(em.text) && a.addLiquid === null && E.score({ ...pp, liquid: 1e9 }).total < CFG.status_bands.ready_min && /คะแนนรวม 44/.test(E.status(pp).reasons.at(-1)); } },
 ];
 score('K24_engine_edge_cases', EDGE.map((c) => { const out = allOut(c.p); const clean = !/NaN|Infinity|undefined|null บาท/.test(out); let ok = false; try { ok = clean && c.ok(c.p); } catch (e) { ok = false; c.err = e.message; }
   return { name: `${c.name} → ${E.status(c.p).label}${clean ? '' : ' · มี NaN/Infinity'}${c.err ? ' · ' + c.err : ''}`, ok }; }), (x) => x.ok);
@@ -368,19 +371,19 @@ for (const L of Dd.baseLessons) {
   K30.push({ name: `${L.key} ${L.title} → ไฟล์ ${L.kb} มีจริง=${!!doc} แหล่งตรงหัวไฟล์=${srcOk} ควิซแบบฝึก=${q.length}`, ok: !!doc && srcOk && q.length === 1 && L.practice === true });
 }
 const lnS = E.lessonNumbers(Dd.personas.sample.data), l6 = Dd.baseLessons[0].body(lnS, bt).join(' '), l7 = Dd.baseLessons[1].body(lnS, bt).join(' ');
-K30.push({ name: 'L6/L7 ใช้ตัวเลขผู้ใช้จาก engine (เงินสำรอง 3.0 เดือน ขั้นต่ำ 3 · DTI 32% เพดาน 40%)', ok: l6.includes(bt(45000)) && l6.includes('3.0 เดือน') && l6.includes('ขั้นต่ำของคุณ ' + CFG.emergency_months_min_gate + ' เดือน') && l7.includes('DTI 32%') && l7.includes('ไม่เกิน 40%') && l7.includes(bt(10000)) });
+K30.push({ name: 'L6/L7 ใช้ตัวเลขผู้ใช้จาก engine (เงินสำรอง ÷ (รายจ่าย + ผ่อนหนี้) = 2.0 เดือน ขั้นต่ำ 3 · DSR 32% เกิน 40% ไม่ถึง Ready)', ok: l6.includes(bt(45000)) && l6.includes('ผ่อนหนี้ ' + bt(8000)) && l6.includes('2.0 เดือน') && l6.includes('ขั้นต่ำของคุณ ' + CFG.emergency_months_min_gate + ' เดือน') && l7.includes('DSR 32%') && l7.includes('เกิน 40%') && l7.includes(bt(10000)) });
 const lnB = E.lessonNumbers(Dd.personas.B.data), l6B = Dd.baseLessons[0].body(lnB, bt).join(' '), l7B = Dd.baseLessons[1].body(lnB, bt).join(' ');
 const plB = E.statusPlan(Dd.personas.B.data, {}).find((x) => x.key === 'emergency').detail;
-K30.push({ name: `persona B: ส่วนที่ขาดในบท L6 = แผน 3 ข้อ (${bt(lnB.reserveGap)}) · L7 เกินเพดาน ${bt(lnB.debtOver)}`, ok: plB.includes(bt(lnB.reserveGap)) && l6B.includes('ขาดอีก ' + bt(lnB.reserveGap)) && l7B.includes('เกินเพดานอยู่ ' + bt(2000)) });
+K30.push({ name: `persona B: ส่วนที่ขาดในบท L6 = แผน 3 ข้อ (${bt(lnB.reserveGap)}) · L7 เกินเพดาน ${bt(lnB.debtOver)}`, ok: plB.includes(bt(lnB.reserveGap)) && l6B.includes('ขาดอีก ' + bt(lnB.reserveGap)) && l7B.includes('เกินอยู่ ' + bt(2000)) });
 const l8 = Dd.baseLessons[2].body().join(' ');
 K30.push({ name: 'L8 ใช้สัญญาณเตือน + SEC Check First ตามไฟล์ 12 และไม่มีคำต้องห้าม', ok: /SEC Check First/.test(l8) && /บัญชีบุคคล/.test(l8) && /แชตส่วนตัว/.test(l8) && !/การันตี|ไม่ขาดทุน/.test(l8) && /market\.sec\.or\.th/.test(Dd.baseLessons[2].check.href) });
 K30.push({ name: `เกณฑ์ความรู้เท่าเดิม: quiz_total ${CFG.quiz_total} · ผ่าน ${CFG.quiz_pass} · ควิซนับเกณฑ์ ${Dd.lessonQuiz.length} ข้อ ไม่รวมแบบฝึก`, ok: CFG.quiz_total === 5 && CFG.quiz_pass === 4 && Dd.lessonQuiz.length === 5 && Dd.lessons.length === 5 && !Dd.practiceQuiz.some((q) => Dd.lessonQuiz.some((x) => x.key === q.key)) });
 const allRight = Object.fromEntries(Dd.lessonQuiz.map((q) => [q.key, q.answer]));
 K30.push({ name: 'ตอบแบบฝึกถูกหมด/ผิดหมด ไม่เปลี่ยนคะแนนควิซ (quizScore ใช้แค่ 5 ข้อเดิม)', ok: E.quizScore({ ...allRight, p6: 'x', p7: 'x', p8: 'x' }, Dd.lessonQuiz) === 5 && E.quizScore({ p6: 'b', p7: 'a', p8: 'b' }, Dd.lessonQuiz) === null });
-const BASE30 = { sample: ['building', 58], A: ['building', 56], B: ['preparing', 27], C: ['ready', 97] }, EXPECT_LV = { sample: 'mid', A: 'mid', B: 'base', C: 'top' };
+const BASE30 = { sample: ['building', 44], A: ['building', 52], B: ['preparing', 29], C: ['ready', 93] } /* เกณฑ์ 6 หมวด (เดิม 58 / 56 / 27 / 97) */, EXPECT_LV = { sample: 'mid', A: 'mid', B: 'base', C: 'top' };
 for (const [k, [stk, scv]] of Object.entries(BASE30)) {
   const pd = Dd.personas[k].data, st = E.status(pd);
-  K30.push({ name: `persona ${k}: สถานะ ${st.key} คะแนน ${st.score} (เดิม ${stk} ${scv}) · กลุ่มแนะนำ ${E.lessonLevel(pd).level}`, ok: st.key === stk && st.score === scv && E.lessonLevel(pd).level === EXPECT_LV[k] });
+  K30.push({ name: `persona ${k}: สถานะ ${st.key} คะแนน ${st.score} (คาด ${stk} ${scv}) · กลุ่มแนะนำ ${E.lessonLevel(pd).level}`, ok: st.key === stk && st.score === scv && E.lessonLevel(pd).level === EXPECT_LV[k] });
 }
 const GROUP_TH = { base: 'ฐาน', mid: 'กลาง', top: 'ยอด' };
 for (const [k, pd] of [...Object.entries(PER).map(([k, v]) => [k, v.data]), ['sample-รายได้0', { ...PER.sample.data, income: 0 }], ['sample-รายจ่าย0', { ...PER.sample.data, expenses: 0 }], ['B-รายได้0', { ...PER.B.data, income: 0 }]]) {
@@ -414,7 +417,7 @@ for (const hash of ['home', 'health']) {
 for (const [k, pd] of Object.entries(PER)) { const v = await appView(pd.data, 'home'); K31.push({ name: `รายได้ประจำ persona ${k}: ไม่เห็นการ์ดทิป`, ok: !v.doc.querySelector('.irregular-tip') }); v.done(); }
 { const v = await appView({ ...fr, income: 0 }, 'home'), card = v.doc.querySelector('.irregular-tip'), tx = card ? card.innerText : '';
   K31.push({ name: 'ฟรีแลนซ์รายได้ 0: มีการ์ด ไม่มี NaN/undefined/0 บาท', ok: !!card && !/NaN|undefined|Infinity/.test(v.text) && !tx.includes('ได้ค่าจ้าง 0 บาท') }); v.done(); }
-K31.push({ name: 'ทิปไม่เปลี่ยนสถานะ/คะแนน (ฟรีแลนซ์ sample ยัง building 58 ตามกฎเดิม)', ok: E.status(fr).key === 'building' && E.status(fr).score === 58 && !/irregularTip/.test(String(E.status) + String(E.score) + String(E.criteria)) });
+K31.push({ name: 'ทิปไม่เปลี่ยนสถานะ/คะแนน (ฟรีแลนซ์ sample: building 44 เท่ากับ sample รายได้ประจำ เพราะสภาพคล่อง 1.96 เดือนได้ 12 ทั้งสองแบบ)', ok: E.status(fr).key === 'building' && E.status(fr).score === 44 && !/irregularTip/.test(String(E.status) + String(E.score) + String(E.criteria)) });
 score('K31_irregular_tip', K31, (x) => x.ok);
 // K32 · พีระมิดสั่นในการ์ดทดสอบแรงสั่นสะเทือน: ใช้ผล stressTest เดิม (jobLoss.enough) · ไม่ผ่าน = class shake · ผ่าน = นิ่ง + ✅ · รองรับ prefers-reduced-motion
 const K32 = [], CSSSRC = await fetch('../app/css/styles.css?' + Date.now()).then((r) => r.text());
@@ -507,7 +510,7 @@ K34.push({ name: 'ไม่ส่งให้ AI/Trinity และไม่ใ�
 score('K34_income_detail', K34, (x) => x.ok);
 // K35 · ไม่มีหนี้ผ่อน (DTI 0%) แต่ตอบข้อ 4 (คำถามย่อย) ว่าบัตรจ่ายไม่เต็ม: หน้าสุขภาพอธิบายเหตุผล · แก้ได้ในฟอร์มแก้ไขตัวเลข · ข้อ 5 เตือนเมื่อข้อ 4 ตอบไม่มีหนี้ · เกณฑ์เดิมไม่เปลี่ยน
 const K35 = [], case35 = { ...PER.C.data, income: 60000, expenses: 7500, debt: 0, liquid: 250000, unpaidCard: true, arrears: false, incomeType: 'mixed', quizCorrect: 5 };
-K35.push({ name: `เกณฑ์เดิม: บัตรจ่ายไม่เต็ม → ภาระหนี้ไม่ผ่านแม้ DTI 0% (${E.criteria(case35).find((c) => c.id === 'debt').state}) · เอาออกแล้วผ่าน (${E.criteria({ ...case35, unpaidCard: false }).find((c) => c.id === 'debt').state})`, ok: E.criteria(case35).find((c) => c.id === 'debt').state === 'fail' && E.criteria({ ...case35, unpaidCard: false }).find((c) => c.id === 'debt').state === 'pass' });
+K35.push({ name: `บัตรจ่ายไม่เต็ม → ภาระหนี้ × 0.5 แม้ DSR 0% (${cat(case35, 'debt')}/20 · ${E.criteria(case35).find((c) => c.id === 'debt').state}) + สูงสุด Building · เอาออกแล้วเต็ม (${cat({ ...case35, unpaidCard: false }, 'debt')}/20 · ${E.criteria({ ...case35, unpaidCard: false }).find((c) => c.id === 'debt').state})`, ok: cat(case35, 'debt') === 10 && E.criteria(case35).find((c) => c.id === 'debt').state === 'near' && E.status(case35).key === 'building' && cat({ ...case35, unpaidCard: false }, 'debt') === 20 && E.criteria({ ...case35, unpaidCard: false }).find((c) => c.id === 'debt').state === 'pass' });
 {
   const v = await appView(case35, 'health'), dd = v.doc, win = v.f.contentWindow, note = dd.querySelector('.debt-status-note');
   K35.push({ name: `หน้าสุขภาพมีคำอธิบาย: "${note ? note.innerText.slice(0, 70).replace(/\s+/g, ' ') : '-'}…"`, ok: !!note && /DTI 0%/.test(note.innerText) && /จ่ายไม่เต็มจำนวน/.test(note.innerText) && !/หลังภาษี/.test(dd.body.innerText) });
@@ -515,7 +518,7 @@ K35.push({ name: `เกณฑ์เดิม: บัตรจ่ายไม่
   const cb = dd.querySelector('form[data-form="edit"] input[name="unpaidCard"]'), was = cb && cb.checked;
   cb.checked = false; dd.querySelector('form[data-form="edit"] button[type="submit"]').click(); await wait(300);
   const saved = JSON.parse(win.localStorage.getItem(APPKEY)).profile;
-  K35.push({ name: `ฟอร์มแก้ไขตัวเลขมีช่องติ๊ก (ติ๊กอยู่=${was}) → เอาออกแล้วบันทึก: unpaidCard=${saved.unpaidCard} · ตัวเลขเดิมคงอยู่ (${saved.income}/${saved.expenses}/${saved.debt}) · คำอธิบายหายไป`, ok: was === true && saved.unpaidCard === false && saved.arrears === false && saved.income === 60000 && saved.expenses === 7500 && saved.debt === 0 && !dd.querySelector('.debt-status-note') && E.criteria(saved).find((c) => c.id === 'debt').state === 'pass' });
+  K35.push({ name: `ฟอร์มแก้ไขตัวเลขมีช่องติ๊ก (ติ๊กอยู่=${was}) → เอาออกแล้วบันทึก: unpaidCard=${saved.unpaidCard} · ตัวเลขเดิมคงอยู่ (${saved.income}/${saved.expenses}/${saved.debt}) · คำอธิบายหายไป`, ok: was === true && saved.unpaidCard === false && saved.arrears === false && saved.income === 60000 && saved.expenses === 7500 && saved.debt === 0 && !dd.querySelector('.debt-status-note') && E.criteria(saved).find((c) => c.id === 'debt').state === 'pass' && E.score(saved).parts.debt === 20 });
   v.done();
 }
 {
@@ -665,6 +668,45 @@ K38.push({ name: `ข้อมูลแบบประเมิน: ${Dd.questio
   K38.push({ name: `เคยทำชุด 12 ข้อ → ชวนทำแบบประเมินใหม่=${inv} · กด "ไว้ทีหลัง" แล้วไม่ขึ้นอีก=${!again} · ไม่แปลง/ไม่ลบข้อมูลเดิม=${kept} · ผู้ใช้ทั่วไปไม่เห็น=${none}`, ok: inv && !again && kept && none });
 }
 score('K38_assess_pages', K38, (x) => x.ok);
+// K39 · เกณฑ์ 100 คะแนน 6 หมวด + เงื่อนไขจำกัดระดับ (ส่วน 3–4 ของคำสั่งเกณฑ์เดิมฉบับปรับปรุง) · ทุกขอบช่วง · ทุกเงื่อนไข · หารด้วย (E + D) · ไม่มี NaN
+const K39 = [], P39 = { income: 30000, expenses: 15000, debt: 0, liquid: 90000, adequacy: 'surplus', quizCorrect: 5, horizon: 'gt5', drawdown: 'hold', unpaidCard: false, arrears: false, incomeType: 'salary' };
+const sub39 = (pp) => E.score(pp).sub, part39 = (pp, k) => E.score(pp).parts[k], ids39 = (pp, lv) => E.levelRules(pp)[lv].map((r) => r.id);
+K39.push({ name: `โปรไฟล์ฐาน (ทุกหมวดเต็ม) → ${E.score(P39).total} ${E.status(P39).key}`, ok: E.score(P39).total === 100 && E.status(P39).key === 'ready' && !ids39(P39, 'preparing').length && !ids39(P39, 'cap').length });
+// ขอบช่วงอัตราส่วนการออม (รายได้ 100,000 · ไม่มีหนี้)
+const SAV = [[100000, 0], [99999, 4], [95000, 4], [94999, 8], [90000, 8], [89999, 12], [80000, 12], [79999, 15]];
+const savBad = SAV.filter(([e, want]) => sub39({ ...P39, income: 100000, expenses: e, liquid: 1e7 }).saving !== want);
+K39.push({ name: `อัตราส่วนการออม ขอบ 0 / 5 / 10 / 20% (เท่ากับขอบ = ช่วงล่าง · เกิน 0.001% = ช่วงบน) ${SAV.map(([e, w]) => `${E.pct((100000 - e) / 100000)}→${w}`).join(' ')} · ผิด: ${savBad.map((x) => x[0]).join(',') || '-'}`, ok: !savBad.length });
+const DSRB = [[0, 20], [20000, 20], [20001, 16], [30000, 16], [30001, 12], [40000, 12], [40001, 6], [50000, 6], [50001, 0]];
+const dsrBad = DSRB.filter(([d, want]) => part39({ ...P39, income: 100000, expenses: 0, debt: d, liquid: 1e7 }, 'debt') !== want);
+K39.push({ name: `DSR ขอบ 20 / 30 / 40 / 50% ${DSRB.map(([d, w]) => `${E.pct(d / 100000)}→${w}`).join(' ')} · ผิด: ${dsrBad.map((x) => x[0]).join(',') || '-'}`, ok: !dsrBad.length });
+const LIQ = [[0, 0], [1, 5], [9999, 5], [10000, 12], [29999, 12], [30000, 20], [59999, 20], [60000, 25]];
+const liqBad = LIQ.filter(([l, want]) => part39({ ...P39, expenses: 6000, debt: 4000, liquid: l }, 'emergency') !== want);
+K39.push({ name: `สภาพคล่องพื้นฐาน ขอบ 0 / 1 / 3 / 6 เดือน (รายจ่าย 6,000 + ผ่อน 4,000) ${LIQ.map(([l, w]) => `${l / 10000}→${w}`).join(' ')} · ผิด: ${liqBad.map((x) => x[0]).join(',') || '-'}`, ok: !liqBad.length });
+const mED = E.metrics({ ...P39, expenses: 6000, debt: 4000, liquid: 30000 }), mE0 = E.metrics({ ...P39, expenses: 0, debt: 0, liquid: 30000 });
+K39.push({ name: `สภาพคล่องหารด้วย (รายจ่าย + ผ่อนหนี้): 30,000 ÷ 10,000 = ${mED.emergency_months} เดือน (ไม่ใช่ 30,000 ÷ 6,000 = 5) · E + D = 0 → ${mE0.emergency_months} เดือน 0 คะแนน ไม่หารศูนย์`, ok: mED.emergency_months === 3 && mE0.emergency_months === 0 && mE0.noBurn && part39({ ...P39, expenses: 0, debt: 0 }, 'emergency') === 0 && ids39({ ...P39, expenses: 0, debt: 0 }, 'cap').includes('liquidity_low') });
+const IRR = [[0, 0], [9999, 5], [10000, 12], [30000, 12], [40000, 12], [59999, 12], [60000, 25]];
+const irrBad = IRR.filter(([l, want]) => part39({ ...P39, incomeType: 'freelance', expenses: 10000, liquid: l }, 'emergency') !== want);
+const irr4 = { ...P39, incomeType: 'freelance', expenses: 10000, liquid: 40000 };
+K39.push({ name: `รายได้ไม่แน่นอน: ช่วง 3–<6 เดือนได้ 12 · 4 เดือน → ${part39(irr4, 'emergency')} คะแนน + ${E.status(irr4).key} (เงื่อนไข ${ids39(irr4, 'cap').join(',')}) · ผิด: ${irrBad.map((x) => x[0]).join(',') || '-'}`, ok: !irrBad.length && part39(irr4, 'emergency') === 12 && E.status(irr4).key === 'building' && ids39(irr4, 'cap').join() === 'liquidity_low' && part39({ ...irr4, incomeType: 'mixed' }, 'emergency') === 20 });
+const card = { ...P39, debt: 5000, expenses: 10000, unpaidCard: true }, arr = { ...P39, debt: 5000, expenses: 10000, arrears: true };
+K39.push({ name: `จ่ายบัตรไม่เต็ม: ภาระหนี้ ${part39({ ...card, unpaidCard: false }, 'debt')} × 0.5 = ${part39(card, 'debt')} + สูงสุด Building (${E.status(card).key}) · ค้างชำระ: ${part39(arr, 'debt')} + ${E.status(arr).key} + โหมดปกป้อง (สาเหตุ ${E.status(arr).protectCauses})`, ok: part39(card, 'debt') === 10 && E.status(card).key === 'building' && ids39(card, 'cap').join() === 'unpaid_card' && part39(arr, 'debt') === 0 && E.status(arr).key === 'preparing' && E.trinityEligibility(arr).protect && E.status(arr).debtHelp });
+// ทุกเงื่อนไข 4.2 (ระดับฐาน) ทีละข้อ บนโปรไฟล์ที่ดีทุกอย่าง
+const PREP = [['no_income', { income: 0 }, 'budget'], ['deficit', { expenses: 30000 }, 'budget'], ['arrears', { arrears: true }, 'debt'], ['dsr_high', { debt: 15001, expenses: 0 }, 'debt'], ['borrow', { adequacy: 'borrow' }, 'debt']];
+for (const [id, ch, cause] of PREP) { const pp = { ...P39, ...ch }, st = E.status(pp);
+  K39.push({ name: `4.2 ${id} อย่างเดียว → ${st.key} · โหมดปกป้อง=${E.trinityEligibility(pp).protect} · สาเหตุ ${st.protectCauses} · ช่องทางแก้หนี้=${st.debtHelp} · "${st.reasons[0]}"`, ok: st.key === 'preparing' && ids39(pp, 'preparing').join() === id && st.protectCauses.join() === cause && st.debtHelp === (cause === 'debt') && E.trinityEligibility(pp).protect && !E.trinityEligibility(pp).ok && !/undefined|NaN/.test(st.reasons[0]) }); }
+K39.push({ name: 'DSR 50% พอดี ไม่เข้า 4.2 (> 50%) แต่เข้า 4.3 (> 40%)', ok: !ids39({ ...P39, debt: 15000, expenses: 0 }, 'preparing').length && ids39({ ...P39, debt: 15000, expenses: 0 }, 'cap').includes('dsr_over') });
+// ทุกเงื่อนไข 4.3 (สูงสุดกลาง) ทีละข้อ: คะแนนยังถึง 70 แต่ไม่เป็น Investing Ready
+const CAP = [['liquidity_low', { liquid: 44999 }], ['saving_low', { expenses: 27001 }], ['dsr_over', { debt: 12001, expenses: 3000, liquid: 1e6 }], ['unpaid_card', { unpaidCard: true }], ['quiz', { quizCorrect: 3 }], ['quiz', { quizCorrect: null }], ['horizon_short', { horizon: 'lt1' }], ['mostly_short', { adequacy: 'mostly_short' }]];
+for (const [id, ch] of CAP) { const pp = { ...P39, ...ch }, st = E.status(pp);
+  K39.push({ name: `4.3 ${id} ${JSON.stringify(ch)} → คะแนน ${st.score} · ${st.key} · "${st.reasons[0]}"`, ok: st.key === 'building' && st.score >= CFG.status_bands.ready_min && ids39(pp, 'cap').join() === id && !ids39(pp, 'preparing').length && E.explainStatus(pp).conditions[0].id === id && !/undefined|NaN/.test(st.reasons.join()) }); }
+K39.push({ name: 'ข้อความเพียงพอของรายได้: ต้องกู้/ใช้บัตร → ระดับฐาน · ส่วนใหญ่ไม่พอ → สูงสุดกลาง · บางเดือนไม่พอ → ไม่ติดเงื่อนไข', ok: E.status({ ...P39, adequacy: 'borrow' }).key === 'preparing' && E.status({ ...P39, adequacy: 'mostly_short' }).key === 'building' && E.status({ ...P39, adequacy: 'some_short' }).key === 'ready' && sub39({ ...P39, adequacy: 'tight' }).adequacy === 7 });
+const noAdq = { ...P39 }; delete noAdq.adequacy;
+K39.push({ name: `ยังไม่ได้ตอบข้อความเพียงพอ (ผู้ใช้ชุดเดิม) → 0 คะแนน + เงื่อนไขของข้อนี้ไม่ทำงาน · คะแนน ${E.score(noAdq).total} ${E.status(noAdq).key}`, ok: sub39(noAdq).adequacy === 0 && E.score(noAdq).adequacyMissing && !ids39(noAdq, 'preparing').length && !ids39(noAdq, 'cap').length && E.score(noAdq).total === 90 && E.status(noAdq).key === 'ready' });
+const z39 = { income: 0, expenses: 0, debt: 0, liquid: 0, quizCorrect: null }, z39out = allOut(z39) + JSON.stringify(E.levelRules(z39));
+K39.push({ name: `รายได้ 0 ไม่มีหนี้ ไม่ทำควิซ → ${E.status(z39).key} คะแนน ${E.score(z39).total} · ไม่มี NaN/Infinity/undefined`, ok: !/NaN|Infinity|undefined/.test(z39out) && E.status(z39).key === 'preparing' && E.score(z39).parts.knowledge === 0 });
+K39.push({ name: 'หมวด 6 หมวดคะแนนเต็มรวม 100 · ตาราง/เงื่อนไขอยู่ใน config (scoring + hard_rules) · engine ไม่มีตัวเลขเกณฑ์', ok: CFG.scoring.categories.reduce((a, c) => a + c.max, 0) === 100 && CFG.scoring.saving_ratio.max + CFG.scoring.adequacy.max === CFG.scoring.categories[0].max && CFG.hard_rules.preparing.length === 5 && CFG.hard_rules.cap_building.length === 7 && !/0\.(05|2|3|4|5)\b|\b(15|20|25)\s*:/.test(ENGSRC.split('function score(')[1].split('function ruleHit')[0]) });
+K39.push({ name: 'คะแนนรวม = ปัดลงเป็นจำนวนเต็ม 0–100 และเท่ากับผลรวม 6 หมวด', ok: Object.values(PER).every((v) => { const s9 = E.score(v.data); return s9.total === Math.floor(Object.values(s9.parts).reduce((a, b) => a + b, 0)) && Number.isInteger(s9.total); }) });
+score('K39_six_category_scoring', K39, (x) => x.ok);
 R._k24 = EDGE.map((c) => ({ name: c.name, status: E.status(c.p).key, score: E.score(c.p).total, actions: E.explainStatus(c.p).actions.map((a) => a.text) }));
 R._k7 = realRes.map((c) => c.name);
 score('K8_real_kb_miss', ['สูตรต้มยำกุ้ง', 'เส้นทางรถเมล์สาย 8', 'วิธีเลี้ยงแมว', 'ผลบอลเมื่อคืน'].map((q) => ({ name: q, r: W.kbSearch(REAL, q) })),
