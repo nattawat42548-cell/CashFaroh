@@ -659,6 +659,32 @@ K39.push({ name: `ค่าตัวแทนของทุกตัวเล�
   && [['income', 'income'], ['expenses', 'expenses'], ['debt', 'debt']].every(([k]) => Object.values(AV[k]).filter((v) => v > 0).every((v) => [8000, 12500, 17500, 25000, 40000, 60000, 4000, 7500, 35000, 2000, 4500, 18000].includes(v))) });
 K39.push({ name: 'ข้อความคำถาม คำอธิบาย และวัตถุประสงค์ของชุดใหม่ไม่ได้ hardcode ใน app.js (อ่านจาก data.js)', ok: V2.every((q) => [q.q, q.desc, q.why].filter(Boolean).every((t) => !APPSRC.includes(t))) });
 score('K39_assess_v2_data', K39, (x) => x.ok);
+// K40 · ตัวแปลงชั่วคราว mapAssessmentV2ToProfile: คำตอบชุดใหม่ → ข้อมูลรูปแบบเดิม · ไม่เปลี่ยนการวัด 3 ระดับ · persona เท่าเดิม · ไม่มี NaN ทุกช่วงคำตอบ
+const engFn = (name) => (ENGSRC.split(new RegExp('function ' + name + '\\('))[1] || '').split(/\n  function |\n  \/\*\* /)[0];
+const K40 = [], MAP = E.mapAssessmentV2ToProfile, opt = (k) => V2.find((q) => q.key === k).options.map((o) => o[0]);
+const base40 = { income: '20_30k', expenses: '10_15k', debt: '6_10k', debtStatus: 'ok', emergency: '3_6', adequacy: 'tight', netWorth: 'even', emergencyHow: ['reserve'], plans: ['none'], horizon: '1_3', risk: 'accept', riskKnowledge: 'may_lose' };
+const full40 = (a) => ({ ...PER.sample.data, quizCorrect: 5, ...MAP(a) });
+const PB = { sample: ['building', 58], A: ['building', 56], B: ['preparing', 27], C: ['ready', 97] };
+K40.push({ name: `persona sample/A/B/C สถานะและคะแนนเท่าเดิม (${Object.keys(PB).map((k) => `${k} ${E.status(PER[k].data).key} ${E.status(PER[k].data).score}`).join(' · ')})`, ok: Object.entries(PB).every(([k, [st, sc]]) => E.status(PER[k].data).key === st && E.status(PER[k].data).score === sc) });
+const m0 = MAP(base40);
+K40.push({ name: `ข้อ 1–3 ใช้ค่ากลางชุดเดิม (รายได้ ${m0.income} · รายจ่าย ${m0.expenses} · ผ่อน ${m0.debt}) · ข้อ 5 เงินสำรอง = 4.5 เดือน × รายจ่าย = ${m0.liquid}`, ok: m0.income === 25000 && m0.expenses === 12500 && m0.debt === 8000 && m0.liquid === Math.round(AV.emergency_months['3_6'] * 12500) });
+const ds = opt('debtStatus').map((v) => { const p = full40({ ...base40, debtStatus: v }), st = E.status(p), tr = E.trinityEligibility(p); return { v, unpaid: p.unpaidCard, arrears: p.arrears, st: st.key, protect: !!tr.protect, ok: tr.ok }; });
+K40.push({ name: `ข้อ 4: ตัวเลือก 2–3 = จ่ายไม่เต็ม · 4–6 = ค้างชำระ → โหมดปกป้อง + ส่งต่อ Trinity ไม่ได้ (${ds.map((x) => `${x.v}:${x.st}${x.protect ? '/ปกป้อง' : ''}`).join(' ')})`,
+  ok: ds[0].unpaid === false && ds[0].arrears === false && ds[0].st !== 'preparing' && ds.slice(1, 3).every((x) => x.unpaid && !x.arrears && x.st === 'preparing' && !x.ok) && ds.slice(3).every((x) => x.arrears && x.st === 'preparing' && x.protect && !x.ok) });
+const bad40 = [];
+for (const k of ['income', 'expenses', 'debt', 'debtStatus', 'emergency', 'horizon', 'risk']) for (const v of opt(k)) {
+  const p = full40({ ...base40, [k]: v }), txt = JSON.stringify([E.metrics(p), E.status(p), E.explainStatus(p), E.statusPlan(p), E.criteria(p)]);
+  if (/NaN|Infinity|undefined|null/.test(JSON.stringify(MAP({ ...base40, [k]: v }))) || /NaN|Infinity/.test(txt)) bad40.push(`${k}:${v}`);
+}
+const p0 = full40({ ...base40, income: 'none' });
+K40.push({ name: `ทุกช่วงคำตอบ (${['income', 'expenses', 'debt', 'debtStatus', 'emergency', 'horizon', 'risk'].reduce((a, k) => a + opt(k).length, 0)} กรณี) ไม่มี NaN/undefined (ผิด: ${bad40.join(', ') || '-'}) · รายได้ "ยังไม่มีรายได้" = 0 → ${E.status(p0).key}`, ok: !bad40.length && p0.income === 0 && E.status(p0).key === 'preparing' });
+const g = (plans) => MAP({ plans }).goal;
+K40.push({ name: `ข้อ 9 → เป้าหมาย: บ้าน/รถ=${g(['home_car'])} · ศึกษาต่อ=${g(['study_move'])} · ไม่มีแผน=${g(['none'])} · อื่นๆ=${g(['other'])} · เลือก [ศึกษาต่อ, บ้าน/รถ] ใช้ข้อแรกในรายการ=${g(['study_move', 'home_car'])}`, ok: g(['home_car']) === 'home' && g(['study_move']) === 'study' && g(['none']) === 'grow' && g(['other']) === 'grow' && g(['study_move', 'home_car']) === 'home' });
+K40.push({ name: `ข้อ 10 → ระยะเวลาเดิม (${opt('horizon').map((v) => MAP({ horizon: v }).horizon).join('/')}) · ข้อ 11 → ปฏิกิริยาเดิม (${opt('risk').map((v) => MAP({ risk: v }).drawdown).join('/')}) · "ยังไม่แน่ใจ" = ระมัดระวังที่สุด`,
+  ok: opt('horizon').every((v) => ['lt1', 'y1_3', 'y3_5', 'gt5'].includes(MAP({ horizon: v }).horizon)) && MAP({ risk: 'unsure' }).drawdown === 'sell_all' && MAP({ risk: 'sell' }).drawdown === 'sell_all' && MAP({ risk: 'plan' }).drawdown === 'hold' });
+K40.push({ name: `ประเภทรายได้/ประสบการณ์ไม่มีในชุดใหม่ → ค่าเริ่มต้นจาก config (${m0.incomeType}/${m0.experience}) · ข้อ 6, 7, 8, 12 ไม่ถูกแปลงไปคำนวณ`, ok: m0.incomeType === AV.default_income_type && m0.experience === AV.default_experience && !['adequacy', 'netWorth', 'emergencyHow', 'riskKnowledge'].some((k) => engFn('mapAssessmentV2ToProfile').includes(`a.${k}`)) });
+K40.push({ name: 'การวัด 3 ระดับไม่อ่านคำตอบชุดใหม่ (status/criteria/score/trinityEligibility ไม่อ้าง assessV2)', ok: ['status', 'criteria', 'score', 'trinityEligibility'].every((n) => !/assessV2|assess_v2/.test(engFn(n))) });
+score('K40_assess_v2_map', K40, (x) => x.ok);
 R._k24 = EDGE.map((c) => ({ name: c.name, status: E.status(c.p).key, score: E.score(c.p).total, actions: E.explainStatus(c.p).actions.map((a) => a.text) }));
 R._k7 = realRes.map((c) => c.name);
 score('K8_real_kb_miss', ['สูตรต้มยำกุ้ง', 'เส้นทางรถเมล์สาย 8', 'วิธีเลี้ยงแมว', 'ผลบอลเมื่อคืน'].map((q) => ({ name: q, r: W.kbSearch(REAL, q) })),
