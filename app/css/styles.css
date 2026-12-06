@@ -520,3 +520,6 @@ details.sess .row { padding: 3px 0; }
 .stress-pyr.shake.played svg { animation: none; }
 @keyframes pyr-shake { 0%,100% { transform: translateX(0) rotate(0); } 20% { transform: translateX(-3px) rotate(-3deg); } 40% { transform: translateX(3px) rotate(3deg); } 60% { transform: translateX(-2px) rotate(-2deg); } 80% { transform: translateX(2px) rotate(1deg); } }
 @media (prefers-reduced-motion: reduce) { .stress-pyr.shake svg { animation: none; } }
+
+/* คอมพิวเตอร์ (เมาส์): แถวชิปเลื่อนแนวนอนไม่ได้ → ขึ้นบรรทัดใหม่แทน · มือถือยังปัดได้ตามเดิม */
+@media (hover: hover) and (pointer: fine) { .chips { flex-wrap: wrap; overflow-x: visible; } }
