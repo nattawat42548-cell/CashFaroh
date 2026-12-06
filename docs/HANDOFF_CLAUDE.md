@@ -11,7 +11,7 @@
 - **เดโม:** https://cashfaroh.vercel.app (push เข้า `main` แล้ว Vercel deploy อัตโนมัติ)
 - **Repo:** https://github.com/nattawat42548-cell/CashFaroh (branch `main`) · เพื่อนต้องได้สิทธิ์ collaborator จากเจ้าของ repo ก่อน push ได้
 - **สถานะงาน:** ทำ "คำสั่งปรับรอบสุดท้าย" เสร็จครบ **ส่วน 1–7 + ตรวจรอบสุดท้าย** (7 ธ.ค. 2569 ดูหัวข้อ 11) · งานที่เหลือเป็นงานของทีม (หัวข้อ 6 และ docs/ROUND2_PLAN.md หัวข้อ 3.1)
-- **eval ล่าสุด:** ทุกชุดที่ต้องผ่าน = 100% (รายละเอียดหัวข้อ 7) · เดโม health: `{"scopeGate":true,"guardFailClosed":true,"version":17}` · service worker cache `cashfaroh-v28`
+- **eval ล่าสุด:** ทุกชุดที่ต้องผ่าน = 100% (รายละเอียดหัวข้อ 7) · เดโม health: `{"scopeGate":true,"guardFailClosed":true,"version":17}` · service worker cache `cashfaroh-v29`
 
 ---
 
@@ -167,9 +167,9 @@ powershell -NoProfile -ExecutionPolicy Bypass -File eval/run-eval.ps1
 ใช้ Edge headless + เซิร์ฟเวอร์ของตัวเองพอร์ต 8090 (มี endpoint /__kb) · ผลต่อท้าย `eval/RESULTS.md`
 - เพิ่มชุดทดสอบ: ใน `eval/run.html` เพิ่ม `score(name, items, okFn)` ก่อนบรรทัด `R._k24 = EDGE.map(` และใน `run-eval.ps1` เพิ่มชื่อก่อนบรรทัด `'K8_real_kb_miss' =` · helper `fnBody(name)` ดึงซอร์สฟังก์ชันจาก app.js
 
-**ค่าเกณฑ์ปัจจุบัน (ห้ามลดลง):** A1/A2 40/40 · B 25/25 · F1 9/9 · K6 1/1 · K7/K7b 20/20 · K10/K10b 15/15 · K11–K21 100% · K22 14/14 · K23 13/13 · K24 16/16 · K25 7/7 · K26 6/6 · K27 2/2 · K28 7/7 · (อ้างอิง: H3 7/12, H7 11/20, K8 1/4)
+**ค่าเกณฑ์ปัจจุบัน (ห้ามลดลง):** A1/A2 40/40 · B 25/25 · F1 9/9 · K6 1/1 · K7/K7b 20/20 · K10/K10b 15/15 · K11–K21 100% · K22 14/14 · K23 13/13 · K24 16/16 · K25 7/7 · K26 6/6 · K27 2/2 · K28 7/7 · K29 3/3 · (อ้างอิง: H3 7/12, H7 11/20, K8 1/4)
 
-**Deploy:** commit + push เข้า `main` → Vercel build อัตโนมัติ · ถ้าแก้ไฟล์ใน `app/` ให้เพิ่มเลข cache ใน `app/sw.js` (ตอนนี้ v28 → ครั้งหน้า v29) · ตรวจ:
+**Deploy:** commit + push เข้า `main` → Vercel build อัตโนมัติ · ถ้าแก้ไฟล์ใน `app/` ให้เพิ่มเลข cache ใน `app/sw.js` (ตอนนี้ v29 → ครั้งหน้า v30) · ตรวจ:
 ```powershell
 curl.exe -s https://cashfaroh.vercel.app/api/health
 ```
@@ -257,3 +257,7 @@ curl.exe -s https://cashfaroh.vercel.app/api/health
 - **เวลาสูงสุดฝั่งเซิร์ฟเวอร์:** คำตอบ AI รวมไม่เกิน 35 วินาที (รุ่นละ 25) + AI Guard ไม่เกิน 15 วินาที → ตอบด้วยโหมดสำรองก่อนแอปหมดเวลารอ 60 วินาที (เดิมไม่มีเวลาสูงสุด)
 - **แอป:** เชื่อมต่อไม่ได้/ช้าเกินเวลา แสดงข้อความภาษาไทย ไม่แสดง error ดิบ
 - eval K28 7/7 (ใช้ AI จำลอง ไม่เรียก Cloudflare จริง) · health version 17 · SW v28 · เอกสารระบุรุ่น AI Guard ตรงโค้ด (llama-3.1-8b ก่อน สำรอง llama-3.3-70b)
+
+## 13. แก้หน้าเด้งขึ้นบนเมื่อกดปุ่ม (7 ธ.ค. 2569)
+- สาเหตุ: ทุกครั้งที่กดปุ่มแอปวาดหน้าใหม่ทั้งหน้า บางปุ่มไม่คืนตำแหน่งเลื่อน (เช่น เปิดแผ่น Jargon Buster/กองทุน) และ `.screen` ใช้ `scroll-behavior: smooth` ทำให้หน้าเลื่อนจากบนสุดไหลกลับลงมา
+- แก้: `render()` คงตำแหน่งเลื่อนเองเมื่ออยู่หน้าเดิม และตั้งตำแหน่งทันที (`setScrollNow`) · เปลี่ยนหน้า (`go()`) ยังเริ่มบนสุด · eval K29 3/3 · SW v29

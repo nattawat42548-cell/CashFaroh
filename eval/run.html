@@ -337,6 +337,12 @@ r28 = await chatWith(fakeAI(quota, quota));
 K28.push({ name: 'โควตาหมดตั้งแต่ต้น → ข้อความโควตา (รีเซ็ต 07:00 น.) + โหมดสำรอง', ok: /โควตา AI ฟรีของวันนี้หมดแล้ว/.test(r28.aiError || '') && /สรุปสั้นจากเอกสารต้นทาง/.test(r28.markdown || '') });
 K28.push({ name: 'แอป: เชื่อมต่อไม่ได้/ช้าเกิน 60 วินาที → ข้อความภาษาไทยที่เข้าใจได้ ไม่แสดงข้อความ error ดิบ', ok: /AbortError/.test(COACHSRC) && /ยังถาม AI ฟาโรห์ไม่ได้/.test(COACHSRC) && !/body: escH\(String\(e\.message \|\| e\)\)/.test(COACHSRC) });
 score('K28_ai_resilience', K28, (x) => x.ok);
+// K29 · กดปุ่มแล้วหน้าไม่เด้งขึ้นบน: render() คงตำแหน่งเลื่อนเมื่ออยู่หน้าเดิม และตั้งตำแหน่งทันที (ไม่ smooth) · เปลี่ยนหน้าแล้วขึ้นบนสุด
+const K29 = [], RSRC = fnBody('render'), SSRC = fnBody('setScrollNow');
+K29.push({ name: 'render() เก็บตำแหน่งเลื่อนเมื่ออยู่หน้าเดิม แล้วคืนค่าด้วย setScrollNow', ok: /route === renderedRoute/.test(RSRC) && /setScrollNow\(y\)/.test(RSRC) });
+K29.push({ name: 'setScrollNow ปิด scroll-behavior: smooth ชั่วคราว (ไม่เห็นหน้าเด้งแล้วไหลกลับ)', ok: /scrollBehavior = 'auto'/.test(SSRC) && /scrollTop = y/.test(SSRC) });
+K29.push({ name: 'go() เปลี่ยนหน้าแล้วเริ่มบนสุด', ok: /renderedRoute = null; render\(\)[^\n]*scrollTop = 0/.test(APPSRC) });
+score('K29_scroll_kept', K29, (x) => x.ok);
 R._k24 = EDGE.map((c) => ({ name: c.name, status: E.status(c.p).key, score: E.score(c.p).total, actions: E.explainStatus(c.p).actions.map((a) => a.text) }));
 R._k7 = realRes.map((c) => c.name);
 score('K8_real_kb_miss', ['สูตรต้มยำกุ้ง', 'เส้นทางรถเมล์สาย 8', 'วิธีเลี้ยงแมว', 'ผลบอลเมื่อคืน'].map((q) => ({ name: q, r: W.kbSearch(REAL, q) })),

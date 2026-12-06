@@ -90,7 +90,7 @@
   let route = 'home';
   const sheetState = { open: null };
 
-  function go(r) { if (r !== route) trinityTick = false; route = r; render(); const sc = document.querySelector('.screen'); if (sc) sc.scrollTop = 0; }
+  function go(r) { if (r !== route) trinityTick = false; route = r; renderedRoute = null; render(); const sc = document.querySelector('.screen'); if (sc) sc.scrollTop = 0; }
   window.addEventListener('hashchange', () => {
     const r = location.hash.slice(1);
     if (r && r !== route && SCREENS[r]) { if (r === 'assess') startAssess(); go(r); }
@@ -932,11 +932,22 @@
 
   /* =================== Render =================== */
   const SCREENS = { home, health, assess, learn, coach, discover, sim, ready, trinity, settings };
+  let renderedRoute = null;
+  /** ตั้งตำแหน่งเลื่อนทันที (ปิด scroll-behavior: smooth ชั่วคราว ไม่งั้นจะเห็นหน้าเด้งขึ้นบนแล้วไหลกลับลงมา) */
+  function setScrollNow(y) {
+    const n = document.querySelector('.screen'); if (!n) return;
+    n.style.scrollBehavior = 'auto'; n.scrollTop = y;
+    requestAnimationFrame(() => { n.style.scrollBehavior = ''; });
+  }
   function render() {
-    if (!S.onboarded) { $app.innerHTML = welcome(); return; }
+    if (!S.onboarded) { renderedRoute = null; $app.innerHTML = welcome(); return; }
     const fn = SCREENS[route] || home;
     const showNav = route !== 'assess';
+    // อยู่หน้าเดิม (กดปุ่ม เปิด/ปิดแผ่นข้อมูล ติ๊กช่อง) → คงตำแหน่งเลื่อนไว้ ไม่เด้งกลับด้านบน · เปลี่ยนหน้า → go() เลื่อนไปบนสุดเอง
+    const old = route === renderedRoute ? document.querySelector('.screen') : null, y = old ? old.scrollTop : 0;
     $app.innerHTML = `<main class="screen" data-route="${route}">${fn()}</main>${showNav ? nav() : ''}${sheetHTML()}`;
+    renderedRoute = route;
+    if (y) setScrollNow(y);
     if (location.hash.slice(1) !== route) history.replaceState(null, '', '#' + route);
   }
 
@@ -964,7 +975,7 @@
     if (d.act === 'close-bg' && e.target !== t) return;
     if (d.go) { sheetState.open = null; if (d.go === 'assess') startAssess(); return go(d.go); }
     if (d.ask) { sheetState.open = null; return askCoach(d.ask); }
-    if (d.why) { const i = +d.why; openWhy.has(i) ? openWhy.delete(i) : openWhy.add(i); const y = document.querySelector('.screen').scrollTop; render(); document.querySelector('.screen').scrollTop = y; return; }
+    if (d.why) { const i = +d.why; openWhy.has(i) ? openWhy.delete(i) : openWhy.add(i); return render(); }
     if (d.jargon) return openSheet({ type: 'jargon', key: d.jargon });
     if (d.fund) {
       const f = D.funds.find((x) => x.id === d.fund);
@@ -1046,7 +1057,7 @@
       case 'w-assess': S.onboarded = true; save(); startAssess(); return go('assess');
     }
   });
-  function keepScroll() { const sc = document.querySelector('.screen'); const y = sc ? sc.scrollTop : 0; render(); const n = document.querySelector('.screen'); if (n) n.scrollTop = y; }
+  function keepScroll() { render(); } // render() คงตำแหน่งเลื่อนเองเมื่ออยู่หน้าเดิม
 
   $app.addEventListener('change', (e) => {
     const t = e.target;
