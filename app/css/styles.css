@@ -667,3 +667,9 @@ details.sess .row { padding: 3px 0; }
 .q-total b { margin-left: auto; font-size: 18px; font-family: 'Outfit', sans-serif; }
 @media (prefers-reduced-motion: reduce) { .q-card { transition: none; } }
 .v12-invite { margin-bottom: 12px; }
+/* กรอบตัวเลขจริง (ผ่อนหนี้ / เงินสำรอง) เด้งใต้ช่วงที่เลือก + ปุ่ม "ทำไมถามข้อนี้?" */
+.q-xbox { padding: 10px 12px; border-radius: 12px; background: #FFF4E3; border: 1px dashed var(--line); }
+.q-xnote:empty { display: none; }
+.q-xnote { color: var(--lapis); }
+.q-why-btn { display: inline-block; margin: 2px 0 6px; font-size: 12.5px; }
+.q-why { margin: 0 0 8px; padding: 8px 10px; border-radius: 10px; background: var(--sand-2, #FFF4E3); }

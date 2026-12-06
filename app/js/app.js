@@ -250,7 +250,7 @@
       <button class="tile" style="--c:var(--gold)" data-go="discover"><span class="ic">${I.invest}</span><b>Discover</b><span>หมวดการลงทุน + Jargon Buster</span></button>
       <button class="tile" style="--c:var(--green)" data-go="sim"><span class="ic">${I.sim}</span><b>Simulator</b><span>คุณ vs Financial Twin</span></button>
     </div>
-    <div class="callout gold small" style="margin-top:14px">⏰ ${due == null ? 'ยังไม่เคยทำแบบประเมิน 8 ข้อ (ประมาณ 2 นาที) ลองทำเพื่อให้ผลแม่นขึ้น' : `ประเมินใหม่อีก ${due} วัน (ทุก ${C.reassess_months} เดือน)`} <button class="link" data-go="assess">ทำแบบประเมิน →</button></div>`;
+    <div class="callout gold small" style="margin-top:14px">⏰ ${due == null ? `ยังไม่เคยทำแบบประเมิน ${D.questions.length} ข้อ (ประมาณ ${assessMinutes()} นาที) ลองทำเพื่อให้ผลแม่นขึ้น` : `ประเมินใหม่อีก ${due} วัน (ทุก ${C.reassess_months} เดือน)`} <button class="link" data-go="assess">ทำแบบประเมิน →</button></div>`;
   }
 
   /* =================== HEALTH CHECK =================== */
@@ -315,11 +315,13 @@
       <button class="btn btn-green btn-block" type="submit">บันทึกและคำนวณใหม่</button></form>`;
   }
 
-  /* =================== ASSESSMENT (8 ข้อ · 4 หน้า หน้าละ 2 ข้อ แบบเลื่อนลง ≈ 2 นาที) ===================
+  /* =================== ASSESSMENT (9 ข้อ · 5 หน้า หน้าละ 2 ข้อ แบบเลื่อนลง ≈ 3 นาที) ===================
    * ตรรกะคำนวณ/เกณฑ์อยู่ใน engine.js + config.js เหมือนเดิม · หน้านี้แค่เก็บคำตอบแล้วแปลงเป็นค่าโปรไฟล์ชุดเดิม
    * คำตอบที่ยังทำไม่จบเก็บใน S.assessDraft (localStorage 'cashfaroh.v1') → ปิดแอปแล้วกลับมาทำต่อได้ */
   const QK = Object.fromEntries(D.questions.map((q) => [q.key, q]));
-  const AS = { page: 0, ans: {}, multi: {}, exact: '', parts: {}, detail: '', pre: {}, done: false };
+  const AS = { page: 0, ans: {}, multi: {}, exact: {}, parts: {}, detail: '', pre: {}, done: false, note: {} };
+  // ตัวเลขจริงที่กรอกเอง (ไม่บังคับ): income = ช่องเดิม · debt / liquid = กรอบเด้งใต้ช่วงที่เลือก (exactBox)
+  const EXACT_KEYS = ['income', 'debt', 'liquid'];
   const DRAFT_KEYS = ['page', 'ans', 'multi', 'exact', 'parts', 'detail'];
   /** ตัวเลือกที่ตรงกับโปรไฟล์ปัจจุบัน (ทำซ้ำได้เร็ว) */
   function matchOption(options, key, p) {
@@ -353,16 +355,20 @@
     return { fund: ['fund'], stock: ['stock'], multi: ['fund', 'stock'] }[p.experience] || [];
   }
   const partsSum = (parts) => Object.values(parts || {}).reduce((a, v) => a + (Math.max(0, Math.round(+v || 0))), 0);
-  const exactNum = () => Math.max(0, Math.round(+String(AS.exact || '').replace(/[^\d.]/g, '') || 0));
+  const exactRaw = (k = 'income') => String((AS.exact || {})[k] || '').replace(/[^\d]/g, '');
+  const exactNum = (k = 'income') => Math.max(0, Math.round(+exactRaw(k) || 0));
+  const hasExact = (k) => exactRaw(k) !== '';
+  /** ช่วงที่ตัวเลขนี้อยู่ (ลำดับตัวเลือก) · -1 = ไม่อยู่ในช่วงใด */
+  const rangeOf = (k, n) => matchOption(QK[k].options, k, { [k]: n });
   function startAssess() {
     const p = P();
-    Object.assign(AS, { page: 0, ans: {}, multi: {}, exact: '', parts: {}, detail: p.incomeDetail || '', pre: {}, done: false });
+    Object.assign(AS, { page: 0, ans: {}, multi: {}, exact: {}, parts: {}, detail: p.incomeDetail || '', pre: {}, done: false, note: {} });
     if (S.lastAssessed) {
-      ['income', 'debt', 'liquid', 'horizon', 'drawdown'].forEach((k) => { const i = matchOption(QK[k].options, k, p); if (i >= 0) AS.ans[k] = i; });
+      ['income', 'debt', 'adequacy', 'liquid', 'horizon', 'drawdown'].forEach((k) => { const i = matchOption(QK[k].options, k, p); if (i >= 0) AS.ans[k] = i; });
       const ds = matchOption(QK.debt.sub.options, null, p); if (ds >= 0) AS.ans.debtStatus = ds;
       AS.multi.incomeType = incomeSourcesOf(p);
       // ตัวเลขจริงที่แก้ไว้ในหน้าสุขภาพการเงิน (ไม่ใช่ค่ากลางของช่วง) → แสดงในช่องกรอกเอง
-      if (AS.ans.income != null && +p.income !== QK.income.options[AS.ans.income].set.income) AS.exact = String(Math.round(+p.income || 0));
+      EXACT_KEYS.forEach((k) => { if (AS.ans[k] != null && +p[k] !== QK[k].options[AS.ans[k]].set[k]) AS.exact[k] = String(Math.round(+p[k] || 0)); });
       const ep = p.expenseParts && partsSum(p.expenseParts) === Math.round(+p.expenses || 0) ? p.expenseParts : (+p.expenses > 0 ? { other: Math.round(+p.expenses) } : {});
       AS.parts = { ...ep };
       if (p.experience) { AS.ans.expHas = p.experience === 'none' ? 0 : 1; AS.multi.experienceTypes = experienceTypesOf(p); }
@@ -371,6 +377,7 @@
     // คำตอบที่ค้างไว้ (ยังไม่กดดูผล) → ทำต่อจากเดิม
     const dr = S.assessDraft;
     if (dr && Date.now() - (dr.t || 0) < 7 * 864e5) DRAFT_KEYS.forEach((k) => { if (dr[k] != null) AS[k] = JSON.parse(JSON.stringify(dr[k])); });
+    if (typeof AS.exact !== 'object' || !AS.exact) AS.exact = AS.exact ? { income: String(AS.exact) } : {}; // คำตอบค้างรูปแบบเดิม (รายได้ช่องเดียว)
     AS.page = Math.min(Math.max(0, AS.page | 0), D.assessPages.length - 1);
   }
   function saveDraft() {
@@ -413,10 +420,15 @@
       }
       default: {
         const debtZero = q.key === 'debt' && v != null && q.options[v].set.debt === 0;
+        // กรอบตัวเลขจริง: เด้งใต้ช่วงที่เลือก · ตัวเลือกที่เป็น 0 (ไม่มีหนี้) ไม่มีกรอบ
+        const xBox = q.exactBox && v != null && q.options[v].set[q.key] > 0 ? `<label class="q-detail q-exact q-xbox" for="qx-${q.key}"><span class="small"><b>ใส่ตัวเลขจริง (บาท)</b> <span class="tiny">— ไม่ใส่ก็ได้ (ไม่ใส่ = ใช้ค่ากลางของช่วง ${fmt(q.options[v].set[q.key])} บาท)</span></span>
+            <input id="qx-${q.key}" type="text" inputmode="numeric" placeholder="เช่น ${fmt(q.options[v].set[q.key])}" value="${hasExact(q.key) ? fmt(exactNum(q.key)) : ''}" data-qx="${q.key}" autocomplete="off" aria-describedby="qxn-${q.key}">
+            <span class="tiny q-xnote" id="qxn-${q.key}" role="status" aria-live="polite">${esc(AS.note[q.key] || '')}</span></label>` : '';
         return `${q.unit ? `<p class="tiny q-note">หน่วย: ${q.unit} · เลือกช่วงที่ใกล้เคียง</p>` : ''}
-          <div class="opt-grid ${q.options.length > 4 ? 'two' : ''}">${q.options.map((o, k) => optBtn(`data-qo="${q.key}:${k}"`, v === k, o.l, o.ex)).join('')}</div>
+          <div class="opt-grid ${q.options.length > 4 && !q.why ? 'two' : ''}">${q.options.map((o, k) => optBtn(`data-qo="${q.key}:${k}"`, v === k, o.l, o.ex)).join('')}</div>
+          ${xBox}
           ${q.exact ? `<label class="q-detail q-exact" for="q-exact"><span class="small"><b>หรือกรอกตัวเลขเอง</b> <span class="tiny">(ไม่บังคับ · ถ้ากรอก ใช้ตัวเลขนี้แทนค่ากลางของช่วง)</span></span>
-            <input id="q-exact" type="text" inputmode="numeric" placeholder="เช่น 23,500" value="${AS.exact ? fmt(exactNum()) : ''}" data-qexact="1" autocomplete="off"></label>` : ''}
+            <input id="q-exact" type="text" inputmode="numeric" placeholder="เช่น 23,500" value="${hasExact('income') ? fmt(exactNum()) : ''}" data-qexact="1" autocomplete="off"></label>` : ''}
           ${q.sub ? `<div class="q-sub"><div class="small"><b>${q.sub.q}</b></div>
             <div class="opt-grid">${q.sub.options.map((o, k) => optBtn(`data-qo="${q.sub.key}:${k}"`, AS.ans[q.sub.key] === k, o.l)).join('')}</div>
             ${debtZero ? '<p class="tiny debt-zero-hint" style="margin-top:8px">ℹ️ คุณตอบว่าไม่มีหนี้ผ่อน · ถ้าไม่มีหนี้บัตรค้างหรือหนี้ค้างชำระ ให้เลือกข้อแรก "ไม่มี จ่ายครบทุกงวด"</p>' : ''}</div>` : ''}`;
@@ -431,7 +443,7 @@
     if (AS.done) return assessResult();
     const pages = D.assessPages.length, keys = D.assessPages[AS.page], qs = keys.map((k) => QK[k]), sec = D.sections.find((s) => s.id === qs[0].sec);
     const pr = assessProgress(), last = AS.page === pages - 1;
-    return `${hero({ eyebrow: `แบบประเมินความพร้อม · หน้า ${AS.page + 1}/${pages} · ข้อ ${qs[0].n}–${qs[qs.length - 1].n} จาก ${pr.total}`, title: `${sec.icon} ${sec.name}`, back: 'home' })}
+    return `${hero({ eyebrow: `แบบประเมินความพร้อม · หน้า ${AS.page + 1}/${pages} · ข้อ ${qs.length > 1 ? `${qs[0].n}–${qs[qs.length - 1].n}` : qs[0].n} จาก ${pr.total}`, title: `${sec.icon} ${sec.name}`, back: 'home' })}
       <section class="card lift egypt q-head">
         <div class="q-steps" aria-hidden="true">${D.assessPages.map((_, i) => `<i class="${i < AS.page ? 'on' : i === AS.page ? 'cur' : ''}"></i>`).join('')}</div>
         <div class="q-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${pr.total}" aria-valuenow="${pr.done}" aria-label="ความคืบหน้า"><i style="width:${(pr.done / pr.total) * 100}%"></i></div>
@@ -441,6 +453,7 @@
         <div class="q-num">ข้อ ${q.n}/${pr.total}<span class="q-ok" aria-hidden="true">✓</span></div>
         <div class="q-title" id="qt-${q.key}">${q.q}</div>
         ${q.desc ? `<p class="small q-desc">${q.desc}</p>` : ''}
+        ${q.why ? `<button class="link tiny q-why-btn" data-qwhy="${q.key}" aria-expanded="false" aria-controls="qw-${q.key}">ทำไมถามข้อนี้?</button><p class="tiny q-why" id="qw-${q.key}" hidden>${esc(q.why)}</p>` : ''}
         ${qBody(q)}
         ${q.hint ? `<p class="tiny" style="margin-top:8px">💡 ${q.hint}</p>` : ''}
       </section>`).join('')}
@@ -448,7 +461,7 @@
         <button class="btn btn-ghost" data-act="qprev" ${AS.page === 0 ? 'disabled' : ''}>← ย้อนกลับ</button>
         <button class="btn btn-gold" data-act="qnext" id="qnext" ${pr.pageOk ? '' : 'disabled'}>${last ? 'ดูผลลัพธ์ ✓' : 'หน้าถัดไป →'}</button>
       </div>
-      <p class="tiny q-need" style="text-align:center;margin-top:8px" ${pr.pageOk ? 'hidden' : ''}>ตอบให้ครบ 2 ข้อในหน้านี้ก่อน จึงไปหน้าถัดไปได้</p>
+      <p class="tiny q-need" style="text-align:center;margin-top:8px" ${pr.pageOk ? 'hidden' : ''}>${keys.length > 1 ? `ตอบให้ครบ ${keys.length} ข้อในหน้านี้ก่อน จึงไปหน้าถัดไปได้` : 'ตอบข้อนี้ก่อน จึงดูผลลัพธ์ได้'}</p>
       <p class="tiny" style="text-align:center;margin-top:12px">${pr.total} ข้อ ${pages} หน้า ใช้เวลาประมาณ ${Math.ceil((pr.total * D.SECONDS_PER_QUESTION) / 60)} นาที · ควิซความรู้อยู่ในหน้าบทเรียน · Suitability ทำเมื่อถึง Investing Ready</p>`;
   }
   /** อัปเดตแถบความคืบหน้า/ปุ่มถัดไป โดยไม่วาดหน้าใหม่ (ระหว่างพิมพ์ตัวเลข ช่องกรอกไม่หลุดโฟกัส) */
@@ -473,13 +486,20 @@
     // ข้อที่ไม่ได้เปลี่ยนคำตอบ เก็บตัวเลขเดิมไว้ (อาจเป็นตัวเลขจริงที่แก้ในหน้าสุขภาพการเงิน)
     const src = AS.multi.incomeType || [];
     if (!same(src, pre.multi.incomeType) || p.incomeType == null) { p.incomeType = incomeTypeOf(src); p.incomeSources = [...src]; }
-    if (exactNum() > 0) { if (AS.exact !== pre.exact || AS.ans.income !== pre.ans.income) p.income = exactNum(); }
-    else if (AS.ans.income !== pre.ans.income || pre.exact) Object.assign(p, QK.income.options[AS.ans.income].set);
+    const pex = pre.exact || {};
+    if (exactNum() > 0) { if (exactRaw('income') !== String(pex.income || '').replace(/[^\d]/g, '') || AS.ans.income !== pre.ans.income) p.income = exactNum(); }
+    else if (AS.ans.income !== pre.ans.income || pex.income) Object.assign(p, QK.income.options[AS.ans.income].set);
+    // ผ่อนหนี้ / เงินสำรอง: ตัวเลขจริงที่กรอก (0 ได้) · ไม่กรอก = ค่าตัวแทนของช่วง
+    ['debt', 'liquid'].forEach((k) => {
+      const opt = QK[k].options[AS.ans[k]], changed = AS.ans[k] !== pre.ans[k] || exactRaw(k) !== String(pex[k] || '').replace(/[^\d]/g, '');
+      if (!changed) return;
+      p[k] = hasExact(k) && opt.set[k] > 0 ? exactNum(k) : opt.set[k];
+    });
     if (!same(AS.parts, pre.parts)) {
       const parts = Object.fromEntries(Object.entries(AS.parts).map(([k, v]) => [k, Math.max(0, Math.round(+v || 0))]).filter(([, v]) => v > 0));
       p.expenses = partsSum(parts); p.expenseParts = parts;
     }
-    ['debt', 'liquid', 'horizon', 'drawdown'].forEach((k) => { if (AS.ans[k] !== pre.ans[k]) Object.assign(p, QK[k].options[AS.ans[k]].set); });
+    ['adequacy', 'horizon', 'drawdown'].forEach((k) => { if (AS.ans[k] !== pre.ans[k] || p[k] == null) Object.assign(p, QK[k].options[AS.ans[k]].set); });
     if (AS.ans.debtStatus !== pre.ans.debtStatus) Object.assign(p, QK.debt.sub.options[AS.ans.debtStatus].set);
     const types = AS.ans.expHas === 1 ? (AS.multi.experienceTypes || []) : [];
     if (AS.ans.expHas !== pre.ans.expHas || !same(types, pre.multi.experienceTypes || [])) { p.experience = experienceOf(AS.ans.expHas, types); p.experienceTypes = types; }
@@ -1243,7 +1263,7 @@
       <p class="lead">แอปทั่วไปถามว่า "อยากซื้ออะไร" แต่เราถามว่า <b>"วันนี้คุณพร้อมสร้างความมั่งคั่งแล้วหรือยัง?"</b> มาก่อพีระมิดการเงินของคุณทีละขั้น ตั้งแต่ฐานไปจนถึงยอดทองคำ</p>
       <div class="w-card">
         <label class="consent" style="border:0;padding:0;background:none"><input type="checkbox" id="wconsent" ${S.consent ? 'checked' : ''}><span class="small">ฉันยินยอมให้แอปใช้ข้อมูลการเงินที่ฉันกรอก เพื่อวิเคราะห์ความพร้อม (เก็บในเครื่องเท่านั้น ตาม PDPA)</span></label>
-        <button class="btn btn-gold btn-block" style="margin-top:12px" data-act="w-assess" ${S.consent ? '' : 'disabled'}>เริ่มประเมินความพร้อม (ประมาณ 2 นาที)</button>
+        <button class="btn btn-gold btn-block" style="margin-top:12px" data-act="w-assess" ${S.consent ? '' : 'disabled'}>เริ่มประเมินความพร้อม (ประมาณ ${assessMinutes()} นาที)</button>
         <button class="btn btn-ghost btn-block" style="margin-top:8px" data-act="w-demo" ${S.consent ? '' : 'disabled'}>ลองด้วยข้อมูลตัวอย่างก่อน</button>
       </div>
     </div>`;
@@ -1321,7 +1341,7 @@
 
   /* =================== Events =================== */
   $app.addEventListener('click', (e) => {
-    const t = e.target.closest('[data-go],[data-act],[data-ask],[data-why],[data-jargon],[data-fund],[data-qo],[data-qm],[data-ftype],[data-extra],[data-ret],[data-persona],[data-suit],[data-lq],[data-pq],[data-lesson],[data-dcat],[data-cls],[data-layer],[data-cguess],[data-xstart],[data-xgo],[data-xfin],[data-xclose],[data-xclip],[data-xpick],[data-xscam]');
+    const t = e.target.closest('[data-qwhy],[data-go],[data-act],[data-ask],[data-why],[data-jargon],[data-fund],[data-qo],[data-qm],[data-ftype],[data-extra],[data-ret],[data-persona],[data-suit],[data-lq],[data-pq],[data-lesson],[data-dcat],[data-cls],[data-layer],[data-cguess],[data-xstart],[data-xgo],[data-xfin],[data-xclose],[data-xclip],[data-xpick],[data-xscam]');
     if (!t) return;
     const d = t.dataset;
     // อนิเมชั่นอธิบายในหน้าลงทุน
@@ -1386,10 +1406,11 @@
       S.tasksDone = {}; S.chat = []; S.readyConsent = false; S.trinityShare = null; trinityTick = false; S.skipAck = {}; delete S.assessDraft; save(); toast('เปลี่ยนเป็น ' + D.personas[d.persona].label); return go('home');
     }
     if (d.suit) { P().riskLevel = +d.suit; P().suitabilityDone = true; save(); sheetState.open = null; toast(`บันทึกผล: รับความเสี่ยงได้ระดับ ${d.suit}`); return render(); }
+    if (d.qwhy) { const w = document.getElementById('qw-' + d.qwhy); if (w) { w.hidden = !w.hidden; t.setAttribute('aria-expanded', String(!w.hidden)); } return; }
     if (d.qo !== undefined) { // ปุ่มเลือกข้อเดียว: "key:ลำดับตัวเลือก"
       const [key, k] = d.qo.split(':');
       AS.ans[key] = +k;
-      if (key === 'income') AS.exact = ''; // เลือกช่วง → ล้างตัวเลขที่กรอกเอง
+      if (EXACT_KEYS.includes(key)) { delete AS.exact[key]; delete AS.note[key]; } // เลือกช่วง → ล้างตัวเลขที่กรอกเอง
       if (key === 'expHas' && +k === 0) AS.multi.experienceTypes = [];
       saveDraft(); keepScroll();
       return assessScrollNext({ debtStatus: 'debt', expHas: 'experience' }[key] || key);
@@ -1461,13 +1482,33 @@
 
   // ช่องพิมพ์อาชีพในแบบประเมิน: เก็บค่าระหว่างพิมพ์ ไม่วาดหน้าใหม่ (ไม่ให้เคอร์เซอร์หลุด)
   $app.addEventListener('input', (e) => {
+    // กรอบตัวเลขจริง (ผ่อนหนี้ / เงินสำรอง): ตัวเลขเท่านั้น ไม่รับค่าติดลบ · นอกช่วงที่เลือก → ย้ายการเลือกไปช่วงที่ตรง พร้อมบอกผู้ใช้
+    if (e.target.dataset && e.target.dataset.qx) {
+      const k = e.target.dataset.qx, el = e.target, neg = /-/.test(el.value), digits = el.value.replace(/[^\d]/g, '').slice(0, 9);
+      const f = digits ? fmt(+digits) : '';
+      if (el.value !== f) { const pos = el.value.length - (el.selectionEnd ?? el.value.length); el.value = f; try { const c = Math.max(0, f.length - pos); el.setSelectionRange(c, c); } catch { /* ไม่ใช่ทุกเบราว์เซอร์ */ } }
+      AS.exact[k] = digits;
+      let note = neg ? 'ไม่รับค่าติดลบ ใส่ได้เฉพาะตัวเลข 0 ขึ้นไป' : '';
+      if (digits) {
+        const n = +digits, i = rangeOf(k, n);
+        if (i >= 0 && i !== AS.ans[k]) {
+          AS.ans[k] = i;
+          note = `ตัวเลข ${fmt(n)} บาท อยู่ในช่วง "${QK[k].options[i].l}" จึงเปลี่ยนช่วงที่เลือกให้แล้ว`;
+          document.querySelectorAll(`[data-qo^="${k}:"]`).forEach((b) => { const on = +b.dataset.qo.split(':')[1] === i; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+        }
+      }
+      if (note) AS.note[k] = note; else if (!digits) delete AS.note[k];
+      const nt = document.getElementById('qxn-' + k); if (nt) nt.textContent = AS.note[k] || '';
+      saveDraft(); assessPatch();
+      return;
+    }
     if (e.target.dataset && e.target.dataset.qdetail) { AS.detail = e.target.value; saveDraft(); }
     // แบบประเมิน: ตัวเลขรายได้ที่กรอกเอง / รายจ่ายแยกหมวด → อัปเดตยอดรวมและแถบความคืบหน้า (ไม่วาดหน้าใหม่)
     if (e.target.dataset && (e.target.dataset.qexact || e.target.dataset.qpart)) {
       const raw = e.target.value.replace(/[^\d]/g, '').slice(0, 9);
       if (e.target.value !== raw && !e.target.dataset.qexact) e.target.value = raw;
       if (e.target.dataset.qexact) {
-        AS.exact = raw;
+        AS.exact.income = raw;
         const n = exactNum(), k = n > 0 ? matchOption(QK.income.options, 'income', { income: n }) : -1;
         if (n > 0) AS.ans.income = k >= 0 ? k : undefined;
         if (AS.ans.income === undefined) delete AS.ans.income;

@@ -1,9 +1,9 @@
 /* =========================================================================
- * CashFaroh: ข้อมูลคงที่ (แบบประเมิน 8 ข้อ 4 หน้า, ควิซบทเรียน, กองทุนตัวอย่าง, Jargon, Persona)
+ * CashFaroh: ข้อมูลคงที่ (แบบประเมิน 9 ข้อ 5 หน้า, ควิซบทเรียน, กองทุนตัวอย่าง, Jargon, Persona)
  * กองทุนทั้งหมดเป็น "ข้อมูลสมมติเพื่อสาธิต" ไม่ใช่กองทุนจริง
  * ========================================================================= */
 window.CF_DATA = (function () {
-  /* ---------- แบบประเมิน 8 ข้อ · 4 หน้า หน้าละ 2 ข้อ (docs/ASSESSMENT.md) ----------
+  /* ---------- แบบประเมิน 9 ข้อ · 5 หน้า หน้าละ 2 ข้อ (docs/ASSESSMENT.md) ----------
    * ข้อที่เป็นตัวเลขให้เลือก "ช่วง" แล้วใช้ค่ากลางของช่วงคำนวณ (แก้เป็นตัวเลขจริงได้ในหน้าสุขภาพการเงิน)
    * option = { l: ข้อความ, set: ค่าที่บันทึกลงโปรไฟล์, range?: [ต่ำสุด, ไม่ถึง] ใช้เลือกช่วงเดิมให้อัตโนมัติ, ex?: ตัวอย่างประกอบ }
    * kind: multi = ติ๊กได้หลายข้อ · range = ปุ่มช่วงตัวเลข (exact = กรอกตัวเลขเองได้) · parts = กรอกแยกหมวดแล้วรวม
@@ -12,8 +12,9 @@ window.CF_DATA = (function () {
   const sections = [
     { id: 1, name: 'รายได้', icon: '𓋹' },
     { id: 2, name: 'รายจ่ายและภาระหนี้', icon: '𓌀' },
-    { id: 3, name: 'เงินสำรองและเป้าหมาย', icon: '𓊝' },
-    { id: 4, name: 'ประสบการณ์และความเสี่ยง', icon: '𓂀' },
+    { id: 3, name: 'กระแสเงินสดและเงินสำรอง', icon: '𓊝' },
+    { id: 4, name: 'เป้าหมายและประสบการณ์', icon: '𓇳' },
+    { id: 5, name: 'ความเสี่ยง', icon: '𓂀' },
   ];
   const R = (key, rows) => rows.map(([l, v, lo, hi]) => ({ l, set: { [key]: v }, range: [lo, hi] }));
   const O = (key, rows) => rows.map(([v, l, ex]) => ({ l, set: { [key]: v }, ...(ex ? { ex } : {}) }));
@@ -34,34 +35,39 @@ window.CF_DATA = (function () {
     { n: 3, sec: 2, key: 'expenses', kind: 'parts', q: 'รายจ่ายจำเป็นต่อเดือน แยกหมวดคร่าวๆ', unit: 'บาท/เดือน',
       hint: 'กรอกเฉพาะหมวดที่มี ไม่ต้องเป๊ะ · ไม่รวมเงินผ่อนหนี้ (ถามในข้อถัดไป)',
       parts: [{ k: 'home', l: 'ที่พัก', ex: 'ค่าเช่า ค่าน้ำไฟ' }, { k: 'food', l: 'อาหาร', ex: 'อาหาร ของใช้' }, { k: 'travel', l: 'เดินทาง', ex: 'ค่ารถ น้ำมัน' }, { k: 'other', l: 'อื่นๆ', ex: 'โทรศัพท์ ส่งให้ครอบครัว ประกัน' }] },
-    { n: 4, sec: 2, key: 'debt', kind: 'range', q: 'ยอดผ่อนหนี้รวมต่อเดือน ณ ปัจจุบัน', unit: 'บาท/เดือน', hint: 'บ้าน รถ บัตรเครดิต สินเชื่อส่วนบุคคล กยศ.',
+    { n: 4, sec: 2, key: 'debt', kind: 'range', exactBox: true, q: 'ยอดผ่อนหนี้รวมต่อเดือน ณ ปัจจุบัน', unit: 'บาท/เดือน', hint: 'บ้าน รถ บัตรเครดิต สินเชื่อส่วนบุคคล กยศ.',
       options: R('debt', [['ไม่มีหนี้', 0, 0, 1], ['ต่ำกว่า 3,000', 2000, 1, 3000], ['3,000–6,000', 4500, 3000, 6000],
         ['6,000–10,000', 8000, 6000, 10000], ['10,000–15,000', 12500, 10000, 15000], ['มากกว่า 15,000', 18000, 15000, Infinity]]),
       // คำถามย่อย: ใช้ตัดสินโหมดปกป้อง (engine: unpaidCard / arrears) · ต้องตอบทั้งสองส่วนจึงนับว่าตอบข้อนี้แล้ว
       sub: { key: 'debtStatus', q: 'มีหนี้ค้างชำระ หรือหนี้บัตรที่จ่ายไม่เต็มไหม',
         options: [
           { l: 'ไม่มี จ่ายครบทุกงวด', set: { unpaidCard: false, arrears: false } },
-          { l: 'มีหนี้บัตร/สินเชื่อที่จ่ายไม่เต็มจำนวน', set: { unpaidCard: true, arrears: false } },
+          { l: 'จ่ายบัตรเครดิตหรือสินเชื่อไม่เต็มจำนวน (เช่น จ่ายขั้นต่ำ)', set: { unpaidCard: true, arrears: false } },
           { l: 'มีหนี้ค้างชำระเกิน 30 วัน', set: { unpaidCard: false, arrears: true } },
           { l: 'มีทั้งสองอย่าง', set: { unpaidCard: true, arrears: true } },
         ] } },
-    { n: 5, sec: 3, key: 'liquid', kind: 'range', q: 'เงินสำรองที่ถอนใช้ได้ทันที (ออมทรัพย์ + เงินสด)', unit: 'บาท',
+    // ข้อใหม่ (7 ธ.ค. 2569): ความเพียงพอของรายได้ตลอด 12 เดือน · ค่าที่ส่งเข้า engine: adequacy (คะแนนอยู่ใน config.scoring.adequacy_pts)
+    { n: 5, sec: 3, key: 'adequacy', q: 'ในช่วง 12 เดือนที่ผ่านมา รายได้ของคุณเพียงพอต่อค่าใช้จ่ายและภาระหนี้ในแต่ละเดือนหรือไม่?',
+      why: 'ตัวเลขเดือนเดียวอาจไม่สะท้อนความจริง ข้อนี้ดูความมั่นคงของกระแสเงินสดตลอดปี',
+      options: O('adequacy', [['surplus', 'เพียงพอ และยังมีเงินเหลือเก็บทุกเดือน'], ['tight', 'เพียงพอ แต่แทบไม่มีเงินเหลือ'], ['some_short', 'บางเดือนมีเงินไม่เพียงพอ'],
+        ['mostly_short', 'ส่วนใหญ่มีเงินไม่เพียงพอ'], ['borrow', 'ต้องกู้ยืมหรือใช้บัตรเครดิตเพื่อให้เพียงพอต่อค่าใช้จ่าย']]) },
+    { n: 6, sec: 3, key: 'liquid', kind: 'range', exactBox: true, q: 'เงินสำรองที่ถอนใช้ได้ทันที (ออมทรัพย์ + เงินสด)', unit: 'บาท',
       hint: 'ไม่นับเงินที่ลงทุนอยู่ หรือเงินฝากประจำที่ถอนก่อนกำหนดไม่ได้',
       options: R('liquid', [['ต่ำกว่า 10,000', 5000, 0, 10000], ['10,000–30,000', 20000, 10000, 30000], ['30,000–60,000', 45000, 30000, 60000],
         ['60,000–100,000', 80000, 60000, 100000], ['100,000–200,000', 150000, 100000, 200000], ['มากกว่า 200,000', 250000, 200000, Infinity]]) },
-    { n: 6, sec: 3, key: 'horizon', q: 'เงินที่จะเก็บออม/ลงทุนตามเป้าหมาย คุณปล่อยทิ้งไว้ได้นานแค่ไหนโดยยังไม่ถอนมาใช้?',
+    { n: 7, sec: 4, key: 'horizon', q: 'เงินที่จะเก็บออม/ลงทุนตามเป้าหมาย คุณปล่อยทิ้งไว้ได้นานแค่ไหนโดยยังไม่ถอนมาใช้?',
       desc: 'ยิ่งปล่อยไว้ได้นาน ยิ่งรอให้ราคาที่ขึ้นลงระยะสั้นฟื้นตัวได้ · ถ้าต้องใช้ภายใน 1 ปี ควรออมในที่เสี่ยงต่ำและถอนได้ทันทีแทนการลงทุน',
       options: O('horizon', [['lt1', 'ภายใน 1 ปี', 'เช่น ทริปเที่ยว ซื้อโทรศัพท์ ค่าเทอมปีหน้า'], ['y1_3', '1–3 ปี', 'เช่น ดาวน์รถ จัดงานแต่ง'],
         ['y3_5', '3–5 ปี', 'เช่น ดาวน์บ้าน เรียนต่อ'], ['gt5', 'มากกว่า 5 ปี', 'เช่น เงินเกษียณ ให้เงินงอกเงยระยะยาว']]) },
-    { n: 7, sec: 4, key: 'experience', kind: 'has', q: 'มีประสบการณ์ในการลงทุนหรือไม่',
+    { n: 8, sec: 4, key: 'experience', kind: 'has', q: 'มีประสบการณ์ในการลงทุนหรือไม่',
       // ค่า experience เดิม (ไม่ใช้คิดคะแนน): none · fund (กองทุนอย่างเดียว) · stock (หุ้น/ETF) · multi (2 ประเภทขึ้นไป) · other
       has: [{ l: 'ไม่มี มีแต่เงินฝาก' }, { l: 'เคยลงทุน' }],
       types: [['fund', 'กองทุนรวม'], ['stock', 'หุ้น'], ['bond', 'ตราสารหนี้ / หุ้นกู้'], ['etf', 'ETF'], ['gold', 'ทองคำ'], ['other', 'อื่นๆ']] },
-    { n: 8, sec: 4, key: 'drawdown', q: 'ถ้าเงินที่นำไปลงทุนลดลง 20% ใน 1 เดือน คุณจะทำอย่างไร',
+    { n: 9, sec: 5, key: 'drawdown', q: 'ถ้าเงินที่นำไปลงทุนลดลง 20% ใน 1 เดือน คุณจะทำอย่างไร',
       options: O('drawdown', [['sell_all', 'ขายทั้งหมดทันที กลัวขาดทุนเพิ่ม'], ['sell_some', 'ขายบางส่วน'], ['hold', 'ถือต่อตามแผน'], ['add', 'ลงทุนเพิ่ม เพราะราคาถูกลง']]) },
   ];
-  const assessPages = [['incomeType', 'income'], ['expenses', 'debt'], ['liquid', 'horizon'], ['experience', 'drawdown']]; // หน้าละ 2 ข้อ
-  const SECONDS_PER_QUESTION = 15; // ใช้แสดงเวลาที่เหลือโดยประมาณ (8 ข้อ ≈ 2 นาที)
+  const assessPages = [['incomeType', 'income'], ['expenses', 'debt'], ['adequacy', 'liquid'], ['horizon', 'experience'], ['drawdown']]; // หน้าละ 2 ข้อ (หน้าสุดท้าย 1 ข้อ)
+  const SECONDS_PER_QUESTION = 15; // ใช้แสดงเวลาที่เหลือโดยประมาณ (9 ข้อ ≈ 3 นาที)
 
   /* ---------- ควิซความรู้ 5 ข้อ (ย้ายมาอยู่ในหน้าบทเรียน) ---------- */
   const lessonQuiz = [
@@ -882,20 +888,22 @@ window.CF_DATA = (function () {
 
   /* ---------- Persona สำหรับสาธิต ---------- */
   const personas = {
-    sample: { label: 'ข้อมูลตัวอย่างหลัก (Score 58)', data: {
-      income: 25000, expenses: 15000, debt: 8000, saving: 2000, liquid: 45000, incomeType: 'salary',
+    // adequacy (ข้อ 5 ใหม่) เทียบจากข้อมูลเดิมของแต่ละ persona: overspend never → เหลือเก็บทุกเดือน · some → บางเดือนไม่พอ ·
+    // often + หนี้บัตรจ่ายไม่เต็ม (ใช้บัตรเครดิตอุดส่วนที่ขาด) → ต้องกู้/ใช้บัตร
+    sample: { label: 'ข้อมูลตัวอย่างหลัก', data: {
+      income: 25000, expenses: 15000, debt: 8000, saving: 2000, liquid: 45000, incomeType: 'salary', adequacy: 'some_short',
       overspend: 'some', unpaidCard: false, arrears: false, survive: '3_6', insurance: true,
       quizCorrect: null, goal: 'grow', horizon: 'y1_3', goalAmount: 300000, experience: 'none', drawdown: 'sell_some' } },
     A: { label: 'A: นักศึกษาจบใหม่', data: {
-      income: 18000, expenses: 14000, debt: 1500, saving: 1000, liquid: 8000, incomeType: 'salary',
+      income: 18000, expenses: 14000, debt: 1500, saving: 1000, liquid: 8000, incomeType: 'salary', adequacy: 'some_short',
       overspend: 'some', unpaidCard: false, arrears: false, survive: 'lt1', insurance: true,
       quizCorrect: 2, goal: 'study', horizon: 'y3_5', goalAmount: 200000, experience: 'none', drawdown: 'sell_all' } },
     B: { label: 'B: พนักงานมีภาระหนี้', data: {
-      income: 30000, expenses: 16000, debt: 14000, saving: 0, liquid: 15000, incomeType: 'salary',
+      income: 30000, expenses: 16000, debt: 14000, saving: 0, liquid: 15000, incomeType: 'salary', adequacy: 'borrow',
       overspend: 'often', unpaidCard: true, arrears: false, survive: 'lt1', insurance: true,
       quizCorrect: 3, goal: 'home', horizon: 'gt5', goalAmount: 500000, experience: 'fund', drawdown: 'sell_some' } },
     C: { label: 'C: มีเงินสำรองพร้อมลงทุน', data: {
-      income: 40000, expenses: 18000, debt: 6000, saving: 10000, liquid: 120000, incomeType: 'salary',
+      income: 40000, expenses: 18000, debt: 6000, saving: 10000, liquid: 120000, incomeType: 'salary', adequacy: 'surplus',
       overspend: 'never', unpaidCard: false, arrears: false, survive: 'gt6', insurance: true,
       quizCorrect: 4, goal: 'retire', horizon: 'gt5', goalAmount: 3000000, experience: 'fund', drawdown: 'hold' } },
   };

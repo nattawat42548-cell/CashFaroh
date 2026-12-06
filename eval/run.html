@@ -468,14 +468,14 @@ const finishRest = async (dd, win) => {
     const nx = dd.getElementById('qnext'); if (nx && !nx.disabled) { nx.click(); await wait(300); }
   }
 };
-const pageOf = (dd) => (dd.body.innerText.match(/หน้า (\d)\/4/) || [])[1];
+const pageOf = (dd) => (dd.body.innerText.match(/หน้า (\d)\/5/) || [])[1]; // 7 ธ.ค. 2569: 4 หน้า → 5 หน้า
 {
   const v = await appView(PER.sample.data, 'assess'), dd = v.doc, win = v.f.contentWindow;
   const q1 = (dd.querySelector('[data-qcard="incomeType"] .q-num') || {}).innerText || '';
   dd.querySelector('[data-qm="incomeType:irregular"]').click(); await wait(400);
   const inp = dd.getElementById('q-detail'), stay = pageOf(dd);
   qInput(win, dd.getElementById('q-exact'), '25000'); await wait(100);
-  K34.push({ name: `เลือก "ไม่แน่นอน" (${q1.replace('✓', '').trim()}) → มีช่องพิมพ์=${!!inp} · อยู่หน้าเดิม=${stay === '1'} · ตอบข้อรายได้แล้วปุ่มถัดไปกดได้โดยไม่ต้องพิมพ์อาชีพ=${!dd.getElementById('qnext').disabled}`, ok: /ข้อ 1\/8/.test(q1) && !!inp && stay === '1' && !dd.getElementById('qnext').disabled && /ไม่บังคับ/.test(dd.body.innerText) });
+  K34.push({ name: `เลือก "ไม่แน่นอน" (${q1.replace('✓', '').trim()}) → มีช่องพิมพ์=${!!inp} · อยู่หน้าเดิม=${stay === '1'} · ตอบข้อรายได้แล้วปุ่มถัดไปกดได้โดยไม่ต้องพิมพ์อาชีพ=${!dd.getElementById('qnext').disabled}`, ok: /ข้อ 1\/9/.test(q1) && !!inp /* 8 ข้อ → 9 ข้อ */ && stay === '1' && !dd.getElementById('qnext').disabled && /ไม่บังคับ/.test(dd.body.innerText) });
   qInput(win, dd.getElementById('q-detail'), 'กราฟิกฟรีแลนซ์');
   await finishRest(dd, win);
   const saved = JSON.parse(win.localStorage.getItem(APPKEY)).profile, tip = dd.querySelector('.irregular-tip');
@@ -524,7 +524,7 @@ K35.push({ name: `เกณฑ์เดิม: บัตรจ่ายไม่
   win.location.hash = 'home'; await wait(150); win.location.hash = 'assess'; await wait(300);
   dd.getElementById('qnext').click(); await wait(300);
   dd.querySelector('[data-qo="debt:0"]').click(); await wait(400); // ข้อ 4 ไม่มีหนี้
-  const card = dd.querySelector('[data-qcard="debt"]'), hint = card && card.querySelector('.debt-zero-hint'), qn = ((card && card.querySelector('.q-num').innerText) || '').match(/ข้อ (\d+)\/8/);
+  const card = dd.querySelector('[data-qcard="debt"]'), hint = card && card.querySelector('.debt-zero-hint'), qn = ((card && card.querySelector('.q-num').innerText) || '').match(/ข้อ (\d+)\/9/); // 8 ข้อ → 9 ข้อ
   K35.push({ name: `แบบประเมินข้อ ${qn && qn[1]} (หน้า ${pageOf(dd)}): ตอบไม่มีหนี้ผ่อน → คำถามย่อยเรื่องหนี้ค้าง/บัตรมีข้อความเตือนให้เลือก "ไม่มี จ่ายครบทุกงวด"=${!!hint}`, ok: qn && qn[1] === '4' && pageOf(dd) === '2' && !!hint });
   v.done();
 }
@@ -576,25 +576,25 @@ K36.push({ name: `ปุ่ม "ถาม AI ฟาโรห์เรื่อ�
 K36.push({ name: 'รองรับ prefers-reduced-motion (ปิดภาพเคลื่อนไหวในอนิเมชั่นอธิบาย)', ok: /prefers-reduced-motion: reduce\)\s*\{\s*\.xp \*/.test(CSSSRC) });
 K36.push({ name: 'คลิปจากทีม (media/) ไม่ถูกเก็บใน cache ของ service worker · ตรวจไฟล์ก่อนแสดงปุ่ม', ok: /pathname\.startsWith\('\/media\/'\)\) return/.test(SWSRC) && /const head = [^\n]*method: 'HEAD'/.test(APPSRC) && /head\(base \+ '\.mp4'\)/.test(fnBody('checkClip')) });
 score('K36_explainers', K36, (x) => x.ok);
-// K38 · แบบประเมิน 4 หน้า หน้าละ 2 ข้อ: ตัวนับ/แถบความคืบหน้าตรงจำนวนจริง · ส่งค่าชุดเดิมเข้า engine · คำตอบค้างเก็บใน localStorage · เกณฑ์/คะแนนไม่เปลี่ยน
+// K38 · แบบประเมิน (7 ธ.ค. 2569: 8 ข้อ 4 หน้า → 9 ข้อ 5 หน้า เพิ่มข้อ 5 ความเพียงพอของรายได้ + กรอบตัวเลขจริงผ่อนหนี้/เงินสำรอง): ตัวนับ/แถบความคืบหน้าตรงจำนวนจริง · ส่งค่าชุดเดิมเข้า engine · คำตอบค้างเก็บใน localStorage · เกณฑ์/คะแนนไม่เปลี่ยน
 const K38 = [];
 K38.push({ name: `ข้อมูลแบบประเมิน: ${Dd.questions.length} ข้อ · ${Dd.assessPages.length} หน้า · หน้าละ ${Dd.assessPages.map((x) => x.length).join('/')} ข้อ · ทุกข้ออยู่ในหน้าเดียวครั้งเดียว · เลขข้อเรียงตามหน้า`,
-  ok: Dd.questions.length === 8 && Dd.assessPages.length === 4 && Dd.assessPages.every((x) => x.length === 2) && Dd.assessPages.flat().join() === Dd.questions.map((q) => q.key).join() && Dd.questions.every((q, i) => q.n === i + 1) });
+  ok: Dd.questions.length === 9 && Dd.assessPages.length === 5 && Dd.assessPages.map((x) => x.length).join() === '2,2,2,2,1' && Dd.assessPages.flat().join() === 'incomeType,income,expenses,debt,adequacy,liquid,horizon,experience,drawdown' && Dd.assessPages.flat().join() === Dd.questions.map((q) => q.key).join() && Dd.questions.every((q, i) => q.n === i + 1) });
 {
   const v = await appView(PER.sample.data, 'assess'), win = v.f.contentWindow, seen = [];
   let dd = v.doc;
-  for (let pg = 1; pg <= 4; pg++) {
+  for (let pg = 1; pg <= 5; pg++) {
     const t = dd.body.innerText, cards = [...dd.querySelectorAll('[data-qcard]')].map((c) => c.querySelector('.q-num').innerText.replace('✓', '').trim());
     const bar = dd.querySelector('.q-bar'), now = +bar.getAttribute('aria-valuenow');
-    seen.push({ pg, head: (t.match(/หน้า (\d)\/4 · ข้อ (\d)–(\d) จาก 8/) || []).slice(1).join(','), cards: cards.join('|'), now, max: bar.getAttribute('aria-valuemax'), locked: dd.getElementById('qnext').disabled, steps: dd.querySelectorAll('.q-steps i').length });
-    if (pg < 4) { // เปิดหน้าถัดไปแบบยังไม่มีคำตอบ (คำตอบค้าง = หน้า pg+1 ว่าง) แล้วโหลดแอปใหม่
-      const S0 = JSON.parse(win.localStorage.getItem(APPKEY)); S0.assessDraft = { t: Date.now(), page: pg, ans: {}, multi: {}, exact: '', parts: {}, detail: '' }; S0.lastAssessed = null;
+    seen.push({ pg, head: (t.match(/หน้า (\d)\/5 · ข้อ (\d)(?:–(\d))? จาก 9/) || []).slice(1).filter(Boolean).join(','), cards: cards.join('|'), now, max: bar.getAttribute('aria-valuemax'), locked: dd.getElementById('qnext').disabled, steps: dd.querySelectorAll('.q-steps i').length });
+    if (pg < 5) { // เปิดหน้าถัดไปแบบยังไม่มีคำตอบ (คำตอบค้าง = หน้า pg+1 ว่าง) แล้วโหลดแอปใหม่
+      const S0 = JSON.parse(win.localStorage.getItem(APPKEY)); S0.assessDraft = { t: Date.now(), page: pg, ans: {}, multi: {}, exact: {}, parts: {}, detail: '' }; S0.lastAssessed = null;
       win.localStorage.setItem(APPKEY, JSON.stringify(S0));
       await new Promise((r) => { v.f.onload = r; win.location.reload(); }); await wait(300); dd = v.f.contentDocument;
     }
   }
-  const okPages = seen.every((x, i) => x.head === `${i + 1},${2 * i + 1},${2 * i + 2}` && x.cards === `ข้อ ${2 * i + 1}/8|ข้อ ${2 * i + 2}/8` && x.max === '8' && x.now === 0 && x.locked && x.steps === 4);
-  K38.push({ name: `ทุกหน้า: หัวหน้า "หน้า n/4 · ข้อ a–b จาก 8" · การ์ด 2 ข้อ · แถบความคืบหน้าเต็ม 8 · ยังไม่ตอบ = ปุ่มถัดไปกดไม่ได้ (${seen.map((x) => x.head).join(' / ')})`, ok: okPages });
+  const okPages = seen.every((x, i) => x.head === (i < 4 ? `${i + 1},${2 * i + 1},${2 * i + 2}` : '5,9') && x.cards === (i < 4 ? `ข้อ ${2 * i + 1}/9|ข้อ ${2 * i + 2}/9` : 'ข้อ 9/9') && x.max === '9' && x.now === 0 && x.locked && x.steps === 5);
+  K38.push({ name: `ทุกหน้า: หัวหน้า "หน้า n/5 · ข้อ a–b จาก 9" (หน้าสุดท้าย "ข้อ 9") · การ์ด 2 ข้อ (หน้าสุดท้าย 1) · แถบความคืบหน้าเต็ม 9 · ยังไม่ตอบ = ปุ่มถัดไปกดไม่ได้ (${seen.map((x) => x.head).join(' / ')})`, ok: okPages });
   v.done();
 }
 {
@@ -606,27 +606,44 @@ K38.push({ name: `ข้อมูลแบบประเมิน: ${Dd.questio
   dd.getElementById('qnext').click(); await wait(300);
   for (const [k, val] of [['home', '6000'], ['food', '5000'], ['travel', '1500'], ['other', '500']]) qInput(win, dd.querySelector(`[data-qpart="${k}"]`), val);
   const total = dd.querySelector('[data-qtotal]').innerText;
+  dd.querySelector('[data-qo="debt:0"]').click(); await wait(250); const noBoxNone = !dd.getElementById('qx-debt');
   dd.querySelector('[data-qo="debt:2"]').click(); await wait(250);
-  const needSub = dd.getElementById('qnext').disabled;
+  const needSub = dd.getElementById('qnext').disabled, box = dd.getElementById('qx-debt'), boxLbl = box ? box.closest('label').innerText : '';
+  qInput(win, box, '-'); await wait(50); const negNote = dd.getElementById('qxn-debt').innerText, negVal = box.value;
+  qInput(win, box, '12345'); await wait(100); const moved = dd.querySelector('[data-qo="debt:4"]').classList.contains('on') && !dd.querySelector('[data-qo="debt:2"]').classList.contains('on'), movNote = dd.getElementById('qxn-debt').innerText, fmtd = box.value;
+  K38.push({ name: `กรอบตัวเลขจริงผ่อนหนี้: "ไม่มีหนี้" ไม่มีกรอบ=${noBoxNone} · เลือกช่วงแล้วกรอบเด้ง "${boxLbl.split('\n')[0]}" · ติดลบไม่รับ ("${negNote}" ค่า="${negVal}") · กรอก 12,345 (นอกช่วง 3,000–6,000) → ย้ายไปช่วง 10,000–15,000=${moved} + บอกผู้ใช้ "${movNote.slice(0, 40)}…" · ใส่คอมมา ${fmtd}`,
+    ok: noBoxNone && !!box && /ใส่ตัวเลขจริง \(บาท\)/.test(boxLbl) && /ไม่ใส่ก็ได้/.test(boxLbl) && /ติดลบ/.test(negNote) && negVal === '' && moved && /เปลี่ยนช่วงที่เลือกให้แล้ว/.test(movNote) && fmtd === '12,345' });
+  dd.querySelector('[data-qo="debt:2"]').click(); await wait(250); const cleared = !dd.getElementById('qx-debt').value; // เลือกช่วงใหม่ → ล้างตัวเลข
   dd.querySelector('[data-qo="debtStatus:2"]').click(); await wait(250);
   const draft = JSON.parse(win.localStorage.getItem(APPKEY)).assessDraft;
   K38.push({ name: `ตอบแล้วแถบขยับ (${bar1} → ${bar2}) · กรอกรายได้เอง 41,000 แล้วช่วง 30,000–50,000 ติด=${hi} · รวมรายจ่ายแยกหมวด ${total} · ข้อหนี้ต้องตอบคำถามย่อยก่อน=${needSub} · คำตอบค้างอยู่ใน localStorage (หน้า ${draft && draft.page + 1})`,
-    ok: bar1 === 1 && bar2 === 2 && hi && total === '13,000' && needSub && !!draft && draft.page === 1 && draft.parts.food === 5000 && draft.ans.debtStatus === 2 });
+    ok: bar1 === 1 && bar2 === 2 && hi && total === '13,000' && needSub && cleared && !!draft && draft.page === 1 && draft.parts.food === 5000 && draft.ans.debtStatus === 2 });
   await new Promise((r) => { v.f.onload = r; win.location.reload(); }); await wait(300);
-  const d2 = v.f.contentDocument, rest = /หน้า 2\/4/.test(d2.body.innerText) && d2.querySelector('[data-qpart="home"]').value === '6000' && !d2.getElementById('qnext').disabled;
+  const d2 = v.f.contentDocument, rest = /หน้า 2\/5/.test(d2.body.innerText) && d2.querySelector('[data-qpart="home"]').value === '6000' && !d2.getElementById('qnext').disabled;
   K38.push({ name: `ปิด/เปิดแอปใหม่ระหว่างทำ → กลับมาหน้าเดิมพร้อมคำตอบ=${rest}`, ok: rest });
   d2.getElementById('qnext').click(); await wait(300);
-  d2.querySelector('[data-qo="liquid:3"]').click(); await wait(250); d2.querySelector('[data-qo="horizon:3"]').click(); await wait(250);
-  const p3 = d2.body.innerText, ex = /เช่น เงินเกษียณ/.test(p3) && /ยิ่งปล่อยไว้ได้นาน/.test(p3);
+  // หน้า 3: ข้อ 5 ใหม่ (ความเพียงพอของรายได้) + "ทำไมถามข้อนี้?" · ข้อ 6 เงินสำรองกรอกตัวเลขจริง
+  const aq = d2.querySelector('[data-qcard="adequacy"]'), why = d2.getElementById('qw-adequacy'), whyHidden = why && why.hidden;
+  d2.querySelector('[data-qwhy="adequacy"]').click(); await wait(100);
+  const whyOk = whyHidden && !why.hidden && why.innerText === Dd.questions[4].why && /ตัวเลขเดือนเดียวอาจไม่สะท้อนความจริง/.test(why.innerText);
+  const aOpts = [...aq.querySelectorAll('[data-qo^="adequacy:"]')].map((b) => b.innerText.trim());
+  K38.push({ name: `ข้อ 5 ใหม่ "${aq.querySelector('.q-title').innerText}" ตัวเลือก ${aOpts.length} ข้อ (${aOpts.join(' / ')}) · ปุ่ม "ทำไมถามข้อนี้?" ซ่อนไว้ก่อน กดแล้วแสดง=${whyOk}`,
+    ok: aq.querySelector('.q-title').innerText === 'ในช่วง 12 เดือนที่ผ่านมา รายได้ของคุณเพียงพอต่อค่าใช้จ่ายและภาระหนี้ในแต่ละเดือนหรือไม่?' && aOpts.join('|') === 'เพียงพอ และยังมีเงินเหลือเก็บทุกเดือน|เพียงพอ แต่แทบไม่มีเงินเหลือ|บางเดือนมีเงินไม่เพียงพอ|ส่วนใหญ่มีเงินไม่เพียงพอ|ต้องกู้ยืมหรือใช้บัตรเครดิตเพื่อให้เพียงพอต่อค่าใช้จ่าย' && whyOk });
+  d2.querySelector('[data-qo="adequacy:1"]').click(); await wait(250);
+  d2.querySelector('[data-qo="liquid:3"]').click(); await wait(250); qInput(win, d2.getElementById('qx-liquid'), '72500'); await wait(100);
   d2.getElementById('qnext').click(); await wait(300);
+  d2.querySelector('[data-qo="horizon:3"]').click(); await wait(250);
+  const p3 = d2.body.innerText, ex = /เช่น เงินเกษียณ/.test(p3) && /ยิ่งปล่อยไว้ได้นาน/.test(p3);
   d2.querySelector('[data-qo="expHas:1"]').click(); await wait(250);
   const subN = d2.querySelectorAll('[data-qm^="experienceTypes:"]').length, lockNoType = d2.getElementById('qnext').disabled;
-  d2.querySelector('[data-qm="experienceTypes:fund"]').click(); await wait(200); d2.querySelector('[data-qo="drawdown:2"]').click(); await wait(250);
+  d2.querySelector('[data-qm="experienceTypes:fund"]').click(); await wait(200);
+  d2.getElementById('qnext').click(); await wait(300); d2.querySelector('[data-qo="drawdown:2"]').click(); await wait(250);
   d2.getElementById('qnext').click(); await wait(400);
   const S2 = JSON.parse(win.localStorage.getItem(APPKEY)), p = S2.profile;
-  const want = { incomeType: 'freelance', income: 41000, expenses: 13000, debt: 4500, unpaidCard: false, arrears: true, liquid: 80000, horizon: 'gt5', experience: 'fund', drawdown: 'hold' };
+  // ผ่อนหนี้ไม่กรอก → ค่าตัวแทนของช่วง 4,500 · เงินสำรองกรอก 72,500 → ใช้ตัวเลขจริง
+  const want = { incomeType: 'freelance', income: 41000, expenses: 13000, debt: 4500, unpaidCard: false, arrears: true, adequacy: 'tight', liquid: 72500, horizon: 'gt5', experience: 'fund', drawdown: 'hold' };
   const diff = Object.entries(want).filter(([k, x]) => p[k] !== x).map(([k]) => `${k}=${p[k]}`);
-  K38.push({ name: `ข้อ 6 มีคำอธิบาย+ตัวอย่าง=${ex} · ข้อ 7 เลือก "เคยลงทุน" กางตัวเลือกย่อย ${subN} ข้อ และต้องเลือกอย่างน้อย 1=${lockNoType} · ค่าที่บันทึกตรงชุดเดิมของ engine (ไม่ตรง: ${diff.join(', ') || '-'}) · ลบคำตอบค้างหลังจบ=${!S2.assessDraft}`,
+  K38.push({ name: `ข้อ 7 มีคำอธิบาย+ตัวอย่าง=${ex} · ข้อ 8 เลือก "เคยลงทุน" กางตัวเลือกย่อย ${subN} ข้อ และต้องเลือกอย่างน้อย 1=${lockNoType} · ค่าที่บันทึกตรงชุดเดิมของ engine (ไม่ตรง: ${diff.join(', ') || '-'}) · ลบคำตอบค้างหลังจบ=${!S2.assessDraft}`,
     ok: ex && subN === 6 && lockNoType && !diff.length && !S2.assessDraft });
   const st = E.status(p), shown = d2.querySelector('.pyr-score') && d2.querySelector('.pyr-score').innerText;
   K38.push({ name: `ผลหน้าจอมาจาก CF_ENGINE: คะแนน ${st.score} สถานะ ${st.key} (อาร์เรียร์ → โหมดปกป้อง) · หน้าผลแสดง ${shown && shown.split('/')[0]}`, ok: !!shown && shown.startsWith(String(st.score)) && st.key === 'preparing' && !/NaN|undefined/.test(d2.body.innerText) });
