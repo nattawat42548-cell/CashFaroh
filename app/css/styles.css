@@ -666,3 +666,4 @@ details.sess .row { padding: 3px 0; }
 .q-total { display: flex; align-items: baseline; gap: 8px; margin-top: 12px; padding: 10px 12px; border-radius: 12px; background: #FFF4E3; font-size: 13px; }
 .q-total b { margin-left: auto; font-size: 18px; font-family: 'Outfit', sans-serif; }
 @media (prefers-reduced-motion: reduce) { .q-card { transition: none; } }
+.v12-invite { margin-bottom: 12px; }

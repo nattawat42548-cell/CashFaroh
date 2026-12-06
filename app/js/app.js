@@ -153,6 +153,13 @@
       <div class="tiny" style="margin-top:4px">เป็นคำแนะนำเรื่องการออม ไม่ใช่การชี้ชวนผลิตภัณฑ์ · ตัวอย่างใช้รายได้ต่อเดือนของคุณ · คลังความรู้ CashFaroh: เงินสำรองฉุกเฉิน, ธุรกิจและฟรีแลนซ์เบื้องต้น</div></section>`;
   }
   /** ความหมายของ Investing Ready (ข้อความจาก config) · แสดงทุกหน้าที่แสดงสถานะ */
+  /** ผู้ใช้ที่เคยทำแบบประเมินชุด 12 ข้อ (ทีมยกเลิกแล้ว · มี p.assessV2 ในเครื่อง): ไม่แปลงข้อมูล ชวนทำชุดปัจจุบันใหม่ 1 ครั้ง */
+  const assessMinutes = () => Math.ceil((D.questions.length * D.SECONDS_PER_QUESTION) / 60);
+  function v12Invite(p) {
+    if (!p.assessV2 || S.v12InviteDone) return '';
+    return `<section class="callout gold small v12-invite" role="note"><b>📝 แบบประเมินเปลี่ยนกลับเป็นชุดเดิมแล้ว</b><br>คำตอบชุด 12 ข้อที่คุณเคยทำจะไม่ถูกนำมาแปลง ลองทำแบบประเมินชุดปัจจุบันใหม่อีกครั้ง (ประมาณ ${assessMinutes()} นาที) เพื่อให้ผลตรงกับข้อมูลของคุณ
+      <div class="row" style="margin-top:8px;gap:8px"><button class="btn btn-gold btn-sm" data-go="assess">ทำแบบประเมินใหม่ →</button><button class="btn btn-ghost btn-sm" data-act="v12-dismiss">ไว้ทีหลัง</button></div></section>`;
+  }
   function readyNote(style = '') { return `<p class="tiny ready-note" role="note" style="${style}">ℹ️ ${esc(C.ready_meaning_text)}</p>`; }
   /** แผน 3 ข้อตามสถานะ (การกระทำ ไม่ใช่ผลิตภัณฑ์) · ข้อความและตัวเลขจาก E.statusPlan */
   function planCard(p) {
@@ -210,6 +217,7 @@
       ${st.key === 'ready' ? '<button class="btn btn-green btn-block" style="margin-top:10px" data-go="ready">🏆 ไปขั้นตอนเปิดบัญชีลงทุน</button>' : ''}
     </section>
 
+    ${v12Invite(p)}
     ${protectNote(st, 'home')}
     ${irregularTipCard(p)}
     ${planCard(p)}
@@ -480,6 +488,7 @@
     if ((C.irregular_income_types.includes(p.incomeType) || C.irregular_tip_types.includes(p.incomeType)) && det) p.incomeDetail = det; else delete p.incomeDetail;
     ['saving', 'overspend', 'survive', 'insurance', 'goalAmount'].forEach((k) => delete p[k]); // คำถามชุดเก่า ไม่ใช้แล้ว
     delete S.assessDraft;
+    if (p.assessV2) { delete p.assessV2; S.v12InviteDone = true; } // คำตอบชุด 12 ข้อที่ยกเลิกแล้ว: ทำชุดปัจจุบันครบแล้วไม่ต้องเก็บ
     S.lastAssessed = Date.now(); S.tasksDone = {}; S.skipAck = {};
     save(); AS.done = true;
   }
@@ -1430,6 +1439,7 @@
         audit({ t: Date.now(), q: 'ยินยอมส่งโปรไฟล์ความพร้อมให้ Trinity (หน้าจำลอง ไม่ได้ส่งจริง)', intent: 'PDPA: ให้ความยินยอม', kind: 'consent' });
         save(); toast('บันทึกความยินยอมแล้ว (เดโม)'); return go('trinity');
       }
+      case 'v12-dismiss': S.v12InviteDone = true; save(); return keepScroll();
       case 'trinity-withdraw':
         S.trinityShare = null; trinityTick = false;
         audit({ t: Date.now(), q: 'ถอนความยินยอมส่งโปรไฟล์ความพร้อมให้ Trinity', intent: 'PDPA: ถอนความยินยอม', kind: 'consent' });

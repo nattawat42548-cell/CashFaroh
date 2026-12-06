@@ -639,6 +639,14 @@ K38.push({ name: `ข้อมูลแบบประเมิน: ${Dd.questio
       && Dd.questions.find((q) => q.key === 'incomeType').options.every((o) => o.set.incomeType === 'salary' || CFG.irregular_income_types.includes(o.set.incomeType)) });
   K38.push({ name: 'engine.js และเกณฑ์ใน config.js ไม่ได้อ่านค่าใหม่ของหน้าแบบประเมิน (incomeSources / expenseParts / experienceTypes / assessDraft)', ok: !/incomeSources|expenseParts|experienceTypes|assessDraft/.test(ENGSRC) });
 }
+{ // 7 ธ.ค. 2569: ผู้ใช้ที่เคยทำชุด 12 ข้อ (ยกเลิกแล้ว · มี assessV2) → ชวนทำแบบประเมินใหม่ 1 ครั้ง ไม่แปลงข้อมูล
+  const v = await appView({ ...PER.sample.data, assessV2: { v: 2, answers: { income: '20_30k' } } }, 'home'), dd = v.doc, win = v.f.contentWindow, inv = !!dd.querySelector('.v12-invite');
+  dd.querySelector('[data-act="v12-dismiss"]').click(); await wait(200);
+  await new Promise((r) => { v.f.onload = r; win.location.reload(); }); await wait(300);
+  const again = !!v.f.contentDocument.querySelector('.v12-invite'), kept = !!JSON.parse(win.localStorage.getItem(APPKEY)).profile.assessV2; v.done();
+  const fresh = await appView(PER.sample.data, 'home'), none = !fresh.doc.querySelector('.v12-invite'); fresh.done();
+  K38.push({ name: `เคยทำชุด 12 ข้อ → ชวนทำแบบประเมินใหม่=${inv} · กด "ไว้ทีหลัง" แล้วไม่ขึ้นอีก=${!again} · ไม่แปลง/ไม่ลบข้อมูลเดิม=${kept} · ผู้ใช้ทั่วไปไม่เห็น=${none}`, ok: inv && !again && kept && none });
+}
 score('K38_assess_pages', K38, (x) => x.ok);
 R._k24 = EDGE.map((c) => ({ name: c.name, status: E.status(c.p).key, score: E.score(c.p).total, actions: E.explainStatus(c.p).actions.map((a) => a.text) }));
 R._k7 = realRes.map((c) => c.name);
