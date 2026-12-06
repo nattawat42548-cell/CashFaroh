@@ -74,6 +74,16 @@ globalThis.CF_CONFIG = {
   min_invest_text: 'กองทุนรวมบางกองเริ่มได้หลักร้อยบาท ขึ้นกับเงื่อนไขของแต่ละกองทุน',
   trinity_handoff_text: 'Trinity จะประเมินความเหมาะสม (Suitability) และทำ e-KYC ก่อนเปิดบัญชีจริง',
 
+  // อนิเมชั่นอธิบายในหน้าลงทุน (D.explainers) · ตัวเลขของตัวทดลองคำนวณใน engine.js → explainCalc
+  // ค่าจากไฟล์ความรู้ของทีม: board_lot = ไฟล์ 10 · thaiesg = ไฟล์ 08 (ปีภาษี 2567–2569 ต้องตรวจใหม่ทุกปี)
+  explain: {
+    board_lot: 100,
+    thaiesg_rate: 0.30,
+    thaiesg_cap: 300000,
+    thaiesg_years: 5,
+    clip_dir: 'media/', // คลิปจากทีม: media/<หมวด>.mp4 (+ .vtt ซับไตเติล ถ้ามี) · มีไฟล์เมื่อไรปุ่ม "🎬 ดูคลิป" ขึ้นเอง
+  },
+
   // ทดสอบแรงสั่นสะเทือน (Stress Test) · คำนวณใน engine.js → stressTest()
   stress: {
     job_loss_months: 3,                // สถานการณ์ "ตกงาน 3 เดือน"

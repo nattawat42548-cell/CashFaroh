@@ -701,8 +701,22 @@
     return { status: st.key, level: C.lesson_levels.by_status[st.key], order: C.lesson_levels.order };
   }
 
+  /** ตัวทดลองในอนิเมชั่นอธิบาย (หน้าลงทุน) · ตัวเลขเพื่ออธิบายหลักการ ไม่ใช่ข้อมูลตลาดจริง · ค่าเกณฑ์อยู่ใน C.explain */
+  const explainCalc = {
+    // หุ้น n หุ้น → กี่หน่วยกระดานหลัก (Board Lot) + เศษหุ้น (Odd Lot) · ไฟล์ความรู้ 10
+    lot(n) { const size = C.explain.board_lot, k = Math.max(0, Math.floor(+n || 0)); return { lots: Math.floor(k / size), odd: k % size, size }; },
+    // P/E = ราคา ÷ EPS · ไฟล์ความรู้ 20
+    pe(price, eps) { return eps > 0 ? Math.round((price / eps) * 10) / 10 : null; },
+    // ผลตอบแทนเป็นบาท = (1 + ราคาสินทรัพย์เปลี่ยน) × (1 + ค่าเงินต่างประเทศเทียบบาทเปลี่ยน) − 1 · หน่วยเป็น % · ไฟล์ความรู้ 34
+    fx(assetPct, fxPct) { return Math.round(((1 + assetPct / 100) * (1 + fxPct / 100) - 1) * 1000) / 10; },
+    // ยอดซื้อสูงสุดที่ใช้ลดหย่อน Thai ESG = min(อัตรา × เงินได้ต่อปี, เพดาน) · ไฟล์ความรู้ 08
+    esg(annualIncome) { const x = Math.max(0, +annualIncome || 0); return Math.round(Math.min(x * C.explain.thaiesg_rate, C.explain.thaiesg_cap)); },
+    // Leverage: เงินของตัวเองเปลี่ยน = จำนวนเท่า × ราคาเปลี่ยน (คิดแบบง่าย ไม่รวมดอกเบี้ย/ค่าธรรมเนียม) · ติดลบเกิน 100% = เงินตัวเองหมด · ไฟล์ความรู้ 29
+    lev(times, chgPct) { const r = times * chgPct; return { pct: Math.max(-100, r), wiped: r <= -100 }; },
+  };
+
   function pct(x) { return (Math.round(x * 1000) / 10).toString().replace(/\.0$/, '') + '%'; }
   function baht(x) { return (Math.round(x) || 0).toLocaleString('en-US') + ' บาท'; }
 
-  window.CF_ENGINE = { metrics, panicCompare, explainStatus, statusPlan, trinityEligibility, stressTest, lessonNumbers, lessonLevel, reserveMin, irregularTip, readinessProfile, criteria, score, status, plan, weeklyTasks, simulate, isProductAllowed, emergencyRule, quizScore, tierOf, recommendedTier, skipWarning, HORIZON_YEARS, pct, baht, HORIZON_LABEL, technicalLevels, simulatedChart, movingAverage, trendLine, partsIn };
+  window.CF_ENGINE = { metrics, panicCompare, explainStatus, statusPlan, trinityEligibility, stressTest, lessonNumbers, lessonLevel, reserveMin, irregularTip, readinessProfile, criteria, score, status, plan, weeklyTasks, simulate, isProductAllowed, emergencyRule, quizScore, tierOf, recommendedTier, skipWarning, HORIZON_YEARS, pct, baht, HORIZON_LABEL, technicalLevels, simulatedChart, movingAverage, trendLine, partsIn, explainCalc };
 })();

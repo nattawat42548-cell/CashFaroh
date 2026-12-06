@@ -16,7 +16,7 @@
     profile: { ...D.personas.sample.data, riskLevel: C.default_risk_level, suitabilityDone: false },
     tasksDone: {}, chat: [], audit: [], lastAssessed: null,
     sim: { extra: 500, crash: false, crashPct: 20, incomeDrop: false, dropPct: 20, ret: 5 },
-    discover: { cat: null, type: 'all', compare: [], cls: { sc: 'up', layer: 'trend', guess: {} } },
+    discover: { cat: null, type: 'all', compare: [], cls: { sc: 'up', layer: 'trend', guess: {} }, xp: null, xdone: {}, xw: {}, clip: null },
     readyConsent: false, trinityShare: null, skipAck: {},
     ai: { url: '', token: '', provider: 'search', shareFacts: false },
   });
@@ -599,6 +599,152 @@
       <details class="tiny lesson-src" style="margin-top:8px"><summary>📚 แหล่งอ้างอิง (${k.sources.length})</summary><ul style="margin:4px 0 0 18px;padding:0;line-height:1.6">${k.sources.map((x) => `<li>${esc(x.name)} <a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.url.replace(/^https?:\/\//, '').slice(0, 48))}</a></li>`).join('')}</ul><div class="muted" style="margin-top:4px">สรุปสั้นจากคลังความรู้ CashFaroh (ข้อความตามไฟล์ต้นทาง)</div></details>
       <button class="link" style="margin-top:6px" data-ask="${esc(kbAskText(k.title))}">🤖 ถาม AI ฟาโรห์เรื่องนี้ →</button></section>`;
   }
+  /* ---------- อนิเมชั่นอธิบายแต่ละหมวด (D.explainers) ----------
+   * ผู้ใช้กดดูทีละขั้น · ภาพเคลื่อนไหวเป็น HTML/CSS/SVG ในแอป (ใช้ได้แม้ไม่มีเน็ต · ลดการเคลื่อนไหวตามการตั้งค่าเครื่อง)
+   * ตัวทดลอง (w) ใช้ตัวเลขจาก engine.js → explainCalc · คลิปจากทีม: media/<หมวด>.mp4 มีไฟล์เมื่อไรปุ่ม "🎬 ดูคลิป" ขึ้นเอง */
+  const clipState = {}; // หมวด → 'checking' | { mp4, vtt }
+  function checkClip(key) {
+    if (clipState[key] !== undefined) return;
+    clipState[key] = 'checking';
+    const head = (u) => fetch(u, { method: 'HEAD', cache: 'no-store' }).then((r) => r.ok && !/text\/html/.test(r.headers.get('content-type') || '')).catch(() => false);
+    const base = C.explain.clip_dir + key;
+    Promise.all([head(base + '.mp4'), head(base + '.vtt')]).then(([mp4, vtt]) => {
+      clipState[key] = { mp4, vtt };
+      if (mp4 && route === 'discover' && S.discover.cat === key) keepScroll();
+    });
+  }
+  const xState = (key, i) => { const w = S.discover.xw || (S.discover.xw = {}); return w[key + ':' + i] || (w[key + ':' + i] = {}); };
+  const xStep = () => { const x = S.discover.xp, X = x && D.explainers[x.key]; return X ? X.steps[Math.min(x.i, X.steps.length - 1)] : null; };
+  const signPct = (v) => (v > 0 ? '+' : '') + v + '%';
+  /** ภาพเคลื่อนไหวของแต่ละขั้น */
+  function xViz(v, key, i) {
+    const dl = (s) => `style="--d:${s}s"`;
+    if (v.k === 'flow') {
+      return `<div class="xv-flow" role="img" aria-label="${esc(v.nodes.map((n) => n.l || n.list.join(' ')).join(' → '))}">${v.nodes.map((n, j) => `${j ? `<div class="xv-arrow" ${dl(j * 0.5 - 0.25)}><span>${esc(v.arrows[j - 1] || '')}</span><i class="xv-coin" ${dl(j * 0.5)}></i></div>` : ''}<div class="xv-node" ${dl(j * 0.5)}>${n.list
+        ? `<div class="xv-list">${n.list.map((x, q) => `<span ${dl(j * 0.5 + q * 0.15)}>${esc(x)}</span>`).join('')}</div>`
+        : `<div class="xv-ic ${[...n.i].length > 2 ? 'multi' : ''}">${n.i}</div><div class="tiny">${esc(n.l)}</div>`}</div>`).join('')}</div>${v.back ? `<div class="xv-back" ${dl(v.nodes.length * 0.5)}>↩ ${esc(v.back)}</div>` : ''}`;
+    }
+    if (v.k === 'units') {
+      return `<div class="xv-units" role="img" aria-label="ใส่เงินมาก ได้หน่วยลงทุนมาก ใส่น้อยได้น้อย ตามสัดส่วน">
+        <div class="xv-urow" ${dl(0)}><span>👤 คนที่ 1</span><span>🪙🪙🪙</span><span>→</span><span>🎫🎫🎫</span></div>
+        <div class="xv-urow" ${dl(0.5)}><span>👤 คนที่ 2</span><span>🪙</span><span>→</span><span>🎫</span></div>
+        <div class="xv-urow xv-navtag" ${dl(1)}><span>NAV ต่อหน่วย</span><i class="xv-wiggle">📉📈</i><span class="tiny">ขึ้นลงได้ทุกวัน</span></div></div>`;
+    }
+    if (v.k === 'ladder') {
+      const pick = xState(key, i).pick ?? 0;
+      return `<div class="xv-ladder">${v.items.map((it, j) => `<button class="xv-rung r${it.c} ${j === pick ? 'on' : ''}" data-xpick="${j}" aria-pressed="${j === pick}" style="--d:${j * 0.15}s;--h:${34 + it.c * 9}px"><b>${esc(it.h)}</b></button>`).join('')}</div>
+        <div class="xv-out" data-xout aria-live="polite"><b>${esc(v.items[pick].h)}</b> · ${esc(v.items[pick].d)}</div>`;
+    }
+    if (v.k === 'split') {
+      const side = (x, cls, d) => `<div class="xv-side ${cls}" ${dl(d)}><b>${esc(x.h)}</b><div class="tiny">${esc(x.s)}</div>${x.items.length ? `<ul>${x.items.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}</div>`;
+      return `<div class="xv-split">${side(v.a, 'l', 0)}${side(v.b, 'r', 0.35)}</div>`;
+    }
+    if (v.k === 'check' || v.k === 'steps') {
+      const ic = { ok: '✓', warn: '!', info: '•' }[v.tone] || '•';
+      return `${v.h ? `<div class="xv-h">${esc(v.h)}</div>` : ''}<ol class="xv-check ${v.k === 'steps' ? 't-steps' : 't-' + v.tone}">${v.items.map((t, j) => `<li ${dl(j * 0.3)}><span class="b">${v.k === 'steps' ? j + 1 : ic}</span>${esc(t)}</li>`).join('')}</ol>`;
+    }
+    if (v.k === 'time') {
+      return `<div class="xv-time" role="img" aria-label="${esc(v.end)}"><div class="bar">${Array.from({ length: v.n }, (_, j) => `<i ${dl(j * 0.35)}>${j + 1}</i>`).join('')}<span class="flag" ${dl(v.n * 0.35)}>🏁</span></div>
+        <div class="row between tiny"><span class="neg">⚠️ ${esc(v.warn)}</span><span class="pos">${esc(v.end)}</span></div><div class="tiny muted">หน่วย: ${esc(v.unit)}</div></div>`;
+    }
+    if (v.k === 'coupon') {
+      return `<div class="xv-coupon" role="img" aria-label="ให้กู้ แล้วได้ดอกเบี้ยเป็นงวด และเงินต้นคืนเมื่อครบอายุ">
+        <div class="c out" ${dl(0)}>💸<span class="tiny">ให้กู้</span></div>${[1, 2, 3].map((j) => `<div class="c" ${dl(j * 0.4)}>🪙<span class="tiny">ดอกเบี้ย</span></div>`).join('')}
+        <div class="c big" ${dl(1.6)}>💰<span class="tiny">เงินต้นคืน</span></div><div class="line"></div></div>`;
+    }
+    if (v.k === 'dca') {
+      const price = [8, 6, 4, 5, 7, 9], units = price.map((x) => 36 / x), mu = Math.max(...units);
+      return `<div class="xv-dca" role="img" aria-label="ลงทุนเงินเท่ากันทุกเดือน เดือนที่ราคาต่ำได้หน่วยมากขึ้น">
+        <div class="cols">${price.map((x, j) => `<div class="col" ${dl(j * 0.25)}><i class="p" style="height:${x * 7}px"></i><i class="u" style="height:${(units[j] / mu) * 56}px"></i></div>`).join('')}</div>
+        <div class="row tiny" style="gap:12px;justify-content:center"><span><i class="lg p"></i>ราคา</span><span><i class="lg u"></i>หน่วยที่ได้ (เงินเท่ากันทุกเดือน)</span></div>
+        <div class="tiny muted" style="text-align:center">ภาพจำลอง ไม่ใช่ราคาจริง</div></div>`;
+    }
+    if (v.k === 'line') return xLine(v.mode);
+    return '';
+  }
+  /** กราฟเส้นจำลอง (ไม่ใช่ราคาจริง) · วาดเส้นแบบเคลื่อนไหว */
+  function xLine(mode) {
+    const W = 320, H = 130, n = 40;
+    const amp = { plain: 6, support: 22, resist: 22, ma: 10, wild: 16, crazy: 30 }[mode] || 8, trend = { plain: 1.1, ma: 0.9, wild: 0.4, crazy: 0.2 }[mode] || 0;
+    const ys = Array.from({ length: n }, (_, j) => 65 - trend * (j - n / 2) + amp * Math.sin(j * 0.55) + (amp / 3) * Math.sin(j * 1.7 + 1) + (mode === 'crazy' ? 12 * Math.sin(j * 3.1) : 0));
+    const lo = Math.max(...ys), hi = Math.min(...ys), sx = (j) => 8 + (j / (n - 1)) * (W - 16);
+    const path = (arr) => arr.map((y, j) => `${j ? 'L' : 'M'}${sx(j).toFixed(1)},${Math.min(H - 6, Math.max(6, y)).toFixed(1)}`).join(' ');
+    const ma = ys.map((_, j) => { const s = ys.slice(Math.max(0, j - 7), j + 1); return s.reduce((a, b) => a + b, 0) / s.length; });
+    const level = mode === 'support' ? lo : mode === 'resist' ? hi : null;
+    const touches = level == null ? [] : ys.map((y, j) => [y, j]).filter(([y]) => Math.abs(y - level) < 3);
+    const label = mode === 'support' ? 'แนวรับ' : 'แนวต้าน';
+    return `<svg class="xv-line" viewBox="0 0 ${W} ${H}" role="img" aria-label="กราฟราคาจำลอง${level != null ? ' พร้อมเส้น' + label : mode === 'ma' ? ' พร้อมเส้นค่าเฉลี่ย' : ''}">
+      <path class="xv-path" pathLength="1" d="${path(ys)}" fill="none" stroke="#B8740A" stroke-width="2.2" stroke-linejoin="round"/>
+      ${level != null ? `<line class="xv-lvl" x1="4" x2="${W - 4}" y1="${level.toFixed(1)}" y2="${level.toFixed(1)}" stroke="${mode === 'support' ? '#1FA97A' : '#D9452F'}" stroke-width="2" stroke-dasharray="6 4"/>
+        <text class="xv-lvl" x="${W - 6}" y="${(mode === 'support' ? level + 14 : level - 6).toFixed(1)}" text-anchor="end" font-size="11" fill="${mode === 'support' ? '#1FA97A' : '#D9452F'}">${label}</text>
+        ${touches.map(([y, j], q) => `<circle class="xv-touch" style="--d:${1.4 + q * 0.2}s" cx="${sx(j).toFixed(1)}" cy="${y.toFixed(1)}" r="5" fill="none" stroke="${mode === 'support' ? '#1FA97A' : '#D9452F'}" stroke-width="2"/>`).join('')}` : ''}
+      ${mode === 'ma' ? `<path class="xv-path ma" pathLength="1" d="${path(ma)}" fill="none" stroke="#2C4BA0" stroke-width="2.6"/><text class="xv-lvl" x="${W - 6}" y="14" text-anchor="end" font-size="11" fill="#2C4BA0">— เส้นค่าเฉลี่ย (MA)</text>` : ''}
+    </svg><div class="tiny muted" style="text-align:center">ภาพจำลอง ไม่ใช่ราคาจริง</div>`;
+  }
+  /** ตัวทดลอง: ค่าเริ่มต้นจาก D.explainers · คำนวณใน engine (explainCalc) */
+  function xVals(w, key, i) {
+    const st = xState(key, i), p = P();
+    const def = { lot: { n: w.def }, pe: { price: w.price }, fx: { asset: w.asset, fx: w.fx }, esg: { inc: Math.round(E.metrics(p).income * 12) }, lev: { times: w.times, chg: w.chg } }[w.k] || {};
+    return Object.assign({}, def, st.v || {});
+  }
+  function xOut(w, v) {
+    const X = E.explainCalc;
+    if (w.k === 'lot') {
+      const r = X.lot(v.n);
+      return `<div class="xv-lots" aria-hidden="true">${Array.from({ length: r.lots }, () => `<i class="lot">${r.size}</i>`).join('')}${r.odd ? `<i class="odd" style="width:${Math.max(8, r.odd * 0.6)}px"></i>` : ''}</div>
+        <b>${fmt(v.n)} หุ้น</b> = ${r.lots ? `${r.lots} หน่วยกระดานหลัก (${fmt(r.lots * r.size)} หุ้น)` : 'ยังไม่ถึง 1 หน่วยกระดานหลัก'}${r.odd ? ` + ${r.odd} หุ้นในกระดานเศษหุ้น` : ''}`;
+    }
+    if (w.k === 'pe') { const pe = X.pe(v.price, w.eps); return `P/E = ${v.price} ÷ ${w.eps} = <b>${pe} เท่า</b> · จ่าย ${pe} บาทต่อกำไร 1 บาท<div class="tiny muted">ตัวเลขตัวอย่างเพื่อฝึกสูตร ไม่ใช่หุ้นจริง</div>`; }
+    if (w.k === 'fx') { const r = X.fx(v.asset, v.fx); return `ผลตอบแทนเป็นบาทประมาณ <b class="${r < 0 ? 'neg' : 'pos'}">${signPct(r)}</b><div class="tiny muted">คิดแบบง่าย ไม่รวมค่าธรรมเนียมและต้นทุนป้องกันค่าเงิน</div>`; }
+    if (w.k === 'esg') { const r = X.esg(v.inc); return `ยอดซื้อสูงสุดที่ใช้ลดหย่อนได้ประมาณ <b>${E.baht(r)}</b>/ปี<div class="tiny muted">${E.pct(C.explain.thaiesg_rate)} ของเงินได้ แต่ไม่เกิน ${E.baht(C.explain.thaiesg_cap)} · เป็นเพดานยอดซื้อ ไม่ใช่ภาษีที่ประหยัดได้ · ตรวจเงื่อนไขปีภาษีล่าสุดกับกรมสรรพากร/บลจ. ก่อนซื้อ</div>`; }
+    if (w.k === 'lev') { const r = X.lev(v.times, v.chg); return `เงินของคุณเปลี่ยน <b class="${r.pct < 0 ? 'neg' : 'pos'}">${signPct(r.pct)}</b> · ถ้าไม่ใช้ Leverage: ${signPct(v.chg)}${r.wiped ? '<div class="neg small">เงินของตัวเองหมด และอาจต้องเติมเงินเพิ่ม</div>' : ''}<div class="tiny muted">คิดแบบง่าย ไม่รวมดอกเบี้ยและค่าธรรมเนียม</div>`; }
+    return '';
+  }
+  function xWidget(w, key, i) {
+    const v = xVals(w, key, i);
+    const range = (k, label, min, max, step, show) => `<label class="xw-row"><span class="small">${label}: <b data-xv="${k}">${show(v[k])}</b></span><input type="range" min="${min}" max="${max}" step="${step}" value="${v[k]}" data-xw="${k}" aria-label="${label}"></label>`;
+    if (w.k === 'scam') {
+      const seen = xState(key, i).seen || [];
+      return `<div class="xw-scam">${w.items.map((it, j) => { const o = seen.includes(j); return `<button class="xs-card ${o ? (it.bad ? 'bad' : 'good') : ''}" data-xscam="${j}" aria-expanded="${o}"><span>${esc(it.m)}</span>${o ? `<b class="tiny">${it.bad ? '⚠️ น่าสงสัย: ' : '✓ '}${esc(it.why)}</b>` : '<b class="tiny muted">แตะเพื่อดู</b>'}</button>`; }).join('')}</div>
+        <div class="tiny" data-xout>เจอสัญญาณอันตรายแล้ว ${seen.filter((j) => w.items[j].bad).length}/${w.items.filter((x) => x.bad).length}</div>`;
+    }
+    if (w.k === 'base') {
+      const L = E.lessonNumbers(P()), ok = !L.noExpenses && L.emergencyMonths >= L.emergencyMin;
+      return `<div class="xv-out ${ok ? 'okb' : ''}">ของคุณตอนนี้: เงินสำรอง <b>${L.noExpenses ? '–' : L.emergencyMonths.toFixed(1)} เดือน</b> (ขั้นต่ำ ${L.emergencyMin} เดือน) · ${ok ? '✓ ถึงขั้นต่ำแล้ว' : 'ยังไม่ถึงขั้นต่ำ ควรสร้างฐานก่อน'}</div>`;
+    }
+    const inputs = {
+      lot: () => range('n', 'จำนวนหุ้น', 1, 350, 1, (x) => fmt(x)),
+      pe: () => range('price', 'ราคาหุ้น (บาท)', 10, 100, 1, (x) => x) + `<div class="tiny">EPS (กำไรต่อหุ้น) = ${w.eps} บาท</div>`,
+      fx: () => range('asset', 'ราคาสินทรัพย์ต่างประเทศ', -30, 30, 1, signPct) + range('fx', 'ค่าเงินต่างประเทศเทียบบาท (ติดลบ = บาทแข็งค่า)', -30, 30, 1, signPct),
+      esg: () => `<label class="xw-row"><span class="small">เงินได้ต่อปี (บาท) · ค่าเริ่มต้น = รายได้ต่อเดือน × 12</span><input type="number" inputmode="numeric" min="0" step="1000" value="${v.inc}" data-xw="inc" aria-label="เงินได้ต่อปี"></label>`,
+      lev: () => range('times', 'ใช้ Leverage กี่เท่า', 1, 5, 1, (x) => x + ' เท่า') + range('chg', 'ราคาเปลี่ยน', -30, 30, 1, signPct),
+    }[w.k];
+    return inputs ? `<div class="xw" data-xwid>${inputs()}<div class="xv-out" data-xout aria-live="polite">${xOut(w, v)}</div></div>` : '';
+  }
+  function explainCard(topic) {
+    const X = D.explainers[topic.key];
+    if (!X) return '';
+    checkClip(topic.key);
+    const cs = clipState[topic.key], clip = cs && cs.mp4, x = S.discover.xp && S.discover.xp.key === topic.key ? S.discover.xp : null;
+    const clipBtn = clip ? `<button class="btn btn-ghost btn-sm" data-xclip="${topic.key}">🎬 ${S.discover.clip === topic.key ? 'ปิดคลิป' : 'ดูคลิป'}</button>` : '';
+    const clipBox = clip && S.discover.clip === topic.key ? `<div class="xp-clip"><video controls playsinline preload="metadata" src="${C.explain.clip_dir}${topic.key}.mp4">${cs.vtt ? `<track kind="captions" srclang="th" label="ไทย" src="${C.explain.clip_dir}${topic.key}.vtt" default>` : ''}</video><p class="tiny muted" style="margin:4px 0 0">คลิปจากทีม CashFaroh เพื่อการเรียนรู้ ไม่ใช่คำแนะนำการลงทุน</p></div>` : '';
+    if (!x) {
+      const done = (S.discover.xdone || {})[topic.key];
+      return `<section class="card xp xp-teaser"><div class="row" style="gap:12px"><div class="xp-play" aria-hidden="true">▶</div><div><b>เรียนแบบเคลื่อนไหว: ${esc(topic.title)}</b><div class="tiny">${X.steps.length} ขั้น · มีให้ลองเลื่อน/แตะเอง · ประมาณ 1–2 นาที${done ? ' · ✓ ดูจบแล้ว' : ''}</div></div></div>
+        <div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap"><button class="btn btn-gold btn-sm" data-xstart="${topic.key}">▶ ${done ? 'ดูอีกครั้ง' : 'เริ่มดู'}</button>${clipBtn}</div>${clipBox}</section>`;
+    }
+    const i = Math.min(x.i, X.steps.length - 1), s = X.steps[i], last = i === X.steps.length - 1;
+    return `<section class="card xp" aria-label="อนิเมชั่นอธิบาย ${esc(topic.title)}">
+      <div class="row between"><b class="small">▶ ${esc(topic.title)} · ขั้น ${i + 1}/${X.steps.length}</b><button class="link tiny" data-xclose="1" aria-label="ปิดอนิเมชั่น">ปิด ✕</button></div>
+      <div class="xp-dots">${X.steps.map((_, j) => `<button class="xp-dot ${j === i ? 'on' : j < i ? 'past' : ''}" data-xgo="${j}" aria-label="ไปขั้นที่ ${j + 1}" ${j === i ? 'aria-current="step"' : ''}></button>`).join('')}</div>
+      <div class="xp-stage">${s.viz ? xViz(s.viz, topic.key, i) : ''}${s.w ? xWidget(s.w, topic.key, i) : ''}</div>
+      <div aria-live="polite"><h3 class="xp-t">${esc(s.t)}</h3><p class="small xp-d">${esc(s.d)}</p></div>
+      <div class="tiny muted">📚 สรุปจากคลังความรู้: ${s.src.map((n) => esc((D.kbSummaries[n] || {}).title || 'ไฟล์ ' + n)).join(' · ')}</div>
+      <div class="xp-nav"><button class="btn btn-ghost btn-sm" data-xgo="${i - 1}" ${i ? '' : 'disabled'}>← ก่อนหน้า</button>${last ? `<button class="btn btn-gold btn-sm" data-xfin="${topic.key}">จบแล้ว ✓</button>` : `<button class="btn btn-gold btn-sm" data-xgo="${i + 1}">ถัดไป →</button>`}</div>
+      ${last ? `<button class="link" style="margin-top:8px" data-ask="${esc(kbAskText(topic.title))}">🤖 ถาม AI ฟาโรห์เรื่องนี้ →</button>` : ''}
+      ${clipBtn ? `<div style="margin-top:8px">${clipBtn}</div>${clipBox}` : ''}
+    </section>`;
+  }
   function discover() {
     const p = P(), lvl = p.riskLevel || C.default_risk_level, t = S.discover.type;
     const list = D.funds.filter((f) => t === 'all' || f.type === t);
@@ -638,6 +784,7 @@
     return `${hero({ eyebrow: '03 · ลงทุน · ' + topic.title.toUpperCase(), title: `${topic.icon} ${topic.title}`, sub: topic.sub })}
       <button class="btn btn-ghost btn-sm" style="margin:0 0 12px" data-dcat="">← หมวดทั้งหมด</button>
       ${protectNote(E.status(p))}
+      ${explainCard(topic)}
       ${body}
       ${topic.jargon.length ? `<h2 class="sec-title"><span class="glyph">𓏛</span>Jargon Buster <span class="tiny">แตะคำที่ไม่เข้าใจ</span></h2>${jargonChips(topic.jargon)}` : ''}
           ${footer}`;
@@ -1052,9 +1199,28 @@
 
   /* =================== Events =================== */
   $app.addEventListener('click', (e) => {
-    const t = e.target.closest('[data-go],[data-act],[data-ask],[data-why],[data-jargon],[data-fund],[data-opt],[data-ftype],[data-extra],[data-ret],[data-persona],[data-suit],[data-lq],[data-pq],[data-lesson],[data-dcat],[data-cls],[data-layer],[data-cguess]');
+    const t = e.target.closest('[data-go],[data-act],[data-ask],[data-why],[data-jargon],[data-fund],[data-opt],[data-ftype],[data-extra],[data-ret],[data-persona],[data-suit],[data-lq],[data-pq],[data-lesson],[data-dcat],[data-cls],[data-layer],[data-cguess],[data-xstart],[data-xgo],[data-xfin],[data-xclose],[data-xclip],[data-xpick],[data-xscam]');
     if (!t) return;
     const d = t.dataset;
+    // อนิเมชั่นอธิบายในหน้าลงทุน
+    if (d.xstart) { S.discover.xp = { key: d.xstart, i: 0 }; save(); keepScroll(); return xScrollTo(); }
+    if (d.xgo !== undefined && S.discover.xp) { const n = D.explainers[S.discover.xp.key].steps.length; S.discover.xp.i = Math.max(0, Math.min(n - 1, +d.xgo)); save(); keepScroll(); return xScrollTo(); }
+    if (d.xfin) { S.discover.xdone = Object.assign({}, S.discover.xdone, { [d.xfin]: true }); S.discover.xp = null; save(); toast('ดูจบแล้ว 🎉 ลองถาม AI ฟาโรห์หรืออ่านการ์ดความรู้ต่อได้'); return keepScroll(); }
+    if (d.xclose) { S.discover.xp = null; save(); return keepScroll(); }
+    if (d.xclip) { S.discover.clip = S.discover.clip === d.xclip ? null : d.xclip; save(); return keepScroll(); }
+    if (d.xpick !== undefined || d.xscam !== undefined) {
+      const x = S.discover.xp, st = xStep(); if (!x || !st) return;
+      const mem = xState(x.key, x.i), box = t.closest('.xp');
+      if (d.xpick !== undefined) {
+        mem.pick = +d.xpick; save();
+        box.querySelectorAll('[data-xpick]').forEach((b) => { const on = b === t; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+        const it = st.viz.items[mem.pick]; box.querySelector('[data-xout]').innerHTML = `<b>${esc(it.h)}</b> · ${esc(it.d)}`;
+        return;
+      }
+      mem.seen = [...new Set([...(mem.seen || []), +d.xscam])]; save();
+      box.querySelector('.xp-stage').innerHTML = xWidget(st.w, x.key, x.i);
+      return;
+    }
     // ห้องเรียนกราฟ (ข้อมูลจำลอง)
     if (d.cls) { S.discover.cls.sc = d.cls; save(); return keepScroll(); }
     if (d.layer) { S.discover.cls.layer = d.layer; save(); return keepScroll(); }
@@ -1170,7 +1336,19 @@
   function keepScroll() { render(); } // render() คงตำแหน่งเลื่อนเองเมื่ออยู่หน้าเดิม
 
   // ช่องพิมพ์อาชีพในแบบประเมิน: เก็บค่าระหว่างพิมพ์ ไม่วาดหน้าใหม่ (ไม่ให้เคอร์เซอร์หลุด)
-  $app.addEventListener('input', (e) => { if (e.target.dataset && e.target.dataset.qdetail) AS.detail = e.target.value; });
+  $app.addEventListener('input', (e) => {
+    if (e.target.dataset && e.target.dataset.qdetail) AS.detail = e.target.value;
+    // ตัวทดลองในอนิเมชั่นอธิบาย: อัปเดตเฉพาะผลลัพธ์ (ไม่วาดหน้าใหม่ แถบเลื่อนจึงไม่หลุดมือ)
+    if (e.target.dataset && e.target.dataset.xw !== undefined) {
+      const x = S.discover.xp, st = xStep(), box = e.target.closest('[data-xwid]'); if (!x || !st || !st.w || !box) return;
+      const mem = xState(x.key, x.i); mem.v = Object.assign({}, mem.v, { [e.target.dataset.xw]: Math.max(+e.target.min || 0, +e.target.value || 0) });
+      const v = xVals(st.w, x.key, x.i), lab = box.querySelector(`[data-xv="${e.target.dataset.xw}"]`);
+      if (lab) lab.textContent = { n: fmt, asset: signPct, fx: signPct, chg: signPct, times: (q) => q + ' เท่า' }[e.target.dataset.xw]?.(v[e.target.dataset.xw]) ?? v[e.target.dataset.xw];
+      box.querySelector('[data-xout]').innerHTML = xOut(st.w, v);
+      save();
+    }
+  });
+  function xScrollTo() { const el = document.querySelector('.xp'); if (el && el.getBoundingClientRect().top < 60) el.scrollIntoView({ block: 'start' }); }
   $app.addEventListener('change', (e) => {
     const t = e.target;
     if (t.id === 'wconsent') { S.consent = t.checked; save(); return render(); }

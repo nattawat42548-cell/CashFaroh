@@ -515,6 +515,53 @@ K35.push({ name: `เกณฑ์เดิม: บัตรจ่ายไม่
   v.done();
 }
 score('K35_debt_status_fix', K35, (x) => x.ok);
+// K36 · อนิเมชั่นอธิบาย 9 หมวด (หน้าลงทุน): เนื้อหามาจากไฟล์ knowledge (ตัวเลขทุกตัวมีในไฟล์ต้นทาง) · ตัวทดลองคำนวณถูก · ทุกขั้นแสดงได้ ไม่มี NaN · ลดการเคลื่อนไหวได้ · คลิปจากทีมไม่ถูก cache และไม่มีปุ่มเมื่อไม่มีไฟล์
+const K36 = [], XP = Dd.explainers || {}, XC = E.explainCalc, SWSRC = await fetch('../app/sw.js?' + Date.now()).then((r) => r.text());
+const kbText = (n) => { const f = REAL.find((x) => x.file.startsWith(n + '-')); return f ? f.text : null; };
+K36.push({ name: `มีอนิเมชั่นครบทุกหมวด (${Object.keys(XP).length}/${TOP.length}) · หมวดละ 4 ขั้นขึ้นไป · ทุกขั้นมีภาพหรือตัวทดลอง`, ok: TOP.every((t) => XP[t.key] && XP[t.key].steps.length >= 4 && XP[t.key].steps.every((s) => s.t && s.d && (s.viz || s.w))) });
+const strsOf = (o) => typeof o === 'string' ? [o] : typeof o === 'number' ? [String(o)] : Array.isArray(o) ? o.flatMap(strsOf) : o && typeof o === 'object' ? Object.entries(o).filter(([k]) => !['k', 'c', 'src', 'def', 'times', 'chg', 'asset', 'fx', 'n'].includes(k)).flatMap(([, v]) => strsOf(v)) : [];
+const ungrounded = [], badSrc = [];
+for (const [k, X] of Object.entries(XP)) X.steps.forEach((s, i) => {
+  const texts = s.src.map(kbText);
+  if (!s.src.length || texts.some((x) => x == null) || s.src.some((n) => !X.src.includes(n))) badSrc.push(`${k}#${i + 1}`);
+  const src = texts.join('\n').replace(/,/g, ''), nums = (strsOf({ t: s.t, d: s.d, viz: s.viz, w: s.w }).join(' ').match(/\d+(?:[.,]\d+)*/g) || []).map((n) => n.replace(/,/g, ''));
+  const miss = nums.filter((n) => !src.includes(n)); if (miss.length) ungrounded.push(`${k}#${i + 1}: ${miss.join(',')}`);
+});
+K36.push({ name: `ทุกขั้นอ้างไฟล์ knowledge ที่มีจริง (ผิด: ${badSrc.join(', ') || '-'})`, ok: !badSrc.length });
+K36.push({ name: `ตัวเลขทุกตัวในอนิเมชั่นมีอยู่ในไฟล์ต้นทาง ไม่แต่งตัวเลขใหม่ (ไม่พบ: ${ungrounded.join(' | ') || '-'})`, ok: !ungrounded.length });
+K36.push({ name: 'ไม่มีลิงก์ภายนอกในอนิเมชั่น', ok: !/https?:\/\//.test(JSON.stringify(XP)) });
+K36.push({ name: `ค่าใน config ตรงกับไฟล์ความรู้: 1 หน่วย = ${CFG.explain.board_lot} หุ้น (ไฟล์ 10) · Thai ESG ${CFG.explain.thaiesg_rate * 100}% ไม่เกิน ${bt(CFG.explain.thaiesg_cap)} ถือ ${CFG.explain.thaiesg_years} ปี (ไฟล์ 08)`,
+  ok: kbText('10').includes(`1 หน่วย = ${CFG.explain.board_lot} หุ้น`) && kbText('08').includes(`ไม่เกิน ${Math.round(CFG.explain.thaiesg_rate * 100)}% ของเงินได้`) && kbText('08').includes(`ไม่เกิน ${CFG.explain.thaiesg_cap.toLocaleString('en-US')} บาท`) && kbText('08').includes(`อย่างน้อย ${CFG.explain.thaiesg_years} ปี`) });
+const lot = XC.lot(250), lev = XC.lev(5, -30);
+K36.push({ name: `ตัวทดลองคำนวณถูก: 250 หุ้น = ${lot.lots} หน่วย + ${lot.odd} · P/E 50÷2.5 = ${XC.pe(50, 2.5)} · ค่าเงิน (+10%, −10%) = ${XC.fx(10, -10)}% · Thai ESG 2,000,000 → ${XC.esg(2000000)} / 240,000 → ${XC.esg(240000)} · Leverage 2×(−20%) = ${XC.lev(2, -20).pct}% · 5×(−30%) = ${lev.pct}% หมดเงิน`,
+  ok: lot.lots === 2 && lot.odd === 50 && XC.pe(50, 2.5) === 20 && XC.fx(10, -10) === -1 && XC.esg(2000000) === 300000 && XC.esg(240000) === 72000 && XC.lev(2, -20).pct === -40 && lev.pct === -100 && lev.wiped && XC.lot(0).lots === 0 && XC.esg(-5) === 0 });
+K36.push({ name: 'เกณฑ์ตัวเลขอยู่ใน config (engine/app ไม่ hardcode 300000 หรือ 0.30)', ok: /C\.explain\.thaiesg_cap/.test(ENGSRC) && /C\.explain\.board_lot/.test(ENGSRC) && !/300000|300,000|0\.30\b/.test(ENGSRC + APPSRC) });
+const xpBad = [], askBad = [];
+for (const t of TOP) {
+  const X = XP[t.key]; if (!X) continue;
+  const teaser = await appView(PER.sample.data, 'discover', { discover: { cat: t.key, type: 'all', compare: [], cls: { sc: 'up', layer: 'trend', guess: {} } } });
+  await wait(250); const hasTeaser = !!teaser.doc.querySelector(`[data-xstart="${t.key}"]`), clipBtn = !!teaser.doc.querySelector('[data-xclip]'); teaser.done();
+  if (!hasTeaser || clipBtn) xpBad.push(`${t.title}: ปุ่มเริ่ม=${hasTeaser} ปุ่มคลิป=${clipBtn}`);
+  for (let i = 0; i < X.steps.length; i++) {
+    const v = await appView(PER.sample.data, 'discover', { discover: { cat: t.key, type: 'all', compare: [], cls: { sc: 'up', layer: 'trend', guess: {} }, xp: { key: t.key, i } } });
+    const xp = v.doc.querySelector('.xp'), txt = xp ? xp.innerText : '', stage = xp && xp.querySelector('.xp-stage'), last = i === X.steps.length - 1;
+    const ok = xp && stage && stage.children.length > 0 && txt.includes(X.steps[i].t) && !/NaN|undefined|Infinity/.test(txt) && (last ? !!xp.querySelector('[data-xfin]') && !!xp.querySelector('[data-ask]') : !!xp.querySelector(`[data-xgo="${i + 1}"]`));
+    if (!ok) xpBad.push(`${t.title}#${i + 1}`);
+    if (last) { const q = xp && xp.querySelector('[data-ask]') ? xp.querySelector('[data-ask]').dataset.ask : ''; if (!q || !W.passesScopeGate(q, [], {}) || W.RECO_REQUEST.test(q) || CO.detect(q).why === 'reco') askBad.push(t.title); }
+    v.done();
+  }
+}
+K36.push({ name: `แสดงได้ทุกขั้น ${Object.values(XP).reduce((a, x) => a + x.steps.length, 0)} ขั้น: มีภาพ/ตัวทดลอง ปุ่มถัดไป/จบ ไม่มี NaN · ไม่มีไฟล์คลิป = ไม่มีปุ่มคลิป (ผิด: ${xpBad.join(', ') || '-'})`, ok: !xpBad.length });
+K36.push({ name: `ปุ่ม "ถาม AI ฟาโรห์เรื่องนี้" ท้ายอนิเมชั่นผ่านด่านขอบเขต ไม่ถูกจับเป็นคำขอชี้ชวน (ไม่ผ่าน: ${askBad.join(', ') || '-'})`, ok: !askBad.length });
+{
+  const v = await appView(PER.sample.data, 'discover', { discover: { cat: 'thai_stock', type: 'all', compare: [], cls: { sc: 'up', layer: 'trend', guess: {} }, xp: { key: 'thai_stock', i: 2 } } });
+  const r = v.doc.querySelector('[data-xw="n"]'); r.value = 250; r.dispatchEvent(new v.f.contentWindow.Event('input', { bubbles: true }));
+  const o = v.doc.querySelector('[data-xout]').innerText; v.done();
+  K36.push({ name: `เลื่อนตัวทดลองแล้วผลเปลี่ยนทันที: "${o.replace(/\s+/g, ' ').slice(0, 60)}"`, ok: /2 หน่วยกระดานหลัก/.test(o) && /50 หุ้นในกระดานเศษหุ้น/.test(o) });
+}
+K36.push({ name: 'รองรับ prefers-reduced-motion (ปิดภาพเคลื่อนไหวในอนิเมชั่นอธิบาย)', ok: /prefers-reduced-motion: reduce\)\s*\{\s*\.xp \*/.test(CSSSRC) });
+K36.push({ name: 'คลิปจากทีม (media/) ไม่ถูกเก็บใน cache ของ service worker · ตรวจไฟล์ก่อนแสดงปุ่ม', ok: /pathname\.startsWith\('\/media\/'\)\) return/.test(SWSRC) && /method: 'HEAD'/.test(fnBody('checkClip') || APPSRC) });
+score('K36_explainers', K36, (x) => x.ok);
 R._k24 = EDGE.map((c) => ({ name: c.name, status: E.status(c.p).key, score: E.score(c.p).total, actions: E.explainStatus(c.p).actions.map((a) => a.text) }));
 R._k7 = realRes.map((c) => c.name);
 score('K8_real_kb_miss', ['สูตรต้มยำกุ้ง', 'เส้นทางรถเมล์สาย 8', 'วิธีเลี้ยงแมว', 'ผลบอลเมื่อคืน'].map((q) => ({ name: q, r: W.kbSearch(REAL, q) })),
