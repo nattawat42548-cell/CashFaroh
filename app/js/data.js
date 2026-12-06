@@ -179,6 +179,426 @@ window.CF_DATA = (function () {
   /* แผน 3 ข้อของ Preparing → บทระดับฐานที่ตรงเรื่อง (ลิงก์เพิ่มเติม ไม่แตะ statusPlan) */
   const planLessons = { emergency: 'L6', debt: 'L7' };
 
+  /* ---------- หน้าลงทุน: หมวดแบบปุ่ม (กดเข้าไปเห็นเฉพาะเรื่องนั้น) ----------
+   * kb = เลขไฟล์ใน knowledge/ · เนื้อหาแสดง "สรุปสั้น" ของไฟล์ตามตัวอักษร (D.kbSummaries สร้างด้วย eval/gen-kb-summaries.mjs)
+   * ไม่มีข้อมูลตลาดจริง ไม่ชี้ชวนหลักทรัพย์รายตัว · กองทุนในหมวดกองทุนรวมเป็นข้อมูลสมมติ + Risk Lock เดิม */
+  const investTopics = [
+    { key: 'funds', icon: '🏛️', title: 'กองทุนรวม', sub: 'เทียบกองทุนตามความเสี่ยง', kb: ['01', '02', '16', '06'], jargon: ['nav', 'fee', 'risk', 'factsheet', 'dca', 'diversify', 'equity'] },
+    { key: 'thai_stock', icon: '📈', title: 'หุ้นไทย', sub: 'หุ้น งบการเงิน P/E', kb: ['19', '10', '20', '21', '22'], jargon: ['pe', 'eps', 'roe', 'dividend', 'marketcap', 'financials', 'yoy', 'margin'] },
+    { key: 'chart', icon: '📊', title: 'ห้องเรียนกราฟ', sub: 'ฝึกอ่านกราฟ ข้อมูลจำลอง', kb: [], jargon: ['sr', 'pivot', 'ma', 'volatility'] },
+    { key: 'bond', icon: '🧾', title: 'ตราสารหนี้', sub: 'พันธบัตร หุ้นกู้ เรตติ้ง', kb: ['11', '24'], jargon: ['bond'] },
+    { key: 'etf', icon: '🏢', title: 'ETF & REIT', sub: 'กองทุนซื้อขายในตลาด', kb: ['23'], jargon: ['etf'] },
+    { key: 'foreign', icon: '🌏', title: 'ต่างประเทศ', sub: 'Feeder Fund ค่าเงิน', kb: ['33', '34'], jargon: [] },
+    { key: 'tax', icon: '🧮', title: 'ลดหย่อนภาษี', sub: 'ThaiESG RMF SSF', kb: ['08', '26', '25'], jargon: [] },
+    { key: 'highrisk', icon: '⚠️', title: 'คริปโต & อนุพันธ์', sub: 'ความเสี่ยงสูง เพื่อความรู้', kb: ['27', '28', '29'], jargon: ['margin', 'volatility'] },
+    { key: 'start', icon: '🪪', title: 'เปิดบัญชี', sub: 'Suitability ขั้นตอน มิจฉาชีพ', kb: ['09', '32', '12'], jargon: ['suitability'] },
+  ];
+  /* KB_SUMMARIES:BEGIN (สร้างอัตโนมัติ ห้ามแก้มือ · node eval/gen-kb-summaries.mjs) */
+  const kbSummaries = {
+   "10": {
+    "file": "10-หุ้นไทย-Board-Lot-Odd-Lot-DR.md",
+    "title": "ซื้อหุ้นด้วยเงินน้อย: Board Lot, Odd Lot และ DR",
+    "summary": "หุ้นไทยบนกระดานหลักซื้อขายเป็นหน่วยละ 100 หุ้น (Board Lot) ส่วน 1–99 หุ้นซื้อขายได้ในกระดานเศษหุ้น (Odd Lot) DR คือตราสารที่ทำให้ลงทุนหลักทรัพย์ต่างประเทศเป็นเงินบาทผ่านบัญชีหุ้นไทยได้ ทั้งหมดนี้ผันผวนสูง และการถือหุ้นตัวเดียวไม่ได้กระจายความเสี่ยง",
+    "sources": [
+     {
+      "name": "Settrade (ตลาดหลักทรัพย์แห่งประเทศไทย) ความรู้ Depositary Receipt",
+      "url": "https://www.settrade.com/th/equities/dr/knowledge"
+     },
+     {
+      "name": "InnovestX กติกาตลาดหุ้นไทยที่ควรรู้ (อ้างถึงกติกา Board Lot/Odd Lot)",
+      "url": "https://www.innovestx.co.th/cafeinvest/th/articles/thaistock101-part3-market-rules"
+     }
+    ]
+   },
+   "11": {
+    "file": "11-พันธบัตรออมทรัพย์.md",
+    "title": "พันธบัตรออมทรัพย์ของกระทรวงการคลัง",
+    "summary": "พันธบัตรออมทรัพย์คือตราสารหนี้ที่รัฐบาลออกผ่านกระทรวงการคลัง ผู้ซื้อเป็น \"เจ้าหนี้\" ของรัฐบาล ได้ดอกเบี้ยเป็นงวด และได้เงินต้นคืนเมื่อครบอายุ ถือว่าความเสี่ยงต่ำ",
+    "sources": [
+     {
+      "name": "สำนักงานบริหารหนี้สาธารณะ (สบน.) คู่มือวอลเล็ต สบม.",
+      "url": "https://www.pdmo.go.th"
+     },
+     {
+      "name": "PPTV รายงานการจำหน่ายพันธบัตรออมทรัพย์ปีงบ 2568 ครั้งที่ 2 ผ่านเป๋าตัง",
+      "url": "https://www.pptvhd36.com/wealth/monetary/253170"
+     }
+    ]
+   },
+   "12": {
+    "file": "12-ระวังหลอกลงทุน.md",
+    "title": "ระวังถูกหลอกลงทุน ตรวจสอบด้วย SEC Check First",
+    "summary": "มิจฉาชีพมักชวนลงทุนผ่านโซเชียลมีเดีย โดยแอบอ้างชื่อหรือโลโก้ของ ก.ล.ต. บริษัทหลักทรัพย์ หรือสถาบันการเงิน ก่อนโอนเงินต้องตรวจสอบเสมอว่าผู้ชักชวนได้รับอนุญาตจริง",
+    "sources": [
+     {
+      "name": "สำนักงาน ก.ล.ต. SEC Check First",
+      "url": "https://market.sec.or.th/LicenseCheck/Search"
+     },
+     {
+      "name": "ก.ล.ต. ร่วมกับ FETCO เตือนประชาชนระวังถูกหลอกลงทุน",
+      "url": "https://www.thaipr.net/?p=3185359"
+     }
+    ]
+   },
+   "16": {
+    "file": "16-ค่าธรรมเนียมกองทุน.md",
+    "title": "ค่าธรรมเนียมกองทุนรวม ต้นทุนที่มือใหม่มักมองข้าม",
+    "summary": "ค่าธรรมเนียมกองทุนเป็นปัจจัยหนึ่งที่มีผลต่อผลตอบแทนระยะยาวของผู้ลงทุน เพราะถูกหักทุกปี แม้ตัวเลขดูน้อย แต่เมื่อรวมกับดอกเบี้ยทบต้นหลายสิบปีจะเป็นเงินก้อนใหญ่",
+    "sources": [
+     {
+      "name": "สำนักงาน ก.ล.ต. ค่าธรรมเนียม อีกหนึ่งปัจจัยสำคัญก่อนเลือกซื้อกองทุนรวม (30 มิ.ย. 2560)",
+      "url": "https://www.sec.or.th/TH/Template3/Articles/2560/ac-post-25600630-MF-fee.pdf"
+     },
+     {
+      "name": "สำนักงาน ก.ล.ต. บทความเรื่องการปรับปรุงหลักเกณฑ์ค่าธรรมเนียมกองทุนรวม (2568)",
+      "url": "https://www.sec.or.th/TH/Template3/Articles/2568/190668.pdf"
+     },
+     {
+      "name": "สำนักงาน ก.ล.ต. ปลดล็อกต้นทุนที่มองไม่เห็น (21 ก.พ. 2569)",
+      "url": "https://www.sec.or.th/TH/Template3/Articles/2569/210269.pdf"
+     }
+    ]
+   },
+   "19": {
+    "file": "19-หุ้นคืออะไร.md",
+    "title": "หุ้นคืออะไร ได้ผลตอบแทนจากอะไร",
+    "summary": "หุ้นคือส่วนความเป็นเจ้าของในบริษัท ผู้ถือหุ้นได้ผลตอบแทน 2 ทาง คือ **เงินปันผล** เมื่อบริษัทมีกำไรและตัดสินใจจ่าย และ **ส่วนต่างราคา** เมื่อขายได้ราคาสูงกว่าที่ซื้อ แต่ถ้าราคาลดลงก็ขาดทุนได้",
+    "sources": [
+     {
+      "name": "InnovestX Café Invest กติกาตลาดหุ้นไทยที่ควรรู้",
+      "url": "https://www.innovestx.co.th/cafeinvest/th/articles/thaistock101-part3-market-rules"
+     },
+     {
+      "name": "กรุงเทพธุรกิจ เรื่องภาษีเงินปันผลและกำไรจากการขายหุ้น",
+      "url": "https://www.bangkokbiznews.com/business/991972"
+     }
+    ]
+   },
+   "20": {
+    "file": "20-อัตราส่วนการเงิน-PE-PBV.md",
+    "title": "อัตราส่วนพื้นฐานสำหรับดูหุ้น P/E, EPS, P/BV, Dividend Yield, ROE, D/E",
+    "summary": "EPS, P/E, P/BV, Dividend Yield, ROE และ D/E เป็นอัตราส่วนที่ใช้อ่านราคา กำไร และหนี้ของบริษัท ควรใช้หลายตัวร่วมกันและเทียบกับบริษัทในหมวดธุรกิจเดียวกัน ค่าตัวเดียวไม่ได้บอกว่าหุ้นถูกหรือแพง",
+    "sources": [
+     {
+      "name": "ตลาดหลักทรัพย์แห่งประเทศไทย SET Formula Glossary",
+      "url": "https://media.set.or.th/set/Documents/2022/Mar/SET_Formula_Glossary.pdf"
+     },
+     {
+      "name": "ธนาคารกสิกรไทย K-Wealth P/E คืออะไร (28 ก.พ. 2568)",
+      "url": "https://www.kasikornbank.com/th/kwealth/knowledge/a665-t4-evg_what-is-pe-ratio"
+     },
+     {
+      "name": "InnovestX Café Invest 5 อัตราส่วนพื้นฐานที่ใช้ดูหุ้นไทย",
+      "url": "https://www.innovestx.co.th/cafeinvest/th/articles/thaistock101-part5-financial-ratios"
+     }
+    ]
+   },
+   "21": {
+    "file": "21-งบการเงินเบื้องต้น.md",
+    "title": "อ่านงบการเงินเบื้องต้น 3 งบหลัก",
+    "summary": "งบการเงินหลักมี 3 งบ คืองบแสดงฐานะการเงิน งบกำไรขาดทุน และงบกระแสเงินสด มือใหม่ควรดูการเติบโตของรายได้และกำไร กระแสเงินสดจากการดำเนินงาน และระดับหนี้ รวมถึงอ่านหมายเหตุประกอบงบและความเห็นของผู้สอบบัญชี",
+    "sources": [
+     {
+      "name": "ตลาดหลักทรัพย์แห่งประเทศไทย SET Formula Glossary (นิยามตัวเลขทางการเงิน)",
+      "url": "https://media.set.or.th/set/Documents/2022/Mar/SET_Formula_Glossary.pdf"
+     },
+     {
+      "name": "สำนักงาน ก.ล.ต. งบการเงิน = ใบตรวจสุขภาพของบริษัท (4 ม.ค. 2568)",
+      "url": "https://sec.or.th/TH/Template3/Articles/2568/040168.pdf"
+     },
+     {
+      "name": "ตลาดหลักทรัพย์ฯ ข่าวเปิดเมนู วิเคราะห์งบการเงิน บน set.or.th (4 พ.ย. 2567)",
+      "url": "https://www.set.or.th/th/about/mediacenter/news-release/article/617-set-launches-new-financial-statement-analysis-tool-to-boost-investor-insights"
+     },
+     {
+      "name": "ธนาคารกรุงศรีอยุธยา 8 เรื่องต้องรู้ สแกนหุ้นจากการอ่านงบการเงิน",
+      "url": "https://www.krungsri.com/th/krungsri-the-coach/investments/investment-knowledge/balance-sheet-scaning"
+     }
+    ]
+   },
+   "22": {
+    "file": "22-ปัจจัยพื้นฐานและปัจจัยทางเทคนิค.md",
+    "title": "วิเคราะห์ปัจจัยพื้นฐาน vs ปัจจัยทางเทคนิค",
+    "summary": "ปัจจัยพื้นฐานดูธุรกิจและงบการเงินเพื่อประเมินมูลค่า เหมาะกับการลงทุนระยะยาว ปัจจัยทางเทคนิคดูกราฟราคาในอดีต เช่น แนวรับ แนวต้าน และ MA ทั้งสองแนวทางทำนายอนาคตแน่นอนไม่ได้ และระดับทางเทคนิคไม่ใช่สัญญาณซื้อหรือขาย",
+    "sources": [
+     {
+      "name": "Finnomena แนวรับ-แนวต้าน เอาไว้ใช้ทำอะไร",
+      "url": "https://www.finnomena.com/daddy-trader/sars"
+     },
+     {
+      "name": "ธนาคารไทยพาณิชย์ อคติ กับดักร้ายของนักลงทุน (กล่าวถึงการวิเคราะห์ปัจจัยพื้นฐานและเทคนิค)",
+      "url": "https://www.scb.co.th/th/personal-banking/stories/grow-your-wealth/prejudice-investors-terrible-trap.html"
+     },
+     {
+      "name": "TradingView Terms of Use (ข้อห้ามดึงข้อมูลอัตโนมัติ)",
+      "url": "https://www.tradingview.com/support/solutions/43000674726-why-is-my-account-banned-due-to-suspicious-activity/"
+     }
+    ]
+   },
+   "23": {
+    "file": "23-ETF-และ-REIT.md",
+    "title": "ETF และ REIT (กองทรัสต์อสังหาริมทรัพย์)",
+    "summary": "ETF คือกองทุนรวมที่ซื้อขายในตลาดหลักทรัพย์เหมือนหุ้น ส่วนใหญ่ลงทุนตามดัชนีอ้างอิง REIT คือกองทรัสต์ที่ลงทุนในอสังหาริมทรัพย์ที่สร้างรายได้ แล้วแบ่งรายได้ค่าเช่าให้ผู้ถือหน่วย ทั้งสองแบบมีราคาในตลาดที่ผันผวนได้เหมือนหุ้น",
+    "sources": [
+     {
+      "name": "THE STANDARD กระจายการลงทุนในอสังหาริมทรัพย์ (3 ก.พ. 2569)",
+      "url": "https://thestandard.co/?p=1172872"
+     },
+     {
+      "name": "Nareit glossary Exchange-Traded Fund (ETF)",
+      "url": "https://www.reit.com/glossary/exchange-traded-fund-etf"
+     }
+    ]
+   },
+   "24": {
+    "file": "24-หุ้นกู้-และ-เครดิตเรตติ้ง.md",
+    "title": "หุ้นกู้และอันดับความน่าเชื่อถือ (Credit Rating)",
+    "summary": "หุ้นกู้คือการให้บริษัทกู้เงิน บริษัทจ่ายดอกเบี้ยเป็นงวดและคืนเงินต้นเมื่อครบกำหนด ไม่ใช่เงินฝาก และไม่มีการคุ้มครองเงินฝาก ถ้าบริษัทมีปัญหาอาจผิดนัดชำระหนี้",
+    "sources": [
+     {
+      "name": "สำนักงาน ก.ล.ต. 7 ข้อควรรู้ก่อนลงทุนหุ้นกู้ (6 ม.ค. 2566)",
+      "url": "https://www.sec.or.th/TH/Template3/Articles/2566/060166.pdf"
+     },
+     {
+      "name": "THE STANDARD อธิบายระดับเครดิตเรตติ้ง",
+      "url": "https://thestandard.co/?p=810047"
+     }
+    ]
+   },
+   "25": {
+    "file": "25-ภาษีจากการลงทุน.md",
+    "title": "ภาษีจากการลงทุนสำหรับบุคคลธรรมดา",
+    "summary": "เงินปันผลหุ้นไทยถูกหักภาษี ณ ที่จ่าย 10% และเลือกให้เป็นภาษีสุดท้ายหรือนำไปรวมคำนวณตอนยื่นภาษีได้ กำไรจากการขายหุ้นในตลาดของบุคคลธรรมดาโดยทั่วไปได้รับยกเว้นภาษี และกำไรคริปโตที่ซื้อขายผ่านผู้ได้รับอนุญาตในไทยได้รับยกเว้นภาษีในช่วงเวลาที่กำหนด ควรตรวจเงื่อนไขล่าสุดกับกรมสรรพากร",
+    "sources": [
+     {
+      "name": "กรุงเทพธุรกิจ ภาษีจากการลงทุนหุ้น/เงินปันผล",
+      "url": "https://www.bangkokbiznews.com/business/991972"
+     },
+     {
+      "name": "ไทยรัฐ ภาษีเงินปันผล 10% ขอคืนได้หรือไม่ (12 พ.ค. 2568)",
+      "url": "https://www.thairath.co.th/money/personal_finance/finance_banking/2857794"
+     },
+     {
+      "name": "ไทยรัฐ ยกเว้นภาษีกำไรเทรดคริปโต 5 ปี",
+      "url": "https://www.thairath.co.th/money/investment/digital_assets/2881566"
+     }
+    ]
+   },
+   "26": {
+    "file": "26-RMF-SSF.md",
+    "title": "กองทุน RMF และ SSF",
+    "summary": "RMF ใช้ออมเพื่อเกษียณและลดหย่อนภาษี ขายได้โดยไม่ผิดเงื่อนไขเมื่ออายุครบ 55 ปีบริบูรณ์และถือมาแล้วไม่น้อยกว่า 5 ปี SSF มีเงื่อนไขถือครอง และสิทธิลดหย่อนขึ้นกับนโยบายแต่ละปี ทั้งสองเหมาะกับคนที่เสียภาษีและมีเงินที่ไม่ต้องใช้ระยะยาว",
+    "sources": [
+     {
+      "name": "PPTV RMF คืออะไร เช็กเงื่อนไขปี 2569",
+      "url": "https://www.pptvhd36.com/news/Wealth/287572"
+     },
+     {
+      "name": "ธนาคารกรุงเทพ เงื่อนไขกองทุนรวม RMF",
+      "url": "https://www.bangkokbank.com/th/fragments/accordions/mutual-funds-rmf-info"
+     },
+     {
+      "name": "ธนาคารไทยพาณิชย์ SSF vs RMF คำถามยอดฮิต",
+      "url": "https://www.scb.co.th/th/personal-banking/stories/salary-man/ssf-rmf-top-questions.html"
+     }
+    ]
+   },
+   "27": {
+    "file": "27-คริปโตพื้นฐานและความเสี่ยง.md",
+    "title": "คริปโตเคอร์เรนซีและสินทรัพย์ดิจิทัล พื้นฐานและความเสี่ยง",
+    "summary": "คริปโตเคอร์เรนซี เช่น Bitcoin หรือ Ether เป็นสินทรัพย์ดิจิทัลที่บันทึกบนบล็อกเชน ราคาขึ้นอยู่กับอุปสงค์อุปทานเป็นหลัก ไม่มีรัฐบาลหรือธนาคารกลางรับประกันมูลค่า",
+    "sources": [
+     {
+      "name": "ธนาคารแห่งประเทศไทย ข่าว ธปท. ฉบับที่ 90/2564 เรื่องการใช้สินทรัพย์ดิจิทัลชำระค่าสินค้าและบริการ (1 ธ.ค. 2564)",
+      "url": "https://www.bot.or.th/th/news-and-media/news/news-20211201-1.html"
+     },
+     {
+      "name": "สำนักงาน ก.ล.ต. ความเสี่ยงในโลกการลงทุน (8 ส.ค. 2566)",
+      "url": "https://www.sec.or.th/TH/Template3/Articles/2566/080866.pdf"
+     }
+    ]
+   },
+   "28": {
+    "file": "28-กฎหมายคริปโตในไทย.md",
+    "title": "กฎหมายและการกำกับดูแลสินทรัพย์ดิจิทัลในไทย",
+    "summary": "ธุรกิจคริปโตในไทย เช่น ศูนย์ซื้อขาย นายหน้า และผู้ค้า ต้องได้รับใบอนุญาตและทำตามเกณฑ์ของ ก.ล.ต. การใช้บริการผู้ที่ไม่ได้รับอนุญาตจะไม่ได้รับความคุ้มครองตามกฎหมายและเสี่ยงถูกหลอก ตรวจรายชื่อผู้ได้รับอนุญาตได้ที่ SEC Check First",
+    "sources": [
+     {
+      "name": "สำนักงาน ก.ล.ต. บทความเรื่องผู้ประกอบธุรกิจสินทรัพย์ดิจิทัล (13 พ.ย. 2568)",
+      "url": "https://www.sec.or.th/TH/Template3/Articles/2568/131168.pdf"
+     },
+     {
+      "name": "ฐานเศรษฐกิจ ก.ล.ต. เตือนเทรดคริปโตนอกศูนย์ซื้อขาย เสี่ยงผิดกฎหมาย (23 ส.ค. 2568)",
+      "url": "https://www.thansettakij.com/finance/636843"
+     },
+     {
+      "name": "สำนักงาน ก.ล.ต. บทความเรื่องเกณฑ์ร่วมชดใช้ความเสียหาย (14 ธ.ค. 2568)",
+      "url": "https://www.sec.or.th/TH/Template3/Articles/2568/141268.pdf"
+     },
+     {
+      "name": "ไทยรัฐ ยกเว้นภาษีกำไรเทรดคริปโต 5 ปี",
+      "url": "https://www.thairath.co.th/money/investment/digital_assets/2881566"
+     }
+    ]
+   },
+   "29": {
+    "file": "29-Leverage-มาร์จิ้น-อนุพันธ์.md",
+    "title": "Leverage บัญชีมาร์จิ้น และอนุพันธ์ ความเสี่ยงที่มือใหม่ต้องรู้",
+    "summary": "เครื่องมือเหล่านี้ใช้เงินน้อยควบคุมการลงทุนมูลค่าสูงกว่าเงินของตัวเอง จึง **ขยายทั้งกำไรและขาดทุน** ไม่เหมาะกับมือใหม่",
+    "sources": [
+     {
+      "name": "ข่าวหุ้น รายงานคำเตือน ก.ล.ต. เรื่อง Leveraged/Inverse ETF",
+      "url": "https://www.kaohoon.com/news/local/861773"
+     },
+     {
+      "name": "ฐานเศรษฐกิจ รายงาน ก.ล.ต. รับฟังความเห็นปรับเกณฑ์ margin loan",
+      "url": "https://www.thansettakij.com/finance/stockmarket/616275"
+     },
+     {
+      "name": "U.S. SEC Investor.gov Investor Bulletin: Understanding Margin Accounts",
+      "url": "https://www.investor.gov/news-alerts/investor-bulletins/investor-bulletin-understanding-margin-accounts"
+     }
+    ]
+   },
+   "32": {
+    "file": "32-ขั้นตอนเปิดบัญชีลงทุน.md",
+    "title": "ขั้นตอนเปิดบัญชีลงทุนกับบริษัทหลักทรัพย์",
+    "summary": "การเปิดบัญชีลงทุนโดยทั่วไปมี 5 ขั้น คือ ยืนยันตัวตน (KYC/e-KYC) ทำ Suitability Test เลือกประเภทบัญชี ผูกบัญชีธนาคาร แล้วจึงเริ่มลงทุนตามระดับความเสี่ยง ควรเปิดบัญชีเฉพาะกับบริษัทที่ได้รับอนุญาต และห้ามให้รหัสผ่านหรือ OTP กับใคร",
+    "sources": [
+     {
+      "name": "สำนักงาน ก.ล.ต. FAQ เกี่ยวกับกระบวนการรู้จักลูกค้า (KYC) และการขาย",
+      "url": "https://publish.sec.or.th/nrs/11108a0.pdf"
+     },
+     {
+      "name": "สำนักงาน ก.ล.ต. บทความ e-KYC เปิดบัญชีลงทุนออนไลน์ (20 พ.ย. 2563)",
+      "url": "https://www.sec.or.th/TH/Template3/Articles/2563/201163.pdf"
+     },
+     {
+      "name": "สำนักงาน ก.ล.ต. บทความการเปิดบัญชีลงทุน (onboarding) ร่วมกับกรมการปกครอง (10 พ.ค. 2564)",
+      "url": "https://www.sec.or.th/TH/Template3/Articles/2564/100564.pdf"
+     }
+    ]
+   },
+   "33": {
+    "file": "33-Feeder-Fund-ลงทุนต่างประเทศผ่านกองทุนไทย.md",
+    "title": "ลงทุนต่างประเทศผ่านกองทุนรวมไทย (Feeder Fund / กองทุน FIF)",
+    "summary": "มือใหม่ที่อยากลงทุนในหุ้นหรือสินทรัพย์ต่างประเทศ ทำได้ผ่าน **กองทุนรวมไทยที่ไปลงทุนต่างประเทศ** (กองทุน FIF) ซึ่งแบบที่พบบ่อยคือ **Feeder Fund** คือกองทุนไทยที่นำเงินเกือบทั้งหมดไปลงทุนในกองทุนหลัก (Master Fund) ในต่างประเทศอีกทอดหนึ่ง",
+    "sources": [
+     {
+      "name": "สำนักงาน ก.ล.ต. หนังสือเวียน กลต.น.(ว) 28/2552 เรื่องการเปิดเผยความเสี่ยงอัตราแลกเปลี่ยนของกองทุนรวมที่ลงทุนต่างประเทศ",
+      "url": "https://publish.sec.or.th/nrs/5186p_r.pdf"
+     },
+     {
+      "name": "ผู้จัดการออนไลน์ รายงาน ก.ล.ต. กำหนดให้เปิดเผยความเสี่ยงค่าเงินของกองทุน FIF",
+      "url": "https://mgronline.com/mutualfund/detail/9520000117521"
+     },
+     {
+      "name": "สำนักงาน ก.ล.ต. เอกสารรับฟังความเห็นเรื่องคุณสมบัติกองทุน CIS ต่างประเทศที่กองทุนรวมไทยลงทุนได้ (25 เม.ย. 2568)",
+      "url": "https://sec.or.th/Documents/PHS/Main/1068/hearing102568.pdf"
+     }
+    ]
+   },
+   "34": {
+    "file": "34-ความเสี่ยงอัตราแลกเปลี่ยนและภาษีต่างประเทศ.md",
+    "title": "ความเสี่ยงอัตราแลกเปลี่ยน และภาษีเงินได้จากต่างประเทศ",
+    "summary": "เมื่อลงทุนในสินทรัพย์สกุลเงินอื่น ผลตอบแทนเป็นบาทขึ้นกับทั้งราคาสินทรัพย์และค่าเงิน กองทุนบางกองป้องกันความเสี่ยงค่าเงินซึ่งมีต้นทุน ผู้ลงทุนตรงในต่างประเทศอาจต้องเสียภาษีเมื่อนำเงินได้เข้าไทย ส่วนการลงทุนผ่านกองทุนรวมไทย (Feeder Fund) จัดการง่ายกว่า",
+    "sources": [
+     {
+      "name": "สำนักงาน ก.ล.ต. หนังสือเวียน กลต.น.(ว) 28/2552 การเปิดเผยความเสี่ยงอัตราแลกเปลี่ยนของกองทุนที่ลงทุนต่างประเทศ",
+      "url": "https://publish.sec.or.th/nrs/5186p_r.pdf"
+     },
+     {
+      "name": "กรมสรรพากร คำสั่งที่ ป.161/2566 เรื่องการเสียภาษีเงินได้ตามมาตรา 41 วรรคสอง",
+      "url": "https://www.rd.go.th/fileadmin/user%5Fupload/kormor/newlaw/dn161A.pdf"
+     },
+     {
+      "name": "กรมสรรพากร ถาม-ตอบ เรื่องภาษีเงินได้ตามมาตรา 41 วรรคสอง",
+      "url": "https://www.rd.go.th/fileadmin/user_upload/porphor/PIT_Sec41_Paragraph2_QnA.pdf"
+     },
+     {
+      "name": "ผู้จัดการออนไลน์ รายงานแนวทาง ก.ล.ต. เรื่องการเปิดเผยความเสี่ยงค่าเงิน",
+      "url": "https://mgronline.com/mutualfund/detail/9520000117521"
+     }
+    ]
+   },
+   "01": {
+    "file": "01-กองทุนรวมคืออะไร.md",
+    "title": "กองทุนรวมคืออะไร เหมาะกับมือใหม่อย่างไร",
+    "summary": "กองทุนรวมคือการนำเงินของผู้ลงทุนหลายคนมารวมกัน แล้วให้บริษัทหลักทรัพย์จัดการกองทุน (บลจ.) ซึ่งมีผู้จัดการกองทุนมืออาชีพนำไปลงทุนตามนโยบายที่ประกาศไว้ ผู้ลงทุนถือ \"หน่วยลงทุน\" ตามสัดส่วนเงินที่ใส่",
+    "sources": [
+     {
+      "name": "สำนักงาน ก.ล.ต. บทความ กองทุนรวม (คอลัมน์ความรู้ตลาดทุน, 2567)",
+      "url": "https://sec.or.th/TH/Template3/Articles/2567/190667.pdf"
+     }
+    ]
+   },
+   "02": {
+    "file": "02-ระดับความเสี่ยงกองทุน-1-8.md",
+    "title": "ระดับความเสี่ยงกองทุนรวม 8 ระดับ",
+    "summary": "ก.ล.ต. จัดกองทุนรวมเป็นระดับความเสี่ยง 1 ถึง 8 ตามประเภททรัพย์สินที่กองทุนเน้นลงทุน ตัวเลขยิ่งสูง ราคายิ่งผันผวนและมีโอกาสขาดทุนมากขึ้น ระดับนี้แสดงอยู่ใน Fund Fact Sheet ของทุกกอง",
+    "sources": [
+     {
+      "name": "สำนักงาน ก.ล.ต. ความเสี่ยงในโลกการลงทุน กับบทบาทของ ก.ล.ต. (8 ส.ค. 2566)",
+      "url": "https://www.sec.or.th/TH/Template3/Articles/2566/080866.pdf"
+     },
+     {
+      "name": "สำนักงาน ก.ล.ต. บทความกองทุนรวมแบ่งตามระดับความเสี่ยงและ Risk Profile (31 ก.ค. 2567)",
+      "url": "https://sec.or.th/TH/Template3/Articles/2567/310767.pdf"
+     }
+    ]
+   },
+   "06": {
+    "file": "06-DCA-ลงทุนสม่ำเสมอ.md",
+    "title": "DCA ลงทุนแบบถัวเฉลี่ยต้นทุน",
+    "summary": "DCA (Dollar-Cost Averaging) คือการลงทุนด้วยเงินจำนวนเท่ากัน ในเวลาที่กำหนดไว้ต่อเนื่อง เช่น ทุกเดือน โดยไม่ต้องพยายามจับจังหวะตลาด",
+    "sources": [
+     {
+      "name": "ตลาดหลักทรัพย์แห่งประเทศไทย SET e-Learning 4 Steps ลงทุนหุ้นแบบ DCA (21 พ.ค. 2562)",
+      "url": "https://elearning.set.or.th/SETGroup/search/กลยุทธ์ลงทุน"
+     },
+     {
+      "name": "ธนาคารกรุงเทพ Grow Club ลงทุนแบบ DCA คืออะไร",
+      "url": "https://www.bangkokbank.com/th/personal/grow-club/what-is-dca"
+     }
+    ]
+   },
+   "08": {
+    "file": "08-ThaiESG-ลดหย่อนภาษี.md",
+    "title": "กองทุน Thai ESG / Thai ESGX กับการลดหย่อนภาษี",
+    "summary": "Thai ESG คือกองทุนรวมไทยเพื่อความยั่งยืน ที่ลงทุนในหุ้นหรือตราสารหนี้ไทยที่มีคุณสมบัติด้านสิ่งแวดล้อม สังคม และธรรมาภิบาล ผู้ลงทุนนำเงินที่ซื้อไปลดหย่อนภาษีเงินได้บุคคลธรรมดาได้ตามเงื่อนไข",
+    "sources": [
+     {
+      "name": "สำนักงาน ก.ล.ต. ถาม-ตอบ LTF to Thai ESGX (1 เม.ย. 2568)",
+      "url": "https://www.sec.or.th/TH/Documents/Thai%20ESGX/QA-LTF-to-Thai%20ESGX-010468.pdf"
+     },
+     {
+      "name": "สำนักงาน ก.ล.ต. เอกสารเผยแพร่ Thai ESG (ธ.ค. 2567)",
+      "url": "https://sec.or.th/TH/Template3/Articles/2567/171267-02.pdf"
+     },
+     {
+      "name": "ธนาคารกรุงเทพ ข้อมูลกองทุน Thai ESGX ปี 2569",
+      "url": "https://www.bangkokbank.com/th/fragments/accordions/thaiesgx-info1"
+     }
+    ]
+   },
+   "09": {
+    "file": "09-Suitability-Test.md",
+    "title": "แบบประเมินความเหมาะสมในการลงทุน (Suitability Test)",
+    "summary": "Suitability Test คือแบบสอบถามมาตรฐานที่บริษัทหลักทรัพย์ใช้ประเมินว่าผู้ลงทุนรับความเสี่ยงได้แค่ไหน ก่อนเริ่มลงทุนควรทำแบบประเมินนี้ เพื่อเลือกผลิตภัณฑ์ที่เหมาะกับตัวเอง",
+    "sources": [
+     {
+      "name": "สำนักงาน ก.ล.ต. บทความเรื่องการประเมินความเสี่ยงก่อนลงทุน (19 ก.ย. 2567)",
+      "url": "https://www.sec.or.th/TH/Template3/Articles/2567/190967.pdf"
+     },
+     {
+      "name": "สำนักงาน ก.ล.ต. บทความกองทุนรวมแบ่งตามระดับความเสี่ยงและ Risk Profile 5 กลุ่ม",
+      "url": "https://sec.or.th/TH/Template3/Articles/2567/310767.pdf"
+     }
+    ]
+   }
+  };
+  /* KB_SUMMARIES:END */
+
   const GOAL_LABEL = { retire: 'เกษียณ', home: 'ซื้อบ้าน / รถ', study: 'เรียนต่อ', grow: 'ให้เงินงอกเงย' };
 
   /* ---------- กองทุนตัวอย่าง (สมมติ) ระดับความเสี่ยงตามแนวทาง ก.ล.ต. ---------- */
@@ -340,5 +760,5 @@ window.CF_DATA = (function () {
       quizCorrect: 4, goal: 'retire', horizon: 'gt5', goalAmount: 3000000, experience: 'fund', drawdown: 'hold' } },
   };
 
-  return { sections, questions, lessonQuiz, lessons, practiceQuiz, baseLessons, allLessons, lessonGroups, planLessons, SECONDS_PER_QUESTION, funds, fundTypes, riskNames, jargon, personas, GOAL_LABEL };
+  return { sections, questions, lessonQuiz, lessons, practiceQuiz, baseLessons, allLessons, lessonGroups, planLessons, investTopics, kbSummaries, SECONDS_PER_QUESTION, funds, fundTypes, riskNames, jargon, personas, GOAL_LABEL };
 })();

@@ -523,3 +523,13 @@ details.sess .row { padding: 3px 0; }
 
 /* คอมพิวเตอร์ (เมาส์): แถวชิปเลื่อนแนวนอนไม่ได้ → ขึ้นบรรทัดใหม่แทน · มือถือยังปัดได้ตามเดิม */
 @media (hover: hover) and (pointer: fine) { .chips { flex-wrap: wrap; overflow-x: visible; } }
+
+/* หน้าลงทุน: ปุ่มหมวด 3 คอลัมน์ */
+.invest-grid-card { padding: 14px 10px; }
+.invest-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px 6px; }
+.invest-tile { display: flex; flex-direction: column; align-items: center; gap: 4px; background: none; border: 0; padding: 4px 2px; font: inherit; color: inherit; cursor: pointer; text-align: center; border-radius: 14px; }
+.invest-tile .ic { width: 54px; height: 54px; border-radius: 50%; display: grid; place-items: center; font-size: 26px; background: #FFF0CC; box-shadow: inset 0 0 0 1px rgba(224, 170, 60, .35); }
+.invest-tile b { font-size: 13.5px; line-height: 1.3; }
+.invest-tile .tiny { font-size: 10.5px; line-height: 1.35; opacity: .8; }
+.invest-tile:active .ic, .invest-tile:hover .ic { background: #FFE2A0; }
+.kb-topic h3 { font-size: 16px; }

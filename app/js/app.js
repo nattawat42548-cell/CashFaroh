@@ -16,7 +16,7 @@
     profile: { ...D.personas.sample.data, riskLevel: C.default_risk_level, suitabilityDone: false },
     tasksDone: {}, chat: [], audit: [], lastAssessed: null,
     sim: { extra: 500, crash: false, crashPct: 20, incomeDrop: false, dropPct: 20, ret: 5 },
-    discover: { type: 'all', compare: [], cls: { sc: 'up', layer: 'trend', guess: {} } },
+    discover: { cat: null, type: 'all', compare: [], cls: { sc: 'up', layer: 'trend', guess: {} } },
     readyConsent: false, trinityShare: null, skipAck: {},
     ai: { url: '', token: '', provider: 'search', shareFacts: false },
   });
@@ -239,7 +239,7 @@
     <div class="tiles">
       <button class="tile" style="--c:var(--orange)" data-go="health"><span class="ic">${I.health}</span><b>Health Check</b><span>ตรวจรายรับ รายจ่าย หนี้ เงินสำรอง</span></button>
       <button class="tile" style="--c:var(--lapis)" data-go="coach"><span class="ic" style="background:#FFF3D1">${pharaoh(30)}</span><b>AI ฟาโรห์</b><span>แผนเฉพาะคุณ พร้อมเหตุผล</span></button>
-      <button class="tile" style="--c:var(--gold)" data-go="discover"><span class="ic">${I.invest}</span><b>Discover</b><span>เทียบกองทุน + Jargon Buster</span></button>
+      <button class="tile" style="--c:var(--gold)" data-go="discover"><span class="ic">${I.invest}</span><b>Discover</b><span>หมวดการลงทุน + Jargon Buster</span></button>
       <button class="tile" style="--c:var(--green)" data-go="sim"><span class="ic">${I.sim}</span><b>Simulator</b><span>คุณ vs Financial Twin</span></button>
     </div>
     <div class="callout gold small" style="margin-top:14px">⏰ ${due == null ? 'ยังไม่เคยทำแบบประเมิน 10 ข้อ (ประมาณ 2 นาที) ลองทำเพื่อให้ผลแม่นขึ้น' : `ประเมินใหม่อีก ${due} วัน (ทุก ${C.reassess_months} เดือน)`} <button class="link" data-go="assess">ทำแบบประเมิน →</button></div>`;
@@ -440,7 +440,7 @@
       ${a.riskBox ? `<div class="risk-box" role="note"><b>⚠️ คำเตือนความเสี่ยง</b>${esc(a.riskText || '')}</div>` : ''}
 
       ${a.plan ? `<div class="plan"><div class="plan-title">𓉴 แผนเฉพาะคุณ (Adaptive Plan)</div>${a.plan.map((s, k) => `<div class="plan-step"><span class="n">${k + 1}</span><div><b>${esc(s.title)}</b><div class="d">${esc(s.detail)}</div><div class="w">เหตุผล: ${esc(s.why)}</div></div></div>`).join('')}</div>` : ''}
-      ${a.link ? `<button class="btn btn-green btn-sm" style="margin-top:10px" data-go="${a.link.route}">${a.link.label}</button>` : ''}
+      ${a.link ? `<button class="btn btn-green btn-sm" style="margin-top:10px" data-go="${a.link.route}"${a.link.cat ? ` data-gocat="${a.link.cat}"` : ''}>${a.link.label}</button>` : ''}
       ${a.escalate ? '<button class="btn btn-ghost btn-sm" style="margin-top:10px" data-act="handoff">👤 ขอคุยกับเจ้าหน้าที่</button>' : ''}
       <div><button class="why-btn" data-why="${i}" aria-expanded="${open}">${I.eye} ${open ? 'ซ่อนเหตุผลของ AI' : 'ดูเหตุผลของ AI'}</button></div>
       ${open ? `<div class="why fade-in">
@@ -558,30 +558,63 @@
   }
 
   /* =================== DISCOVER =================== */
+  /* หน้าลงทุน: หน้าแรกเป็นปุ่มหมวด (S.discover.cat = null) · กดหมวดแล้วเห็นเฉพาะเรื่องนั้น
+   * หมวดและไฟล์ความรู้อยู่ใน D.investTopics · เนื้อหาเป็น "สรุปสั้น" ของไฟล์ knowledge ตามตัวอักษร (D.kbSummaries)
+   * ฟีเจอร์เดิมอยู่ครบ: กองทุนตามความเสี่ยง + Risk Lock + เปรียบเทียบ (หมวดกองทุนรวม) · ห้องเรียนกราฟ (หมวดห้องเรียนกราฟ) · Jargon Buster · พีระมิด */
+  const JARGON_ALL = ['sr', 'pivot', 'ma', 'nav', 'fee', 'risk', 'pe', 'eps', 'roe', 'dividend', 'yoy', 'marketcap', 'financials', 'margin', 'volatility', 'etf', 'factsheet', 'dca', 'diversify', 'bond', 'equity', 'suitability'];
+  const jargonChips = (keys) => `<div class="chips">${keys.map((k) => `<button class="jargon-chip" data-jargon="${k}">${D.jargon[k].word}</button>`).join('')}</div>`;
+  const mdLite = (t) => esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\n+/g, '<br>');
+  const kbAskText = (title) => `อธิบายเรื่อง "${title}" สำหรับมือใหม่ที่เริ่มลงทุน`; // มีคำว่า "ลงทุน" เสมอ → ผ่านด่านขอบเขต
+  function kbTopicCard(n) {
+    const k = D.kbSummaries[n];
+    if (!k) return '';
+    return `<section class="card kb-topic" data-kb="${n}"><h3 style="margin:0 0 6px">${esc(k.title)}</h3>
+      <p class="small" style="margin:0;line-height:1.7">${mdLite(k.summary)}</p>
+      <details class="tiny lesson-src" style="margin-top:8px"><summary>📚 แหล่งอ้างอิง (${k.sources.length})</summary><ul style="margin:4px 0 0 18px;padding:0;line-height:1.6">${k.sources.map((x) => `<li>${esc(x.name)} <a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.url.replace(/^https?:\/\//, '').slice(0, 48))}</a></li>`).join('')}</ul><div class="muted" style="margin-top:4px">สรุปสั้นจากคลังความรู้ CashFaroh (ข้อความตามไฟล์ต้นทาง)</div></details>
+      <button class="link" style="margin-top:6px" data-ask="${esc(kbAskText(k.title))}">🤖 ถาม AI ฟาโรห์เรื่องนี้ →</button></section>`;
+  }
   function discover() {
     const p = P(), lvl = p.riskLevel || C.default_risk_level, t = S.discover.type;
     const list = D.funds.filter((f) => t === 'all' || f.type === t);
     const cmp = S.discover.compare;
-    return `${hero({ eyebrow: '03 · SMART INVESTMENT DISCOVERY', title: 'ห้องเรียนกราฟ & การลงทุน', sub: 'ฝึกอ่านกราฟด้วยข้อมูลจำลอง และเปรียบเทียบกองทุนตามความเสี่ยงที่รับได้' })}
-      ${protectNote(E.status(p))}
-      ${chartClass()}
-
-      <h2 class="sec-title"><span class="glyph">𓉴</span>เริ่มเล็ก โตตามฐาน</h2>
-      <section class="card">${pyramidGuide(p)}</section>
-      <h2 class="sec-title"><span class="glyph">𓉐</span>กองทุนตามระดับความเสี่ยง</h2>
-      <section class="card">
-        <div class="risk-banner"><span class="lvl">${lvl}</span><div><b>ความเสี่ยงที่คุณรับได้: ระดับ ${lvl}</b><div class="tiny">${p.suitabilityDone ? 'จากแบบประเมิน Suitability' : 'ค่าสาธิต · จะแม่นยำเมื่อทำ Suitability Test'}</div>
-        <div class="riskbar" style="margin-top:6px">${[1, 2, 3, 4, 5, 6, 7, 8].map((i) => `<i class="${i <= lvl ? 'f' + i : ''}"></i>`).join('')}</div></div></div>
-      </section>
-      <h2 class="sec-title"><span class="glyph">𓏛</span>Jargon Buster <span class="tiny">แตะคำที่ไม่เข้าใจ</span></h2>
-      <div class="chips">${['sr', 'pivot', 'ma', 'nav', 'fee', 'risk', 'pe', 'eps', 'roe', 'dividend', 'yoy', 'marketcap', 'financials', 'margin', 'volatility', 'etf', 'factsheet', 'dca', 'diversify', 'bond', 'equity', 'suitability'].map((k) => `<button class="jargon-chip" data-jargon="${k}">${D.jargon[k].word}</button>`).join('')}</div>
-      <div class="chips" style="margin:10px 0">${D.fundTypes.map(([k, l]) => `<button class="chip ${t === k ? 'on' : ''}" data-ftype="${k}">${l}</button>`).join('')}</div>
-      ${cmp.length ? `<div class="callout lapis small row between" style="margin-bottom:12px"><span>เลือกเปรียบเทียบ ${cmp.length}/2 กอง</span><button class="btn btn-lapis btn-sm" data-act="compare" ${cmp.length < 2 ? 'disabled' : ''}>เปรียบเทียบ</button></div>` : ''}
-      ${list.map((f) => fundCard(f, p)).join('')}
-      <p class="tiny">* กองทุนทั้งหมดเป็นข้อมูลสมมติเพื่อสาธิต ไม่ใช่กองทุนจริง และไม่ใช่ผลิตภัณฑ์หรือขั้นต่ำของ Trinity · ${esc(C.min_invest_text)} · ผลการดำเนินงานในอดีตมิได้เป็นสิ่งยืนยันผลในอนาคต</p>
+    const topic = D.investTopics.find((x) => x.key === S.discover.cat);
+    const footer = `<p class="tiny">* ข้อมูลในหน้านี้ใช้เพื่อการเรียนรู้ ไม่มีราคาตลาดจริงและไม่แนะนำหลักทรัพย์รายตัว · กองทุนเป็นข้อมูลสมมติ ไม่ใช่ผลิตภัณฑ์หรือขั้นต่ำของ Trinity · ${esc(C.min_invest_text)} · ผลการดำเนินงานในอดีตมิได้เป็นสิ่งยืนยันผลในอนาคต</p>
       ${E.status(p).key === 'ready'
         ? '<section class="callout green" style="margin-top:10px"><b>คุณถึง Investing Ready แล้ว</b><br><span class="small">ถ้าสนใจ ดูขั้นตอนเปิดบัญชีกับ Trinity Securities ได้ (ตามความสมัครใจ ไม่มีกำหนดเวลา)</span>' + readyNote('margin:6px 0 0') + '<button class="btn btn-green btn-sm" style="margin-top:8px" data-go="ready">ดูขั้นตอนเปิดบัญชี →</button></section>'
         : `<section class="callout gold small" style="margin-top:10px">🔒 ปุ่มเปิดบัญชีจะปรากฏเมื่อคุณถึง <b>Investing Ready</b> · ตอนนี้โฟกัสที่ ${esc(E.plan(p).steps[0] ? E.plan(p).steps[0].title : 'แผนของคุณ')} ก่อน${readyNote('margin:6px 0 0')}</section>`}`;
+    if (!topic) {
+      return `${hero({ eyebrow: '03 · SMART INVESTMENT DISCOVERY', title: 'เรียนรู้การลงทุน', sub: 'เลือกหมวดที่อยากรู้ แตะแล้วเห็นเฉพาะเรื่องนั้น' })}
+      ${protectNote(E.status(p))}
+      <section class="card invest-grid-card" aria-label="หมวดการลงทุน"><div class="invest-grid">${D.investTopics.map((x) => `<button class="invest-tile" data-dcat="${x.key}"><span class="ic">${x.icon}</span><b>${esc(x.title)}</b><span class="tiny">${esc(x.sub)}</span></button>`).join('')}</div></section>
+      <h2 class="sec-title"><span class="glyph">𓉴</span>เริ่มเล็ก โตตามฐาน</h2>
+      <section class="card">${pyramidGuide(p)}</section>
+      <h2 class="sec-title"><span class="glyph">𓏛</span>Jargon Buster <span class="tiny">แตะคำที่ไม่เข้าใจ</span></h2>
+      ${jargonChips(JARGON_ALL)}
+      ${footer}`;
+    }
+    const kbCards = topic.kb.map(kbTopicCard).join('');
+    let body = '';
+    if (topic.key === 'funds') {
+      body = `<section class="card">
+        <div class="risk-banner"><span class="lvl">${lvl}</span><div><b>ความเสี่ยงที่คุณรับได้: ระดับ ${lvl}</b><div class="tiny">${p.suitabilityDone ? 'จากแบบประเมิน Suitability' : 'ค่าสาธิต · จะแม่นยำเมื่อทำ Suitability Test'}</div>
+        <div class="riskbar" style="margin-top:6px">${[1, 2, 3, 4, 5, 6, 7, 8].map((i) => `<i class="${i <= lvl ? 'f' + i : ''}"></i>`).join('')}</div></div></div>
+      </section>
+      <h2 class="sec-title"><span class="glyph">𓉐</span>กองทุนตามระดับความเสี่ยง <span class="tiny">(ข้อมูลสมมติ)</span></h2>
+      <div class="chips" style="margin:10px 0">${D.fundTypes.map(([k, l]) => `<button class="chip ${t === k ? 'on' : ''}" data-ftype="${k}">${l}</button>`).join('')}</div>
+      ${cmp.length ? `<div class="callout lapis small row between" style="margin-bottom:12px"><span>เลือกเปรียบเทียบ ${cmp.length}/2 กอง</span><button class="btn btn-lapis btn-sm" data-act="compare" ${cmp.length < 2 ? 'disabled' : ''}>เปรียบเทียบ</button></div>` : ''}
+      ${list.map((f) => fundCard(f, p)).join('')}
+      <h2 class="sec-title"><span class="glyph">𓏛</span>ความรู้เรื่องกองทุนรวม</h2>${kbCards}`;
+    } else if (topic.key === 'chart') {
+      body = chartClass();
+    } else {
+      body = (topic.key === 'highrisk' ? '<section class="callout protect small" style="margin-bottom:12px">⚠️ หมวดนี้ความเสี่ยงสูงมาก แสดงเพื่อความรู้เท่านั้น ไม่ใช่คำแนะนำให้ลงทุน · ควรมีเงินสำรองครบและเข้าใจความเสี่ยงก่อน</section>' : '') + kbCards;
+    }
+    return `${hero({ eyebrow: '03 · ลงทุน · ' + topic.title.toUpperCase(), title: `${topic.icon} ${topic.title}`, sub: topic.sub })}
+      <button class="btn btn-ghost btn-sm" style="margin:0 0 12px" data-dcat="">← หมวดทั้งหมด</button>
+      ${protectNote(E.status(p))}
+      ${body}
+      ${topic.jargon.length ? `<h2 class="sec-title"><span class="glyph">𓏛</span>Jargon Buster <span class="tiny">แตะคำที่ไม่เข้าใจ</span></h2>${jargonChips(topic.jargon)}` : ''}
+          ${footer}`;
   }
   /** พีระมิด ฐาน → กลาง → ยอด: แสดงขั้นที่แนะนำตามตัวเลขของผู้ใช้ (คำนวณใน engine) */
   function pyramidGuide(p) {
@@ -993,7 +1026,7 @@
 
   /* =================== Events =================== */
   $app.addEventListener('click', (e) => {
-    const t = e.target.closest('[data-go],[data-act],[data-ask],[data-why],[data-jargon],[data-fund],[data-opt],[data-ftype],[data-extra],[data-ret],[data-persona],[data-suit],[data-lq],[data-pq],[data-lesson],[data-cls],[data-layer],[data-cguess]');
+    const t = e.target.closest('[data-go],[data-act],[data-ask],[data-why],[data-jargon],[data-fund],[data-opt],[data-ftype],[data-extra],[data-ret],[data-persona],[data-suit],[data-lq],[data-pq],[data-lesson],[data-dcat],[data-cls],[data-layer],[data-cguess]');
     if (!t) return;
     const d = t.dataset;
     // ห้องเรียนกราฟ (ข้อมูลจำลอง)
@@ -1013,7 +1046,7 @@
       return;
     }
     if (d.act === 'close-bg' && e.target !== t) return;
-    if (d.go) { sheetState.open = null; if (d.go === 'assess') startAssess(); return go(d.go); }
+    if (d.go) { sheetState.open = null; if (d.go === 'assess') startAssess(); if (d.go === 'discover') S.discover.cat = d.gocat || null; return go(d.go); }
     if (d.ask) { sheetState.open = null; return askCoach(d.ask); }
     if (d.why) { const i = +d.why; openWhy.has(i) ? openWhy.delete(i) : openWhy.add(i); return render(); }
     if (d.jargon) return openSheet({ type: 'jargon', key: d.jargon });
@@ -1030,6 +1063,7 @@
     }
     if (d.pq) { const p = P(); p.practiceAnswers = { ...(p.practiceAnswers || {}), [d.pq]: d.la }; save(); return keepScroll(); } // แบบฝึก: ไม่แตะ quizAnswers/quizCorrect
     if (d.lesson) { sheetState.open = null; go('learn'); const el = document.getElementById('lesson-' + d.lesson), sc = document.querySelector('.screen'); if (el && sc) setScrollNow(el.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop - 12); return; }
+    if (d.dcat !== undefined) { S.discover.cat = d.dcat || null; save(); renderedRoute = null; render(); const sc = document.querySelector('.screen'); if (sc) setScrollNow(0); return; } // เปลี่ยนหมวด → เริ่มบนสุด
     if (d.ftype) { S.discover.type = d.ftype; save(); return render(); }
     if (d.extra) { S.sim.extra = +d.extra; save(); return keepScroll(); }
     if (d.ret) { S.sim.ret = +d.ret; save(); return keepScroll(); }

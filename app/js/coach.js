@@ -504,7 +504,7 @@ window.CF_COACH = (function () {
       sources: ['ฐานความรู้ CashFaroh: "CashFaroh ทำอะไร และไม่ทำอะไร" (เอกสารนโยบายของทีม)'],
       risk: RISK_NOTE,
     },
-    link: { route: 'discover', label: '📈 ไปห้องเรียนกราฟ & การลงทุน' },
+    link: { route: 'discover', cat: 'chart', label: '📈 ไปห้องเรียนกราฟ' },
     followups: ['P/E คืออะไร', 'กระจายความเสี่ยงยังไง', 'Suitability Test คืออะไร'],
   });
 

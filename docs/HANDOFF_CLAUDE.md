@@ -11,7 +11,7 @@
 - **เดโม:** https://cashfaroh.vercel.app (push เข้า `main` แล้ว Vercel deploy อัตโนมัติ)
 - **Repo:** https://github.com/nattawat42548-cell/CashFaroh (branch `main`) · เพื่อนต้องได้สิทธิ์ collaborator จากเจ้าของ repo ก่อน push ได้
 - **สถานะงาน:** ทำ "คำสั่งปรับรอบสุดท้าย" เสร็จครบ **ส่วน 1–7 + ตรวจรอบสุดท้าย** (7 ธ.ค. 2569 ดูหัวข้อ 11) · งานที่เหลือเป็นงานของทีม (หัวข้อ 6 และ docs/ROUND2_PLAN.md หัวข้อ 3.1)
-- **eval ล่าสุด:** ทุกชุดที่ต้องผ่าน = 100% (รายละเอียดหัวข้อ 7) · เดโม health: `{"scopeGate":true,"guardFailClosed":true,"version":17}` · service worker cache `cashfaroh-v34` · งานเพิ่ม "บทเรียนตามระดับ + ทิปฟรีแลนซ์ + พีระมิดสั่น" เสร็จแล้ว (หัวข้อ 15)
+- **eval ล่าสุด:** ทุกชุดที่ต้องผ่าน = 100% (รายละเอียดหัวข้อ 7) · เดโม health: `{"scopeGate":true,"guardFailClosed":true,"version":17}` · service worker cache `cashfaroh-v35` · งานเพิ่ม "บทเรียนตามระดับ + ทิปฟรีแลนซ์ + พีระมิดสั่น" เสร็จแล้ว (หัวข้อ 15)
 
 ---
 
@@ -62,7 +62,7 @@ app/                       PWA (vanilla JS ไม่มี build step)
   js/data.js               CF_DATA: กองทุนจำลอง, jargon, ควิซ, personas
   js/coach.js              CF_COACH: AI Coach ฝั่งเครื่อง (ตอบเรื่องตัวเลขผู้ใช้ในเครื่อง) + แผงเหตุผล
   js/app.js                UI ทุกหน้า, router, state (localStorage คีย์ 'cashfaroh.v1')
-  sw.js                    service worker · ชื่อ cache 'cashfaroh-v34' → ต้องเพิ่มเลขทุกครั้งที่ deploy ไฟล์ใน app/
+  sw.js                    service worker · ชื่อ cache 'cashfaroh-v35' → ต้องเพิ่มเลขทุกครั้งที่ deploy ไฟล์ใน app/
   css/styles.css
   serve.ps1                เซิร์ฟเวอร์ในเครื่อง (PowerShell)
 api/index.js               Vercel Function: ห่อ server/worker.js, import ../app/js/config.js, สร้าง binding Workers AI จาก env, โหลด knowledge/*.md
@@ -167,9 +167,9 @@ powershell -NoProfile -ExecutionPolicy Bypass -File eval/run-eval.ps1
 ใช้ Edge headless + เซิร์ฟเวอร์ของตัวเองพอร์ต 8090 (มี endpoint /__kb) · ผลต่อท้าย `eval/RESULTS.md`
 - เพิ่มชุดทดสอบ: ใน `eval/run.html` เพิ่ม `score(name, items, okFn)` ก่อนบรรทัด `R._k24 = EDGE.map(` และใน `run-eval.ps1` เพิ่มชื่อก่อนบรรทัด `'K8_real_kb_miss' =` · helper `fnBody(name)` ดึงซอร์สฟังก์ชันจาก app.js
 
-**ค่าเกณฑ์ปัจจุบัน (ห้ามลดลง):** A1/A2 40/40 · B 25/25 · F1 9/9 · K6 1/1 · K7/K7b 20/20 · K10/K10b 15/15 · K11–K21 100% · K22 14/14 · K23 13/13 · K24 16/16 · K25 7/7 · K26 6/6 · K27 2/2 · K28 7/7 · K29 3/3 · K30 22/22 · K31 12/12 · K32 6/6 · (อ้างอิง: H3 7/12, H7 11/20, K8 1/4)
+**ค่าเกณฑ์ปัจจุบัน (ห้ามลดลง):** A1/A2 40/40 · B 25/25 · F1 9/9 · K6 1/1 · K7/K7b 20/20 · K10/K10b 15/15 · K11–K21 100% · K22 14/14 · K23 13/13 · K24 16/16 · K25 7/7 · K26 6/6 · K27 2/2 · K28 7/7 · K29 3/3 · K30 22/22 · K31 12/12 · K32 6/6 · K33 15/15 · (อ้างอิง: H3 7/12, H7 11/20, K8 1/4)
 
-**Deploy:** commit + push เข้า `main` → Vercel build อัตโนมัติ · ถ้าแก้ไฟล์ใน `app/` ให้เพิ่มเลข cache ใน `app/sw.js` (ตอนนี้ v34 → ครั้งหน้า v35) · ตรวจ:
+**Deploy:** commit + push เข้า `main` → Vercel build อัตโนมัติ · ถ้าแก้ไฟล์ใน `app/` ให้เพิ่มเลข cache ใน `app/sw.js` (ตอนนี้ v35 → ครั้งหน้า v36) · ตรวจ:
 ```powershell
 curl.exe -s https://cashfaroh.vercel.app/api/health
 ```
@@ -281,3 +281,10 @@ curl.exe -s https://cashfaroh.vercel.app/api/health
 - เอกสาร: SELLING_POINTS ข้อ c · README (บทเรียน, จำลอง) · ROUND2_PLAN ตารางหัวข้อ 1 เพิ่มแผนต่อ "ร่วมกับ Trinity ทำคอร์สเชิงลึกสำหรับผู้จบพีระมิด" · ไม่เพิ่มลิงก์คอร์สภายนอก
 - SW v33 · health ยัง version 17 (ไม่ได้แก้ server/worker.js) · ไม่ได้เรียก AI บนเว็บจริง
 - แก้แถวชิป (ศัพท์ที่ควรรู้ ฯลฯ) เลื่อนด้วยเมาส์ไม่ได้บนคอม: อุปกรณ์ที่ใช้เมาส์ให้ชิปขึ้นบรรทัดใหม่ · มือถือปัดได้เหมือนเดิม · SW v34
+
+## 16. หน้าลงทุนแบบปุ่มหมวด
+- หน้าแรกของเมนู "ลงทุน" เป็นปุ่มหมวด 3 คอลัมน์ 9 หมวด (`D.investTopics` ใน data.js) กดแล้วเห็นเฉพาะเรื่องนั้น (`S.discover.cat`) · ปุ่ม "← หมวดทั้งหมด" กลับ · แตะเมนูล่าง "ลงทุน" กลับหน้าปุ่มหมวด
+- หมวดกองทุนรวม = รายการกองทุนสมมติ + Risk Lock + เปรียบเทียบ + ระดับความเสี่ยงที่รับได้ (ของเดิม) · หมวดห้องเรียนกราฟ = `chartClass()` เดิม (ลิงก์จาก AI ฟาโรห์เปิดหมวดนี้ตรง) · พีระมิด "เริ่มเล็ก โตตามฐาน" + Jargon Buster ทั้งหมด อยู่หน้าปุ่มหมวด · แต่ละหมวดมี Jargon ของเรื่องนั้น
+- หมวดอื่นแสดง "สรุปสั้น" ของไฟล์ knowledge ตามตัวอักษร + แหล่งจาก frontmatter + ปุ่มถาม AI ฟาโรห์ (คำถาม "อธิบายเรื่อง … สำหรับมือใหม่ที่เริ่มลงทุน" ผ่านด่านขอบเขต) · ข้อความเก็บใน `D.kbSummaries` สร้างด้วย `node eval/gen-kb-summaries.mjs` (**แก้ไฟล์ความรู้แล้วต้องรันใหม่** ไม่งั้น K33 ไม่ผ่านและบอกเลขไฟล์ที่ไม่ตรง)
+- ไม่มีข้อมูลตลาดจริง ไม่ชี้ชวนรายตัว · หมวดคริปโต & อนุพันธ์มีกล่องเตือนว่าเพื่อความรู้เท่านั้น
+- eval K33 15/15 · SW v35

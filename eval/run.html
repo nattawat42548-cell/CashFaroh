@@ -345,9 +345,9 @@ K29.push({ name: 'go() เปลี่ยนหน้าแล้วเริ่
 score('K29_scroll_kept', K29, (x) => x.ok);
 // ---- helper: เปิดแอปจริงใน iframe (375px) ด้วยข้อมูลที่กำหนด แล้วอ่าน DOM · คืนค่า localStorage เดิมหลังใช้
 const APPKEY = 'cashfaroh.v1';
-const appView = async (profile, hash) => {
+const appView = async (profile, hash, extra = {}) => {
   const keep = localStorage.getItem(APPKEY);
-  localStorage.setItem(APPKEY, JSON.stringify({ onboarded: true, consent: true, profile: { riskLevel: CFG.default_risk_level, suitabilityDone: false, ...profile } }));
+  localStorage.setItem(APPKEY, JSON.stringify({ onboarded: true, consent: true, profile: { riskLevel: CFG.default_risk_level, suitabilityDone: false, ...profile }, ...extra }));
   const f = document.createElement('iframe'); f.style.cssText = 'width:375px;height:760px;border:0';
   document.body.appendChild(f);
   await new Promise((r) => { f.onload = r; f.src = '../app/index.html?t=' + Date.now() + '#' + hash; });
@@ -427,6 +427,32 @@ for (const [k, v] of Object.entries(PER)) {
 K32.push({ name: 'ผลมาจาก E.stressTest เท่านั้น (stressPyramid(j.enough …) ไม่มีสูตรใหม่)', ok: /stressPyramid\(j\.enough,/.test(fnBody('stressCard')) && !/liquid|need|burn|expenses/.test(fnBody('stressPyramid').replace(/\/\*[\s\S]*?\*\//g, '').replace(/aria-label="[^"]*"/g, '')) });
 K32.push({ name: 'prefers-reduced-motion: ปิดการสั่น เหลือสีเตือน', ok: /@media \(prefers-reduced-motion: reduce\) \{ \.stress-pyr\.shake svg \{ animation: none; \} \}/.test(CSSSRC) && /\.stress-pyr\.shake \.t-base \{ fill:/.test(CSSSRC) });
 score('K32_stress_pyramid', K32, (x) => x.ok);
+// K33 · หน้าลงทุนแบบปุ่มหมวด: 9 หมวด · เนื้อหา = "สรุปสั้น" ของไฟล์ knowledge ตามตัวอักษร (ตรงกับไฟล์ปัจจุบัน) · ฟีเจอร์เดิมอยู่ครบ (กองทุน + Risk Lock + ห้องเรียนกราฟ + Jargon) · ไม่มี NaN
+const K33 = [], TOP = Dd.investTopics, KS = Dd.kbSummaries;
+K33.push({ name: `หมวด ${TOP.length}: ${TOP.map((x) => x.title).join(' · ')}`, ok: TOP.length === 9 && new Set(TOP.map((x) => x.key)).size === 9 && ['funds', 'chart'].every((k) => TOP.some((x) => x.key === k)) });
+const stale = [];
+for (const n of [...new Set(TOP.flatMap((x) => x.kb))]) {
+  const d = realIdx.docs.find((x) => x.file.startsWith(n + '-')), k = KS[n];
+  const same = d && k && k.file === d.file && k.title === d.title && k.summary === W.hideFileRefs(W.summaryOf(d.body)).trim() && JSON.stringify(k.sources.map((x) => x.url)) === JSON.stringify(d.sources.filter((x) => x.url).map((x) => x.url));
+  if (!same) stale.push(n);
+}
+K33.push({ name: `ข้อความในแอปตรงกับ "สรุปสั้น" + แหล่งของไฟล์ knowledge ปัจจุบัน (ไม่ตรง: ${stale.join(', ') || '-'} → รัน node eval/gen-kb-summaries.mjs)`, ok: !stale.length });
+const askOf = (t) => `อธิบายเรื่อง "${t}" สำหรับมือใหม่ที่เริ่มลงทุน`, badAsk = Object.values(KS).filter((k) => { const q = askOf(k.title); return !W.passesScopeGate(q, [], {}) || W.RECO_REQUEST.test(q) || CO.detect(q).why === 'reco'; });
+K33.push({ name: 'ข้อความปุ่มถาม AI ในแอปตรงกับที่ทดสอบ', ok: /const kbAskText = \(title\) => `อธิบายเรื่อง "\$\{title\}" สำหรับมือใหม่ที่เริ่มลงทุน`/.test(APPSRC) });
+K33.push({ name: `ปุ่ม "ถาม AI ฟาโรห์เรื่องนี้" ผ่านด่านขอบเขต และไม่ถูกจับเป็นคำขอชี้ชวน (ไม่ผ่าน: ${badAsk.map((k) => k.title).join(', ') || '-'})`, ok: !badAsk.length });
+for (const [k, v] of Object.entries(PER)) {
+  const g = await appView(v.data, 'discover'), tiles = g.doc.querySelectorAll('.invest-tile').length, gt = g.text; g.done();
+  const fv = await appView(v.data, 'discover', { discover: { cat: 'funds', type: 'all', compare: [], cls: { sc: 'up', layer: 'trend', guess: {} } } });
+  const cards = fv.doc.querySelectorAll('.fund').length, locked = fv.doc.querySelectorAll('.fund.locked').length, wantLocked = Dd.funds.filter((f) => !E.isProductAllowed(f, { ...v.data, riskLevel: CFG.default_risk_level })).length, ft = fv.text; fv.done();
+  const cv = await appView(v.data, 'discover', { discover: { cat: 'chart', type: 'all', compare: [], cls: { sc: 'up', layer: 'trend', guess: {} } } }), chart = !!cv.doc.querySelector('[data-cls]'), ct = cv.text; cv.done();
+  K33.push({ name: `persona ${k}: ปุ่มหมวด ${tiles} · กองทุน ${cards} ใบ ล็อก ${locked}/${wantLocked} (Risk Lock) · ห้องเรียนกราฟ=${chart}`, ok: tiles === 9 && cards === Dd.funds.length && locked === wantLocked && chart && !/NaN|undefined|Infinity/.test(gt + ft + ct) && gt.includes(CFG.min_invest_text) });
+}
+for (const x of TOP.filter((x) => !['funds', 'chart'].includes(x.key))) {
+  const v = await appView(PER.sample.data, 'discover', { discover: { cat: x.key, type: 'all', compare: [], cls: { sc: 'up', layer: 'trend', guess: {} } } });
+  const n = v.doc.querySelectorAll('.kb-topic').length, back = !!v.doc.querySelector('[data-dcat=""]'), bad = /NaN|undefined/.test(v.text); v.done();
+  K33.push({ name: `หมวด ${x.title}: การ์ดความรู้ ${n}/${x.kb.length} · ปุ่มกลับ=${back}`, ok: n === x.kb.length && back && !bad });
+}
+score('K33_invest_topics', K33, (x) => x.ok);
 R._k24 = EDGE.map((c) => ({ name: c.name, status: E.status(c.p).key, score: E.score(c.p).total, actions: E.explainStatus(c.p).actions.map((a) => a.text) }));
 R._k7 = realRes.map((c) => c.name);
 score('K8_real_kb_miss', ['สูตรต้มยำกุ้ง', 'เส้นทางรถเมล์สาย 8', 'วิธีเลี้ยงแมว', 'ผลบอลเมื่อคืน'].map((q) => ({ name: q, r: W.kbSearch(REAL, q) })),
