@@ -276,9 +276,15 @@
    * Building: เรียนรู้การลงทุน / ทดลองจำลองพอร์ต / ศึกษาความเสี่ยง
    * Investing Ready: เตรียมข้อมูลเข้าสู่การประเมิน Suitability และเปิดบัญชีกับ Trinity
    */
+  /** เงินสำรองขั้นต่ำเป็นบาท + ส่วนที่ขาด (ใช้ร่วมกันใน statusPlan และบทเรียน L6) */
+  function reserveMin(m) {
+    const minAmt = m.emergency_min_months * m.expenses;
+    return { minAmt, gapMin: Math.max(0, minAmt - m.liquid) };
+  }
+
   function statusPlan(p, opts) {
     const m = metrics(p), st = status(p);
-    const minAmt = m.emergency_min_months * m.expenses, gapMin = Math.max(0, minAmt - m.liquid);
+    const { minAmt, gapMin } = reserveMin(m);
     if (st.key === 'preparing') {
       const saveGoal = roundUp(m.income * C.min_saving_rate, 100);
       const budget = m.income <= 0
@@ -653,7 +659,7 @@
     const invested = st.crash.invested;
     const monthly = m.leftover > 0 ? m.leftover : 0;
     const part = invested / L.diversify_parts;
-    const tier = recommendedTier(p);
+    const tier = recommendedTier(p), reserve = reserveMin(m);
     return {
       invested, monthly,
       crashAfter: st.crash.after, crashLoss: st.crash.loss, dropPct: st.crash.dropPct,
@@ -665,11 +671,22 @@
       inflation: L.inflation_example, depositRate: L.deposit_rate_example,
       liquid: m.liquid,
       inflationLossYear: m.liquid * Math.max(0, L.inflation_example - L.deposit_rate_example),
+      // บทระดับฐาน L6 (เงินสำรอง) และ L7 (หนี้) · ใช้ค่าจาก metrics + reserveMin เดิม
+      income: m.income, expenses: m.expenses, debt: m.debt, noIncome: m.noIncome, noExpenses: m.noExpenses,
+      emergencyMonths: m.emergency_months, emergencyMin: m.emergency_min_months, emergencyTarget: m.emergency_target_months,
+      irregular: m.irregular, reserveMinAmt: reserve.minAmt, reserveGap: reserve.gapMin,
+      dti: m.dti, maxDti: C.max_dti, maxDebt: m.income * C.max_dti, debtOver: Math.max(0, m.debt - m.income * C.max_dti),
     };
+  }
+
+  /** กลุ่มบทเรียนที่แนะนำตามสถานะ (ป้าย "แนะนำสำหรับระดับคุณ") · ไม่ล็อกบทใด และไม่มีผลกับสถานะ/คะแนน */
+  function lessonLevel(p) {
+    const st = status(p);
+    return { status: st.key, level: C.lesson_levels.by_status[st.key], order: C.lesson_levels.order };
   }
 
   function pct(x) { return (Math.round(x * 1000) / 10).toString().replace(/\.0$/, '') + '%'; }
   function baht(x) { return Math.round(x).toLocaleString('en-US') + ' บาท'; }
 
-  window.CF_ENGINE = { metrics, panicCompare, explainStatus, statusPlan, trinityEligibility, stressTest, lessonNumbers, readinessProfile, criteria, score, status, plan, weeklyTasks, simulate, isProductAllowed, emergencyRule, quizScore, tierOf, recommendedTier, skipWarning, HORIZON_YEARS, pct, baht, HORIZON_LABEL, technicalLevels, simulatedChart, movingAverage, trendLine, partsIn };
+  window.CF_ENGINE = { metrics, panicCompare, explainStatus, statusPlan, trinityEligibility, stressTest, lessonNumbers, lessonLevel, reserveMin, readinessProfile, criteria, score, status, plan, weeklyTasks, simulate, isProductAllowed, emergencyRule, quizScore, tierOf, recommendedTier, skipWarning, HORIZON_YEARS, pct, baht, HORIZON_LABEL, technicalLevels, simulatedChart, movingAverage, trendLine, partsIn };
 })();

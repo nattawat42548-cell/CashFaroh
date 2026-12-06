@@ -78,6 +78,14 @@ globalThis.CF_CONFIG = {
     default_invest_floor: 10000,       // ถ้าเงินเหลือต่อเดือน ≤ 0 ใช้ตัวเลขตัวอย่างนี้แทน
   },
 
+  // บทเรียนแบ่งตามระดับพีระมิด (แนะนำ ไม่ห้าม · ทุกคนเปิดได้ทุกบท) · เรียงจากฐานขึ้นยอด
+  // by_status = กลุ่มที่ติดป้าย "แนะนำสำหรับระดับคุณ" และแสดงก่อน (ไม่เกี่ยวกับเกณฑ์สถานะหรือคะแนน)
+  lesson_levels: { order: ['base', 'mid', 'top'], by_status: { preparing: 'base', building: 'mid', ready: 'top' } },
+
+  // ทิปรายได้ไม่แน่นอน (irregular_income_types): กันเงินเป็น % ของเงินที่ได้รับแต่ละครั้ง
+  // null = ใช้ min_saving_rate (10%) · คำนวณตัวอย่างใน engine.js → irregularTip()
+  irregular_set_aside_rate: null,
+
   // บทเรียน 1 นาที · ตัวเลขสมมติที่ใช้ประกอบบทเรียน (ไม่ใช่ข้อมูลจริง)
   lessons: {
     inflation_example: 0.03,   // เงินเฟ้อสมมติ (ตรงกับควิซ q16 · ทีมยังไม่ได้เติมตัวเลขจริงใน knowledge/07)

@@ -147,7 +147,7 @@
   function planCard(p) {
     const st = E.status(p), items = E.statusPlan(p, { invested: S.sim.invested });
     return `<section class="card" aria-label="แผน 3 ข้อของคุณ"><h2><span class="glyph">𓋹</span>แผน 3 ข้อสำหรับสถานะ ${esc(st.label)}</h2>
-      <ol class="plan3">${items.map((it) => `<li><b>${esc(it.title)}</b><div class="small" style="line-height:1.6">${esc(it.detail)}</div><button class="link" data-go="${it.go}">ไปทำ →</button></li>`).join('')}</ol>
+      <ol class="plan3">${items.map((it) => `<li><b>${esc(it.title)}</b><div class="small" style="line-height:1.6">${esc(it.detail)}</div><button class="link" data-go="${it.go}">ไปทำ →</button>${st.key === 'preparing' && D.planLessons[it.key] ? ` · <button class="link" data-lesson="${D.planLessons[it.key]}">📚 บทเรียน: ${esc(D.allLessons.find((L) => L.key === D.planLessons[it.key]).title)} →</button>` : ''}</li>`).join('')}</ol>
       <p class="tiny" style="margin:6px 0 0">ตัวเลขคำนวณจากข้อมูลของคุณโดย Math Rule Engine · เป็นการกระทำที่ควรทำ ไม่ใช่คำแนะนำให้ซื้อผลิตภัณฑ์ใด</p></section>`;
   }
   /** "ทำไมได้สถานะนี้": ผ่าน/ไม่ผ่านต่อเกณฑ์ + ระยะทางถึงขั้นถัดไปเป็นบาท (คำนวณใน E.explainStatus เท่านั้น) */
@@ -208,7 +208,7 @@
         ${steps.map((s, i) => `<div class="j-step ${i < stepIdx ? 'done' : i === stepIdx ? 'now' : ''}" style="width:${100 - i * 11}%"><span class="n">${i < stepIdx ? '✓' : i + 1}</span>${s}${i === 2 && i >= stepIdx ? ` <small class="tiny">(บทเรียน ${lessonsPassed(p).length}/${D.lessons.length})</small>` : ''}</div>`).join('')}
       </div>
       <p class="tiny" style="text-align:center;margin:10px 0 0">ไต่ขึ้นทีละขั้น จากฐานสู่ยอดพีระมิด</p>
-      <button class="btn btn-lapis btn-block btn-sm" style="margin-top:10px" data-go="learn">${I.book} บทเรียน 1 นาที · ผ่านแล้ว ${lessonsPassed(p).length}/${D.lessons.length} บท${p.quizCorrect != null ? ` · ผลควิซล่าสุด ${p.quizCorrect}/${C.quiz_total}` : ''}</button>
+      <button class="btn btn-lapis btn-block btn-sm" style="margin-top:10px" data-go="learn">${I.book} บทเรียน 1 นาที ${D.allLessons.length} บท · ผ่านเกณฑ์ ${lessonsPassed(p).length}/${D.lessons.length} บท${p.quizCorrect != null ? ` · ผลควิซล่าสุด ${p.quizCorrect}/${C.quiz_total}` : ''}</button>
     </section>
 
     <section class="card">
@@ -356,25 +356,38 @@
       </div>`;
   }
 
-  /* =================== LEARN: บทเรียน + ควิซความรู้ 5 ข้อ =================== */
+  /* =================== LEARN: บทเรียน 8 บท แบ่งตามระดับพีระมิด + ควิซความรู้ 5 ข้อ ===================
+   * แนะนำ ไม่ห้าม: ทุกกลุ่มเปิดอ่านได้ · กลุ่มที่ตรงสถานะ (E.lessonLevel) ติดป้ายและแสดงก่อน
+   * เกณฑ์ความรู้ใช้ควิซของ 5 บทเดิม (D.lessonQuiz) เท่านั้น · บทระดับฐาน L6–L8 มีควิซแบบฝึก เก็บแยกใน practiceAnswers */
   function learn() {
-    const p = P(), qa = p.quizAnswers || {}, quiz = D.lessonQuiz;
+    const p = P(), qa = p.quizAnswers || {}, pa = p.practiceAnswers || {}, quiz = D.lessonQuiz;
     const done = E.quizScore(qa, quiz);
     const n = E.lessonNumbers(p, { invested: S.sim.invested });
+    const lv = E.lessonLevel(p);
     const quizOf = (key) => quiz.find((q) => q.key === key);
     const srcLi = (s) => { const m = String(s).match(/^(.*?)\s*(https:\/\/\S+)$/); return m ? `<li>${esc(m[1])} <a href="${esc(m[2])}" target="_blank" rel="noopener">${esc(m[2].replace(/^https:\/\//, ''))}</a></li>` : `<li>${esc(s)}</li>`; };
-    const quizBlock = (q) => { const a = qa[q.key]; return `<div class="q-sec" style="margin-top:12px">ควิซท้ายบท</div><div class="q-title" style="font-size:16px">${q.q}</div>
-        ${q.options.map(([k, l]) => `<button class="opt ${a == null ? '' : k === q.answer ? 'ok' : k === a ? 'bad' : ''}" data-lq="${q.key}" data-la="${k}" ${a != null ? 'disabled' : ''}><span class="rd"></span>${l}</button>`).join('')}
-        ${a != null ? `<div class="callout ${a === q.answer ? 'green' : 'lapis'} small">${a === q.answer ? '✓ ถูกต้อง' : '✕ ยังไม่ถูก'} · ${q.explain} <button class="link" data-jargon="${q.jargon}">📖 Jargon Buster</button></div>` : ''}`; };
-    return `${hero({ eyebrow: 'บทเรียน · LEARN', title: 'บทเรียน 1 นาที', sub: '5 บท ใช้ตัวเลขของคุณเป็นตัวอย่าง · ควิซท้ายบทละ 1 ข้อ (ผ่าน ' + C.quiz_pass + '/' + C.quiz_total + ' = เกณฑ์ความรู้)', back: 'home' })}
-      <h2 class="sec-title"><span class="glyph">𓂀</span>ความคืบหน้า ${done == null ? `· ตอบแล้ว ${quiz.filter((q) => qa[q.key] != null).length}/${C.quiz_total} · ผ่าน ${lessonsPassed(p).length} บท${p.quizCorrect != null ? ` <span class="tiny">(ผลควิซล่าสุด ${p.quizCorrect}/${C.quiz_total} ยังใช้เป็นเกณฑ์จนกว่าจะตอบครบรอบใหม่)</span>` : ''}` : `· ถูก ${done}/${C.quiz_total} ${done >= C.quiz_pass ? '<span class="pill ready">ผ่าน</span>' : '<span class="pill building">ยังไม่ผ่าน</span>'}`}</h2>
-      ${D.lessons.map((L, i) => { const q = quizOf(L.quizKey); return `<section class="card lesson" id="lesson-${L.key}">
-        <div class="q-sec">บทที่ ${i + 1} · ⏱ 1 นาที</div>
+    const quizBlock = (q, ans, attr, label) => { const a = ans[q.key]; return `<div class="q-sec" style="margin-top:12px">${label}</div><div class="q-title" style="font-size:16px">${q.q}</div>
+        ${q.options.map(([k, l]) => `<button class="opt ${a == null ? '' : k === q.answer ? 'ok' : k === a ? 'bad' : ''}" ${attr}="${q.key}" data-la="${k}" ${a != null ? 'disabled' : ''}><span class="rd"></span>${l}</button>`).join('')}
+        ${a != null ? `<div class="callout ${a === q.answer ? 'green' : 'lapis'} small">${a === q.answer ? '✓ ถูกต้อง' : '✕ ยังไม่ถูก'} · ${q.explain}${q.jargon ? ` <button class="link" data-jargon="${q.jargon}">📖 Jargon Buster</button>` : ''}</div>` : ''}`; };
+    const lessonCard = (L) => { const q = L.practice ? D.practiceQuiz.find((x) => x.key === L.quizKey) : quizOf(L.quizKey); return `<section class="card lesson" id="lesson-${L.key}" data-level="${L.level}">
+        <div class="q-sec">บทที่ ${L.key.slice(1)} · ⏱ 1 นาที · ${L.practice ? '<span class="pill">แบบฝึก ไม่นับเกณฑ์</span>' : '<span class="pill building">นับเกณฑ์ความรู้</span>'}</div>
         <h2 style="margin:2px 0 8px">${L.icon} ${esc(L.title)}</h2>
         ${L.body(n, b).map((t) => `<p class="small" style="margin:0 0 8px;line-height:1.7">${esc(t)}</p>`).join('')}
+        ${L.help ? helpLinks() : ''}
+        ${L.check ? `<a class="btn btn-ghost btn-sm" style="margin:0 0 8px" href="${esc(L.check.href)}" target="_blank" rel="noopener noreferrer">${esc(L.check.text)}</a>` : ''}
         <details class="tiny lesson-src"><summary>📚 แหล่งอ้างอิง (${L.sources.length})</summary><ul style="margin:4px 0 0 18px;padding:0;line-height:1.6">${L.sources.map(srcLi).join('')}</ul><div class="muted" style="margin-top:4px">สรุปจากคลังความรู้ CashFaroh: ${esc(L.kb.replace(/\.md$/, '').replace(/^\d+-/, '').replace(/-/g, ' '))}</div></details>
-        ${q ? quizBlock(q) : ''}</section>`; }).join('')}
-      ${Object.keys(qa).length ? '<button class="btn btn-ghost btn-block" data-act="quiz-reset">ทำควิซใหม่</button>' : ''}
+        ${q ? (L.practice ? quizBlock(q, pa, 'data-pq', 'ควิซแบบฝึก (ไม่นับเกณฑ์ความรู้)') : quizBlock(q, qa, 'data-lq', 'ควิซท้ายบท · นับเกณฑ์ความรู้')) : ''}</section>`; };
+    const order = [lv.level, ...lv.order.filter((k) => k !== lv.level)];
+    const groups = order.map((k) => { const G = D.lessonGroups[k], list = D.allLessons.filter((L) => L.level === k), rec = k === lv.level;
+      return `<div class="lesson-group ${rec ? 'rec' : ''}" data-group="${k}">
+        <h2 class="sec-title"><span class="glyph">${G.icon}</span>${G.th} (${G.status}): ${esc(G.title)}</h2>
+        <div class="group-meta tiny">${list.length} บท${rec ? ' · <span class="pill ready rec-badge">แนะนำสำหรับระดับคุณ</span>' : ''}</div>
+        ${list.map(lessonCard).join('')}</div>`; }).join('');
+    return `${hero({ eyebrow: 'บทเรียน · LEARN', title: 'บทเรียน 1 นาที', sub: `${D.allLessons.length} บท แบ่งตามระดับพีระมิด ใช้ตัวเลขของคุณเป็นตัวอย่าง · เปิดอ่านได้ทุกบท`, back: 'home' })}
+      <section class="callout lapis small" aria-label="เกณฑ์ความรู้"><b>📏 เกณฑ์ความรู้ใช้ควิซ ${D.lessons.length} บทเดิม ผ่าน ${C.quiz_pass}/${C.quiz_total}</b><br>บทที่ ${D.baseLessons.map((L) => L.key.slice(1)).join(', ')} เป็นแบบฝึก ไม่นับในเกณฑ์ · กลุ่มที่ติดป้าย "แนะนำสำหรับระดับคุณ" อยู่ด้านบน (สถานะ ${esc(E.status(p).label)}) กลุ่มอื่นเปิดอ่านได้ตามปกติ</section>
+      <h2 class="sec-title"><span class="glyph">𓂀</span>ความคืบหน้า ${done == null ? `· ตอบแล้ว ${quiz.filter((q) => qa[q.key] != null).length}/${C.quiz_total} · ผ่าน ${lessonsPassed(p).length} บท${p.quizCorrect != null ? ` <span class="tiny">(ผลควิซล่าสุด ${p.quizCorrect}/${C.quiz_total} ยังใช้เป็นเกณฑ์จนกว่าจะตอบครบรอบใหม่)</span>` : ''}` : `· ถูก ${done}/${C.quiz_total} ${done >= C.quiz_pass ? '<span class="pill ready">ผ่าน</span>' : '<span class="pill building">ยังไม่ผ่าน</span>'}`}</h2>
+      ${groups}
+      ${Object.keys(qa).length || Object.keys(pa).length ? '<button class="btn btn-ghost btn-block" data-act="quiz-reset">ทำควิซใหม่</button>' : ''}
       <section class="card"><h2><span class="glyph">𓏛</span>ศัพท์ที่ควรรู้</h2>
         <div class="chips">${['risk', 'diversify', 'nav', 'equity', 'bond', 'inflation', 'fee', 'dca', 'emergency', 'dti', 'factsheet', 'suitability'].map((k) => `<button class="jargon-chip" data-jargon="${k}">${D.jargon[k].word}</button>`).join('')}</div></section>
       <p class="tiny" style="text-align:center;margin-top:10px">ตัวเลขในบทเรียนคำนวณจากข้อมูลของคุณโดย Math Rule Engine · อัตราที่เป็นตัวเลขสมมติระบุไว้ในบท · ใช้เพื่อการเรียนรู้</p>`;
@@ -953,7 +966,7 @@
 
   /* =================== Events =================== */
   $app.addEventListener('click', (e) => {
-    const t = e.target.closest('[data-go],[data-act],[data-ask],[data-why],[data-jargon],[data-fund],[data-opt],[data-ftype],[data-extra],[data-ret],[data-persona],[data-suit],[data-lq],[data-cls],[data-layer],[data-cguess]');
+    const t = e.target.closest('[data-go],[data-act],[data-ask],[data-why],[data-jargon],[data-fund],[data-opt],[data-ftype],[data-extra],[data-ret],[data-persona],[data-suit],[data-lq],[data-pq],[data-lesson],[data-cls],[data-layer],[data-cguess]');
     if (!t) return;
     const d = t.dataset;
     // ห้องเรียนกราฟ (ข้อมูลจำลอง)
@@ -988,6 +1001,8 @@
       if (sc != null) { p.quizCorrect = sc; toast(`ควิซครบแล้ว ถูก ${sc}/${C.quiz_total}${sc >= C.quiz_pass ? ' · ผ่านเกณฑ์ความรู้' : ''}`); }
       save(); return keepScroll();
     }
+    if (d.pq) { const p = P(); p.practiceAnswers = { ...(p.practiceAnswers || {}), [d.pq]: d.la }; save(); return keepScroll(); } // แบบฝึก: ไม่แตะ quizAnswers/quizCorrect
+    if (d.lesson) { sheetState.open = null; go('learn'); const el = document.getElementById('lesson-' + d.lesson), sc = document.querySelector('.screen'); if (el && sc) setScrollNow(el.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop - 12); return; }
     if (d.ftype) { S.discover.type = d.ftype; save(); return render(); }
     if (d.extra) { S.sim.extra = +d.extra; save(); return keepScroll(); }
     if (d.ret) { S.sim.ret = +d.ret; save(); return keepScroll(); }
@@ -1004,7 +1019,7 @@
     }
     switch (d.act) {
       case 'close': case 'close-bg': sheetState.open = null; return render();
-      case 'quiz-reset': P().quizAnswers = {}; save(); return render();
+      case 'quiz-reset': P().quizAnswers = {}; P().practiceAnswers = {}; save(); return render();
       case 'skip-ack': {
         // ผู้ใช้เลือกข้ามขั้นพีระมิด หลังเห็นคำเตือนตามตัวเลขของตัวเอง → บันทึกลง Audit Log
         const f = D.funds.find((x) => x.id === d.id), w = E.skipWarning(f, P());

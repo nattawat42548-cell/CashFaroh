@@ -343,6 +343,61 @@ K29.push({ name: 'render() เก็บตำแหน่งเลื่อน�
 K29.push({ name: 'setScrollNow ปิด scroll-behavior: smooth ชั่วคราว (ไม่เห็นหน้าเด้งแล้วไหลกลับ)', ok: /scrollBehavior = 'auto'/.test(SSRC) && /scrollTop = y/.test(SSRC) });
 K29.push({ name: 'go() เปลี่ยนหน้าแล้วเริ่มบนสุด', ok: /renderedRoute = null; render\(\)[^\n]*scrollTop = 0/.test(APPSRC) });
 score('K29_scroll_kept', K29, (x) => x.ok);
+// ---- helper: เปิดแอปจริงใน iframe (375px) ด้วยข้อมูลที่กำหนด แล้วอ่าน DOM · คืนค่า localStorage เดิมหลังใช้
+const APPKEY = 'cashfaroh.v1';
+const appView = async (profile, hash) => {
+  const keep = localStorage.getItem(APPKEY);
+  localStorage.setItem(APPKEY, JSON.stringify({ onboarded: true, consent: true, profile: { riskLevel: CFG.default_risk_level, suitabilityDone: false, ...profile } }));
+  const f = document.createElement('iframe'); f.style.cssText = 'width:375px;height:760px;border:0';
+  document.body.appendChild(f);
+  await new Promise((r) => { f.onload = r; f.src = '../app/index.html?t=' + Date.now() + '#' + hash; });
+  await new Promise((r) => setTimeout(r, 200));
+  const doc = f.contentDocument, sc = doc.querySelector('.screen');
+  const v = { text: doc.body.innerText, html: sc ? sc.innerHTML : '', doc, f };
+  v.done = () => { f.remove(); if (keep == null) localStorage.removeItem(APPKEY); else localStorage.setItem(APPKEY, keep); };
+  return v;
+};
+// K30 · บทเรียนแบ่งตามระดับพีระมิด 8 บท: บทใหม่ผูกไฟล์ knowledge จริง + แหล่งตรงหัวไฟล์ · ป้ายแนะนำถูกกลุ่ม · ไม่มี NaN · สถานะ/คะแนน/เกณฑ์ความรู้เท่าเดิม
+const K30 = [], AL = Dd.allLessons;
+K30.push({ name: `บทเรียน ${AL.length} บท แบ่ง 3 กลุ่ม (ฐาน ${AL.filter((L) => L.level === 'base').map((L) => L.key)} · กลาง ${AL.filter((L) => L.level === 'mid').map((L) => L.key)} · ยอด ${AL.filter((L) => L.level === 'top').map((L) => L.key)})`,
+  ok: AL.length === 8 && ['L5', 'L6', 'L7', 'L8'].every((k) => AL.find((L) => L.key === k).level === 'base') && ['L1', 'L2', 'L3'].every((k) => AL.find((L) => L.key === k).level === 'mid') && AL.find((L) => L.key === 'L4').level === 'top' && CFG.lesson_levels.order.join() === 'base,mid,top' });
+for (const L of Dd.baseLessons) {
+  const doc = realIdx.docs.find((d) => d.file === L.kb), urls = doc ? doc.sources.map((s) => s.url) : [];
+  const srcOk = L.sources.length > 0 && L.sources.every((s) => urls.includes((String(s).match(/https:\/\/\S+$/) || [''])[0]));
+  const q = Dd.practiceQuiz.filter((x) => x.key === L.quizKey);
+  K30.push({ name: `${L.key} ${L.title} → ไฟล์ ${L.kb} มีจริง=${!!doc} แหล่งตรงหัวไฟล์=${srcOk} ควิซแบบฝึก=${q.length}`, ok: !!doc && srcOk && q.length === 1 && L.practice === true });
+}
+const lnS = E.lessonNumbers(Dd.personas.sample.data), l6 = Dd.baseLessons[0].body(lnS, bt).join(' '), l7 = Dd.baseLessons[1].body(lnS, bt).join(' ');
+K30.push({ name: 'L6/L7 ใช้ตัวเลขผู้ใช้จาก engine (เงินสำรอง 3.0 เดือน ขั้นต่ำ 3 · DTI 32% เพดาน 40%)', ok: l6.includes(bt(45000)) && l6.includes('3.0 เดือน') && l6.includes('ขั้นต่ำของคุณ ' + CFG.emergency_months_min_gate + ' เดือน') && l7.includes('DTI 32%') && l7.includes('ไม่เกิน 40%') && l7.includes(bt(10000)) });
+const lnB = E.lessonNumbers(Dd.personas.B.data), l6B = Dd.baseLessons[0].body(lnB, bt).join(' '), l7B = Dd.baseLessons[1].body(lnB, bt).join(' ');
+const plB = E.statusPlan(Dd.personas.B.data, {}).find((x) => x.key === 'emergency').detail;
+K30.push({ name: `persona B: ส่วนที่ขาดในบท L6 = แผน 3 ข้อ (${bt(lnB.reserveGap)}) · L7 เกินเพดาน ${bt(lnB.debtOver)}`, ok: plB.includes(bt(lnB.reserveGap)) && l6B.includes('ขาดอีก ' + bt(lnB.reserveGap)) && l7B.includes('เกินเพดานอยู่ ' + bt(2000)) });
+const l8 = Dd.baseLessons[2].body().join(' ');
+K30.push({ name: 'L8 ใช้สัญญาณเตือน + SEC Check First ตามไฟล์ 12 และไม่มีคำต้องห้าม', ok: /SEC Check First/.test(l8) && /บัญชีบุคคล/.test(l8) && /แชตส่วนตัว/.test(l8) && !/การันตี|ไม่ขาดทุน/.test(l8) && /market\.sec\.or\.th/.test(Dd.baseLessons[2].check.href) });
+K30.push({ name: `เกณฑ์ความรู้เท่าเดิม: quiz_total ${CFG.quiz_total} · ผ่าน ${CFG.quiz_pass} · ควิซนับเกณฑ์ ${Dd.lessonQuiz.length} ข้อ ไม่รวมแบบฝึก`, ok: CFG.quiz_total === 5 && CFG.quiz_pass === 4 && Dd.lessonQuiz.length === 5 && Dd.lessons.length === 5 && !Dd.practiceQuiz.some((q) => Dd.lessonQuiz.some((x) => x.key === q.key)) });
+const allRight = Object.fromEntries(Dd.lessonQuiz.map((q) => [q.key, q.answer]));
+K30.push({ name: 'ตอบแบบฝึกถูกหมด/ผิดหมด ไม่เปลี่ยนคะแนนควิซ (quizScore ใช้แค่ 5 ข้อเดิม)', ok: E.quizScore({ ...allRight, p6: 'x', p7: 'x', p8: 'x' }, Dd.lessonQuiz) === 5 && E.quizScore({ p6: 'b', p7: 'a', p8: 'b' }, Dd.lessonQuiz) === null });
+const BASE30 = { sample: ['building', 58], A: ['building', 56], B: ['preparing', 27], C: ['ready', 97] }, EXPECT_LV = { sample: 'mid', A: 'mid', B: 'base', C: 'top' };
+for (const [k, [stk, scv]] of Object.entries(BASE30)) {
+  const pd = Dd.personas[k].data, st = E.status(pd);
+  K30.push({ name: `persona ${k}: สถานะ ${st.key} คะแนน ${st.score} (เดิม ${stk} ${scv}) · กลุ่มแนะนำ ${E.lessonLevel(pd).level}`, ok: st.key === stk && st.score === scv && E.lessonLevel(pd).level === EXPECT_LV[k] });
+}
+const GROUP_TH = { base: 'ฐาน', mid: 'กลาง', top: 'ยอด' };
+for (const [k, pd] of [...Object.entries(PER).map(([k, v]) => [k, v.data]), ['sample-รายได้0', { ...PER.sample.data, income: 0 }], ['sample-รายจ่าย0', { ...PER.sample.data, expenses: 0 }], ['B-รายได้0', { ...PER.B.data, income: 0 }]]) {
+  const v = await appView(pd, 'learn'), groups = [...v.doc.querySelectorAll('.lesson-group')].map((g) => g.dataset.group);
+  const rec = [...v.doc.querySelectorAll('.lesson-group.rec')].map((g) => g.dataset.group), badge = v.doc.querySelectorAll('.rec-badge').length;
+  const want = CFG.lesson_levels.by_status[E.status(pd).key], cards = v.doc.querySelectorAll('.lesson').length;
+  const l7help = !!v.doc.querySelector('#lesson-L7 a[href^="tel:1213"]') && /คลินิกแก้หนี้/.test((v.doc.querySelector('#lesson-L7') || {}).innerText || '');
+  const bad = /NaN|undefined|Infinity/.test(v.text), crit = /เกณฑ์ความรู้ใช้ควิซ 5 บทเดิม ผ่าน 4\/5/.test(v.text);
+  K30.push({ name: `หน้าบทเรียน ${k}: ${cards} บท · ลำดับกลุ่ม ${groups.map((g) => GROUP_TH[g]).join('→')} · ป้ายแนะนำ ${rec.map((g) => GROUP_TH[g])} · L7 มีช่องทางช่วยเหลือ=${l7help} · NaN/undefined=${bad}`,
+    ok: cards === 8 && groups[0] === want && rec.length === 1 && rec[0] === want && badge === 1 && groups.length === 3 && l7help && !bad && crit });
+  v.done();
+}
+{ const v = await appView(PER.B.data, 'home'), links = [...v.doc.querySelectorAll('[data-lesson]')].map((x) => x.dataset.lesson);
+  K30.push({ name: `แผน 3 ข้อ Preparing (persona B) ชี้บทระดับฐาน: ${links.join(', ')}`, ok: links.includes('L6') && links.includes('L7') }); v.done(); }
+{ const v = await appView(PER.sample.data, 'home'), links = v.doc.querySelectorAll('[data-lesson]').length;
+  K30.push({ name: `สถานะอื่น (sample) ไม่มีลิงก์บทระดับฐานในแผน (${links})`, ok: links === 0 }); v.done(); }
+score('K30_level_lessons', K30, (x) => x.ok);
 R._k24 = EDGE.map((c) => ({ name: c.name, status: E.status(c.p).key, score: E.score(c.p).total, actions: E.explainStatus(c.p).actions.map((a) => a.text) }));
 R._k7 = realRes.map((c) => c.name);
 score('K8_real_kb_miss', ['สูตรต้มยำกุ้ง', 'เส้นทางรถเมล์สาย 8', 'วิธีเลี้ยงแมว', 'ผลบอลเมื่อคืน'].map((q) => ({ name: q, r: W.kbSearch(REAL, q) })),
