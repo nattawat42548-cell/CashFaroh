@@ -639,6 +639,3 @@ details.sess .row { padding: 3px 0; }
   .xp *, .xp *::before, .xp *::after { animation: none !important; transition: none !important; }
   .xv-coin { display: none; }
 }
-.xp-voice { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
-.xp-tg { border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 5px 10px; font-size: 12.5px; cursor: pointer; }
-.xp-tg.on { background: var(--green-bg); border-color: #A9DEC6; color: var(--green); font-weight: 600; }

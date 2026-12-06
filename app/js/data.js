@@ -324,18 +324,6 @@ window.CF_DATA = (function () {
     ] },
   };
 
-  /* คำอ่านสำหรับเสียงบรรยาย (เสียงอ่านของเครื่องอ่านคำย่อ/ภาษาอังกฤษผิด) · เรียงคำยาวก่อนคำสั้น · ใช้เฉพาะตอนอ่านออกเสียง ไม่เปลี่ยนข้อความบนจอ */
-  const sayWords = [
-    ['Fund Fact Sheet', 'ฟันด์ แฟกต์ชีต'], ['Fact Sheet', 'แฟกต์ชีต'], ['Feeder Fund', 'ฟีดเดอร์ฟันด์'], ['Master Fund', 'มาสเตอร์ฟันด์'],
-    ['SEC Check First', 'เอสอีซี เช็กเฟิร์สต์'], ['Suitability Test', 'ซูทาบิลิตี้ เทสต์'], ['Risk Profile', 'ริสก์โปรไฟล์'], ['Value Trap', 'แวลูแทร็ป'],
-    ['Board Lot', 'บอร์ดล็อต'], ['Odd Lot', 'ออดล็อต'], ['Front-end', 'ฟรอนต์เอนด์'], ['Back-end', 'แบ็กเอนด์'], ['Margin Call', 'มาร์จิ้นคอล'],
-    ['Leveraged', 'เลเวอเรจ'], ['Leverage', 'เลเวอเรจ'], ['leverage', 'เลเวอเรจ'], ['Inverse', 'อินเวิร์ส'], ['inverse', 'อินเวิร์ส'], ['Hedging', 'เฮดจิ้ง'],
-    ['Thai ESG', 'ไทยอีเอสจี'], ['RMF/SSF', 'อาร์เอ็มเอฟ เอสเอสเอฟ'], ['RMF', 'อาร์เอ็มเอฟ'], ['SSF', 'เอสเอสเอฟ'], ['e-KYC', 'อีเควายซี'], ['KYC', 'เควายซี'],
-    ['NDID', 'เอ็นดีไอดี'], ['OTP', 'โอทีพี'], ['NAV', 'แนฟ'], ['P/E', 'พีอี'], ['EPS', 'อีพีเอส'], ['ETF', 'อีทีเอฟ'], ['REIT', 'รีท'], ['DCA', 'ดีซีเอ'],
-    ['MA', 'เอ็มเอ'], ['AAA', 'ทริปเปิลเอ'], ['BBB-', 'ทริปเปิลบีลบ'], ['vs', 'กับ'], ['Trinity', 'ทรินิตี้'], ['CashFaroh', 'แคชฟาโรห์'],
-    ['บลจ.', 'บอลอจอ'], ['ก.ล.ต.', 'กอลอตอ'], ['ธปท.', 'ธอปอทอ'], ['กบข.', 'กอบอขอ'], ['สบม.', 'สอบอมอ'], ['สบน.', 'สอบอนอ'], ['ม.ค.', 'มกราคม'], ['ธ.ค.', 'ธันวาคม'],
-  ];
-
   /* KB_SUMMARIES:BEGIN (สร้างอัตโนมัติ ห้ามแก้มือ · node eval/gen-kb-summaries.mjs) */
   const kbSummaries = {
    "10": {
@@ -903,5 +891,5 @@ window.CF_DATA = (function () {
       quizCorrect: 4, goal: 'retire', horizon: 'gt5', goalAmount: 3000000, experience: 'fund', drawdown: 'hold' } },
   };
 
-  return { sections, questions, lessonQuiz, lessons, practiceQuiz, baseLessons, allLessons, lessonGroups, planLessons, investTopics, explainers, sayWords, kbSummaries, SECONDS_PER_QUESTION, funds, fundTypes, riskNames, jargon, personas, GOAL_LABEL };
+  return { sections, questions, lessonQuiz, lessons, practiceQuiz, baseLessons, allLessons, lessonGroups, planLessons, investTopics, explainers, kbSummaries, SECONDS_PER_QUESTION, funds, fundTypes, riskNames, jargon, personas, GOAL_LABEL };
 })();

@@ -4,7 +4,7 @@
 <body><h1>CashFaroh · AI Evaluation</h1><pre id="out">running…</pre>
 <script>window.addEventListener('error', (e) => { document.getElementById('out').textContent = 'ERROR: ' + e.message + ' @' + (e.filename || '') + ':' + (e.lineno || ''); });
 window.addEventListener('unhandledrejection', (e) => { document.getElementById('out').textContent = 'ERROR: ' + (e.reason && (e.reason.stack || e.reason.message) || e.reason); });</script>
-<script src="../app/js/config.js"></script><script src="../app/js/engine.js"></script><script src="../app/js/data.js"></script><script src="../app/js/speech.js"></script><script src="../app/js/coach.js"></script>
+<script src="../app/js/config.js"></script><script src="../app/js/engine.js"></script><script src="../app/js/data.js"></script><script src="../app/js/coach.js"></script>
 <script src="cases.js"></script>
 <script type="module">
 const W = (await import('../server/worker.js?' + Date.now())).default._test;
@@ -562,60 +562,6 @@ K36.push({ name: `ปุ่ม "ถาม AI ฟาโรห์เรื่อ�
 K36.push({ name: 'รองรับ prefers-reduced-motion (ปิดภาพเคลื่อนไหวในอนิเมชั่นอธิบาย)', ok: /prefers-reduced-motion: reduce\)\s*\{\s*\.xp \*/.test(CSSSRC) });
 K36.push({ name: 'คลิปจากทีม (media/) ไม่ถูกเก็บใน cache ของ service worker · ตรวจไฟล์ก่อนแสดงปุ่ม', ok: /pathname\.startsWith\('\/media\/'\)\) return/.test(SWSRC) && /const head = [^\n]*method: 'HEAD'/.test(APPSRC) && /head\(base \+ '\.mp4'\)/.test(fnBody('checkClip')) });
 score('K36_explainers', K36, (x) => x.ok);
-// K37 · เสียงบรรยายอนิเมชั่น: อ่านข้อความเดียวกับบนจอเป็นภาษาไทยทีละประโยค · คำย่อ/อังกฤษมีคำอ่าน · เล่นต่ออัตโนมัติได้ · หยุดเมื่อเปลี่ยนขั้น/ออกจากหน้า · ปิดเสียงเป็นค่าเริ่มต้น · เครื่องไม่มีเสียงไทย = ไม่อ่าน (ไม่อ่านภาษาต่างดาว) · บทพากย์ตรงกับแอป
-const K37 = [], SP = window.CF_SPEECH, MAXC = CFG.explain.voice_chunk_chars;
-const fakeSynth = (win, voices = []) => { const r = { sp: [], cancel: 0, di: 0 }; Object.defineProperty(win, 'speechSynthesis', { value: { speak: (u) => r.sp.push(u), cancel: () => { r.cancel++; }, getVoices: () => voices, addEventListener: () => {} }, configurable: true }); return r; };
-const drainSay = async (r) => { for (let g = 0; g < 40 && r.di < r.sp.length; g++) { const u = r.sp[r.di++]; u.onend && u.onend(); await wait(15); } };
-const xpBase = (k, extra = {}) => ({ discover: { cat: k, type: 'all', compare: [], cls: { sc: 'up', layer: 'trend', guess: {} }, ...extra } });
-const sayBad = [];
-for (const [k, X] of Object.entries(XP)) X.steps.forEach((s, i) => {
-  const ch = SP.chunks(s);
-  if (!ch.length || ch.some((c) => !c || c.length > MAXC || /[÷→=·%…"/:]|[A-Za-z]|undefined|NaN|\p{Extended_Pictographic}/u.test(c))) sayBad.push(`${k}#${i + 1}`);
-});
-K37.push({ name: `ข้อความอ่านออกเสียงทุกขั้น (${Object.values(XP).reduce((a, x) => a + x.steps.length, 0)} ขั้น): ไม่มีสัญลักษณ์/ตัวอักษรอังกฤษที่เครื่องอ่านผิด ประโยคละไม่เกิน ${MAXC} ตัวอักษร (ผิด: ${sayBad.join(', ') || '-'})`, ok: !sayBad.length });
-K37.push({ name: `คำอ่านคำย่อ: NAV → "${SP.text({ t: 'NAV', d: '' })}" · ก.ล.ต. → "${SP.text({ t: 'ก.ล.ต.', d: '' })}" · P/E = ราคา ÷ EPS → "${SP.text({ t: 'P/E = ราคา ÷ EPS', d: '' })}"`, ok: SP.text({ t: 'NAV', d: '' }) === 'แนฟ' && SP.text({ t: 'ก.ล.ต.', d: '' }) === 'กอลอตอ' && SP.text({ t: 'P/E = ราคา ÷ EPS', d: '' }) === 'พีอี คือ ราคา หาร อีพีเอส' });
-{
-  const v = await appView(PER.sample.data, 'discover', xpBase('funds')), win = v.f.contentWindow, r = fakeSynth(win), S0 = XP.funds.steps;
-  v.doc.querySelector('[data-xwithvoice]').click(); await wait(250);
-  const u0 = r.sp[0];
-  K37.push({ name: `ปุ่ม "ดูพร้อมเสียงบรรยาย" → อ่านประโยคแรกเป็นภาษาไทย: "${u0 ? u0.text : '-'}"`, ok: !!u0 && r.sp.length === 1 && u0.lang === 'th-TH' && u0.text === SP.chunks(S0[0])[0] && Math.abs(u0.rate - CFG.explain.voice_rate) < 0.01 });
-  await drainSay(r); await wait(CFG.explain.auto_next_ms + 400);
-  const st2 = (v.doc.querySelector('.xp') || {}).innerText || '', n1 = SP.chunks(S0[0]).length;
-  K37.push({ name: `อ่านครบ ${n1} ประโยคแล้วไปขั้นถัดไปเองและอ่านต่อ (ขั้น 2/6=${st2.includes('ขั้น 2/6')})`, ok: st2.includes('ขั้น 2/6') && r.sp.length === n1 + 1 && r.sp[n1].text === SP.chunks(S0[1])[0] });
-  const c0 = r.cancel, n2 = r.sp.length; v.doc.querySelector('.xp-nav [data-xgo="2"]').click(); await wait(150);
-  const c1 = r.cancel; win.location.hash = 'home'; await wait(300);
-  K37.push({ name: 'เปลี่ยนขั้นหรือออกจากหน้า → หยุดเสียงเดิมก่อน', ok: c1 > c0 && r.cancel > c1 && r.sp.length === n2 + 1 && r.sp[n2].text === SP.chunks(S0[2])[0] });
-  v.done();
-}
-{
-  const v = await appView(PER.sample.data, 'discover', xpBase('bond', { xp: { key: 'bond', i: 0 } })), r = fakeSynth(v.f.contentWindow);
-  v.doc.querySelector('.xp-nav [data-xgo="1"]').click(); await wait(150);
-  K37.push({ name: 'ค่าเริ่มต้นปิดเสียง: กดดูแบบปกติไม่มีเสียงอ่าน', ok: r.sp.length === 0 && /เสียงบรรยาย: ปิด/.test(v.doc.querySelector('.xp').innerText) });
-  v.done();
-}
-{
-  const v = await appView(PER.sample.data, 'discover', xpBase('etf')), r = fakeSynth(v.f.contentWindow, [{ lang: 'en-US', name: 'Samantha' }]);
-  v.doc.querySelector('[data-xwithvoice]').click(); await wait(250);
-  K37.push({ name: 'เครื่องไม่มีเสียงภาษาไทย → ไม่อ่าน (เสียงภาษาอื่นอ่านไทยไม่รู้เรื่อง) และบอกวิธีเพิ่มเสียงไทย', ok: r.sp.length === 0 && /ยังไม่มีเสียงภาษาไทย/.test(v.doc.querySelector('.xp').innerText) });
-  v.done();
-}
-const firstBad = [];
-for (const t of TOP) {
-  const X = XP[t.key]; if (!X) continue;
-  const v = await appView(PER.sample.data, 'discover', xpBase(t.key, { xp: { key: t.key, i: 0 }, voice: true, auto: false })), r = fakeSynth(v.f.contentWindow);
-  v.doc.querySelector('[data-xvoice]').click(); await wait(60); v.doc.querySelector('[data-xvoice]').click(); await wait(60);
-  for (let i = 1; i < X.steps.length; i++) { v.doc.querySelector(`.xp-nav [data-xgo="${i}"]`).click(); await wait(50); }
-  const said = r.sp.map((u) => u.text);
-  X.steps.forEach((s, i) => { if (said[i] !== SP.chunks(s)[0]) firstBad.push(`${t.title}#${i + 1}`); });
-  v.done();
-}
-K37.push({ name: `ทุกขั้นในแอปอ่านตรงกับข้อความที่แปลงแล้ว (ผิด: ${firstBad.join(', ') || '-'})`, ok: !firstBad.length });
-const VS = await fetch('../docs/VOICE_SCRIPT.md?' + Date.now()).then((r) => (r.ok ? r.text() : '')), vsStale = [];
-for (const [k, X] of Object.entries(XP)) X.steps.forEach((s, i) => { if (!VS.includes(`app/media/voice/${k}-${i + 1}.mp3`) || SP.chunks(s).some((c) => !VS.includes('- ' + c + '\n'))) vsStale.push(`${k}#${i + 1}`); });
-K37.push({ name: `บทพากย์ให้ทีม (docs/VOICE_SCRIPT.md) ตรงกับเนื้อหาปัจจุบัน (ไม่ตรง: ${vsStale.join(', ') || '-'} → รัน node eval/gen-voice-script.mjs)`, ok: !!VS && !vsStale.length });
-K37.push({ name: 'ไฟล์เสียงพากย์จากทีม (media/voice/<หมวด>-<ขั้น>.mp3) ใช้แทนเสียงเครื่องได้ · อยู่ใต้ media/ จึงไม่ถูก cache', ok: /voice\/\$\{key\}-\$\{i \+ 1\}\.mp3/.test(APPSRC) && /fileOk\[voiceFile\(key, i\)\]/.test(fnBody('xVoiceSync')) && /pathname\.startsWith\('\/media\/'\)\) return/.test(SWSRC) });
-K37.push({ name: 'ความเร็วเสียง/ความยาวประโยค/เวลาเล่นต่ออยู่ใน config · หยุดเสียงเมื่อสลับไปแอปอื่น · speech.js อยู่ใน cache ออฟไลน์', ok: CFG.explain.voice_rate > 0 && CFG.explain.auto_next_ms > 0 && MAXC > 0 && /C\.explain\.voice_rate/.test(APPSRC) && /visibilitychange[^\n]*xVoiceStop/.test(APPSRC) && /'\.\/js\/speech\.js'/.test(SWSRC) });
-score('K37_voice', K37, (x) => x.ok);
 R._k24 = EDGE.map((c) => ({ name: c.name, status: E.status(c.p).key, score: E.score(c.p).total, actions: E.explainStatus(c.p).actions.map((a) => a.text) }));
 R._k7 = realRes.map((c) => c.name);
 score('K8_real_kb_miss', ['สูตรต้มยำกุ้ง', 'เส้นทางรถเมล์สาย 8', 'วิธีเลี้ยงแมว', 'ผลบอลเมื่อคืน'].map((q) => ({ name: q, r: W.kbSearch(REAL, q) })),
