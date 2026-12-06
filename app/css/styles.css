@@ -26,8 +26,8 @@
   --shadow: 0 6px 18px rgba(150, 90, 10, .12);
   --shadow-lg: 0 14px 34px rgba(150, 90, 10, .18);
   --r: 18px;
-  --font: 'IBM Plex Sans Thai', 'Noto Sans Thai', system-ui, sans-serif;
-  --num: 'Outfit', 'IBM Plex Sans Thai', sans-serif;
+  --font: 'IBM Plex Sans Thai', 'Noto Sans Thai', 'Noto Sans Egyptian Hieroglyphs', system-ui, sans-serif;
+  --num: 'Outfit', 'IBM Plex Sans Thai', 'Noto Sans Egyptian Hieroglyphs', sans-serif;
   --nav-h: 74px;
 }
 

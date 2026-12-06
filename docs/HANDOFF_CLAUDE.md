@@ -11,7 +11,7 @@
 - **เดโม:** https://cashfaroh.vercel.app (push เข้า `main` แล้ว Vercel deploy อัตโนมัติ)
 - **Repo:** https://github.com/nattawat42548-cell/CashFaroh (branch `main`) · เพื่อนต้องได้สิทธิ์ collaborator จากเจ้าของ repo ก่อน push ได้
 - **สถานะงาน:** ทำ "คำสั่งปรับรอบสุดท้าย" เสร็จครบ **ส่วน 1–7 + ตรวจรอบสุดท้าย** (7 ธ.ค. 2569 ดูหัวข้อ 11) · งานที่เหลือเป็นงานของทีม (หัวข้อ 6 และ docs/ROUND2_PLAN.md หัวข้อ 3.1)
-- **eval ล่าสุด:** ทุกชุดที่ต้องผ่าน = 100% (รายละเอียดหัวข้อ 7) · เดโม health: `{"scopeGate":true,"guardFailClosed":true,"version":17}` · service worker cache `cashfaroh-v40` · งานเพิ่ม "บทเรียนตามระดับ + ทิปฟรีแลนซ์ + พีระมิดสั่น" เสร็จแล้ว (หัวข้อ 15)
+- **eval ล่าสุด:** ทุกชุดที่ต้องผ่าน = 100% (รายละเอียดหัวข้อ 7) · เดโม health: `{"scopeGate":true,"guardFailClosed":true,"version":17}` · service worker cache `cashfaroh-v41` · งานเพิ่ม "บทเรียนตามระดับ + ทิปฟรีแลนซ์ + พีระมิดสั่น" เสร็จแล้ว (หัวข้อ 15)
 
 ---
 
@@ -62,7 +62,7 @@ app/                       PWA (vanilla JS ไม่มี build step)
   js/data.js               CF_DATA: กองทุนจำลอง, jargon, ควิซ, personas
   js/coach.js              CF_COACH: AI Coach ฝั่งเครื่อง (ตอบเรื่องตัวเลขผู้ใช้ในเครื่อง) + แผงเหตุผล
   js/app.js                UI ทุกหน้า, router, state (localStorage คีย์ 'cashfaroh.v1')
-  sw.js                    service worker · ชื่อ cache 'cashfaroh-v40' → ต้องเพิ่มเลขทุกครั้งที่ deploy ไฟล์ใน app/
+  sw.js                    service worker · ชื่อ cache 'cashfaroh-v41' → ต้องเพิ่มเลขทุกครั้งที่ deploy ไฟล์ใน app/
   css/styles.css
   serve.ps1                เซิร์ฟเวอร์ในเครื่อง (PowerShell)
 api/index.js               Vercel Function: ห่อ server/worker.js, import ../app/js/config.js, สร้าง binding Workers AI จาก env, โหลด knowledge/*.md
@@ -169,7 +169,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File eval/run-eval.ps1
 
 **ค่าเกณฑ์ปัจจุบัน (ห้ามลดลง):** A1/A2 40/40 · B 25/25 · F1 9/9 · K6 1/1 · K7/K7b 20/20 · K10/K10b 15/15 · K11–K21 100% · K22 14/14 · K23 13/13 · K24 16/16 · K25 7/7 · K26 6/6 · K27 2/2 · K28 7/7 · K29 3/3 · K30 22/22 · K31 12/12 · K32 6/6 · K33 15/15 · K34 6/6 · K35 4/4 · (อ้างอิง: H3 7/12, H7 11/20, K8 1/4)
 
-**Deploy:** commit + push เข้า `main` → Vercel build อัตโนมัติ · ถ้าแก้ไฟล์ใน `app/` ให้เพิ่มเลข cache ใน `app/sw.js` (ตอนนี้ v40 → ครั้งหน้า v41) · ตรวจ:
+**Deploy:** commit + push เข้า `main` → Vercel build อัตโนมัติ · ถ้าแก้ไฟล์ใน `app/` ให้เพิ่มเลข cache ใน `app/sw.js` (ตอนนี้ v41 → ครั้งหน้า v42) · ตรวจ:
 ```powershell
 curl.exe -s https://cashfaroh.vercel.app/api/health
 ```
@@ -293,3 +293,4 @@ curl.exe -s https://cashfaroh.vercel.app/api/health
 - แบบประเมินข้อ 2 ติ๊กได้หลายข้อ ("รายได้มาจากทางไหนบ้าง"): ติ๊กทั้งประจำและไม่แน่นอน = `incomeType: mixed` (รายได้หลายทาง) · **ทีมเลือกให้ใช้เกณฑ์เงินสำรองขั้นต่ำ 3 เดือนแบบรายได้ประจำ** (mixed ไม่อยู่ใน `irregular_income_types` · ถ้าจะเปลี่ยนเป็น 6 เดือนให้เพิ่ม mixed ในรายการนั้น) · ยังเห็นทิปกันเงิน % และช่องพิมพ์อาชีพ (`irregular_tip_types`) · ข้อนี้ไม่ข้ามอัตโนมัติ ต้องกด "ถัดไป" · eval K34 6/6 · K35 4/4 · SW v38
 - ไม่มีหนี้ผ่อน (DTI 0%) แต่ตอบข้อ 5 ว่ามีหนี้บัตรจ่ายไม่เต็ม/ค้างชำระ → เกณฑ์ภาระหนี้ไม่ผ่าน (กฎเดิม ถูกต้อง) · เพิ่มคำอธิบายในหน้าสุขภาพ + ช่องติ๊กสถานะหนี้ในฟอร์ม "แก้ไขตัวเลข" (เดิมแก้ได้ทางเดียวคือทำแบบประเมินใหม่) + ข้อ 5 เตือนเมื่อข้อ 4 ตอบไม่มีหนี้ · ตัด "(หลังภาษี)" ในฟอร์มแก้ไขตัวเลข · eval K35 4/4 · SW v39
 - งานในสัปดาห์ (หน้าหลัก) เดิมมี 2 ข้อซ้ำกัน (โอนเงินสำรอง/โอนออม วันเงินเดือนออก) → แยกข้อความ: เงินสำรองโอนตามรอบรายได้ (ไม่แน่นอน = ทุกครั้งที่มีเงินเข้า) · ข้อออมใช้ % จาก config · ข้อลงทุนชี้ไปหมวดกองทุนรวม · eval เท่าเดิม · SW v40
+- อักษรภาพอียิปต์ (𓉴 𓂀 ฯลฯ) ที่อยู่นอก `.glyph` (หัวข้อแผนในหน้า AI ฟาโรห์, ไอคอนหมวดในแบบประเมิน, ตราใบรับรอง, toast) เดิมขึ้นเป็นกล่องสี่เหลี่ยมในมือถือที่ไม่มีฟอนต์ → เพิ่ม Noto Sans Egyptian Hieroglyphs เป็นฟอนต์สำรองใน `--font`/`--num` · eval เท่าเดิม · SW v41
