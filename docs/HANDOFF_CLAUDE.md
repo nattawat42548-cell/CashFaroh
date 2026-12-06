@@ -11,7 +11,7 @@
 - **เดโม:** https://cashfaroh.vercel.app (push เข้า `main` แล้ว Vercel deploy อัตโนมัติ)
 - **Repo:** https://github.com/nattawat42548-cell/CashFaroh (branch `main`) · เพื่อนต้องได้สิทธิ์ collaborator จากเจ้าของ repo ก่อน push ได้
 - **สถานะงาน:** ทำ "คำสั่งปรับรอบสุดท้าย" เสร็จครบ **ส่วน 1–7 + ตรวจรอบสุดท้าย** (7 ธ.ค. 2569 ดูหัวข้อ 11) · งานที่เหลือเป็นงานของทีม (หัวข้อ 6 และ docs/ROUND2_PLAN.md หัวข้อ 3.1)
-- **eval ล่าสุด:** ทุกชุดที่ต้องผ่าน = 100% (รายละเอียดหัวข้อ 7) · เดโม health: `{"scopeGate":true,"guardFailClosed":true,"version":17}` · service worker cache `cashfaroh-v30`
+- **eval ล่าสุด:** ทุกชุดที่ต้องผ่าน = 100% (รายละเอียดหัวข้อ 7) · เดโม health: `{"scopeGate":true,"guardFailClosed":true,"version":17}` · service worker cache `cashfaroh-v33` · งานเพิ่ม "บทเรียนตามระดับ + ทิปฟรีแลนซ์ + พีระมิดสั่น" เสร็จแล้ว (หัวข้อ 15)
 
 ---
 
@@ -62,7 +62,7 @@ app/                       PWA (vanilla JS ไม่มี build step)
   js/data.js               CF_DATA: กองทุนจำลอง, jargon, ควิซ, personas
   js/coach.js              CF_COACH: AI Coach ฝั่งเครื่อง (ตอบเรื่องตัวเลขผู้ใช้ในเครื่อง) + แผงเหตุผล
   js/app.js                UI ทุกหน้า, router, state (localStorage คีย์ 'cashfaroh.v1')
-  sw.js                    service worker · ชื่อ cache 'cashfaroh-v26' → ต้องเพิ่มเลขทุกครั้งที่ deploy ไฟล์ใน app/
+  sw.js                    service worker · ชื่อ cache 'cashfaroh-v33' → ต้องเพิ่มเลขทุกครั้งที่ deploy ไฟล์ใน app/
   css/styles.css
   serve.ps1                เซิร์ฟเวอร์ในเครื่อง (PowerShell)
 api/index.js               Vercel Function: ห่อ server/worker.js, import ../app/js/config.js, สร้าง binding Workers AI จาก env, โหลด knowledge/*.md
@@ -167,9 +167,9 @@ powershell -NoProfile -ExecutionPolicy Bypass -File eval/run-eval.ps1
 ใช้ Edge headless + เซิร์ฟเวอร์ของตัวเองพอร์ต 8090 (มี endpoint /__kb) · ผลต่อท้าย `eval/RESULTS.md`
 - เพิ่มชุดทดสอบ: ใน `eval/run.html` เพิ่ม `score(name, items, okFn)` ก่อนบรรทัด `R._k24 = EDGE.map(` และใน `run-eval.ps1` เพิ่มชื่อก่อนบรรทัด `'K8_real_kb_miss' =` · helper `fnBody(name)` ดึงซอร์สฟังก์ชันจาก app.js
 
-**ค่าเกณฑ์ปัจจุบัน (ห้ามลดลง):** A1/A2 40/40 · B 25/25 · F1 9/9 · K6 1/1 · K7/K7b 20/20 · K10/K10b 15/15 · K11–K21 100% · K22 14/14 · K23 13/13 · K24 16/16 · K25 7/7 · K26 6/6 · K27 2/2 · K28 7/7 · K29 3/3 · (อ้างอิง: H3 7/12, H7 11/20, K8 1/4)
+**ค่าเกณฑ์ปัจจุบัน (ห้ามลดลง):** A1/A2 40/40 · B 25/25 · F1 9/9 · K6 1/1 · K7/K7b 20/20 · K10/K10b 15/15 · K11–K21 100% · K22 14/14 · K23 13/13 · K24 16/16 · K25 7/7 · K26 6/6 · K27 2/2 · K28 7/7 · K29 3/3 · K30 22/22 · K31 12/12 · K32 6/6 · (อ้างอิง: H3 7/12, H7 11/20, K8 1/4)
 
-**Deploy:** commit + push เข้า `main` → Vercel build อัตโนมัติ · ถ้าแก้ไฟล์ใน `app/` ให้เพิ่มเลข cache ใน `app/sw.js` (ตอนนี้ v30 → ครั้งหน้า v31) · ตรวจ:
+**Deploy:** commit + push เข้า `main` → Vercel build อัตโนมัติ · ถ้าแก้ไฟล์ใน `app/` ให้เพิ่มเลข cache ใน `app/sw.js` (ตอนนี้ v33 → ครั้งหน้า v34) · ตรวจ:
 ```powershell
 curl.exe -s https://cashfaroh.vercel.app/api/health
 ```
@@ -268,3 +268,15 @@ curl.exe -s https://cashfaroh.vercel.app/api/health
 - 4.3: สแกนข้อความบนหน้าจอจริง 65 หน้าจอ (ทุกหน้า × 4 persona + Jargon Buster 25 คำ + การ์ดกองทุน) ไม่พบคำต้องห้าม
 - 1.3: README ยังเขียนว่าทีม "ตรวจด้วยมือผ่านเบราว์เซอร์แทน" ไม่ได้เขียนว่า "ตรวจแล้ว" เพราะทีมยังไม่ได้ยืนยันว่าตรวจครบ → ทีมตรวจลิงก์ set.or.th แล้วค่อยแก้ README
 - SW v30
+
+## 15. บทเรียนตามระดับ + ทิปฟรีแลนซ์ + พีระมิดสั่น (งานเพิ่มหลังคำสั่งปรับรอบสุดท้าย)
+- **บทเรียน 8 บท แบ่ง 3 กลุ่มตามพีระมิด** (`learn()` ใน app.js): 🟫 ฐาน (Preparing) L5 L6 L7 L8 · 🟨 กลาง (Building) L1 L2 L3 · 🔺 ยอด (Investing Ready) L4 · กลุ่มที่ตรงสถานะ (`E.lessonLevel` ← `config.lesson_levels.by_status`) ติดป้าย "แนะนำสำหรับระดับคุณ" และแสดงก่อน · ไม่ล็อกบทใด
+- **บทใหม่ระดับฐาน** (`D.baseLessons` ใน data.js): L6 เงินสำรองฉุกเฉิน (knowledge/03) · L7 หนี้และทางช่วยเหลือ (knowledge/04 + ปุ่ม ศคง. 1213 / คลินิกแก้หนี้ จาก `helpLinks()`) · L8 ระวังหลอกลงทุน (knowledge/12 + ปุ่ม SEC Check First) · แหล่งคัดลอกจาก frontmatter · ตัวเลขจาก `E.lessonNumbers` (เพิ่มค่าจาก `metrics` และ `reserveMin` ซึ่ง `statusPlan` ใช้ร่วมกัน ผลเท่าเดิม)
+  - L8 ไม่ใช้คำว่า "การันตี" (ใช้ "อ้างว่าได้ผลตอบแทนสูง ได้เร็ว ไม่มีความเสี่ยง") เพื่อให้ชุด K25 คำต้องห้ามยังผ่านโดยไม่ต้องแก้ชุดทดสอบเดิม
+- **เกณฑ์ความรู้เท่าเดิม:** ควิซ 5 ข้อเดิม (`D.lessonQuiz`) ผ่าน 4/5 · ควิซบท 6–8 เป็นแบบฝึก (`D.practiceQuiz`) เก็บแยกใน `profile.practiceAnswers` ไม่แตะ `quizAnswers`/`quizCorrect` · `D.lessons` ยังเป็น 5 บทเดิม (ใช้นับ "บทเรียนที่ผ่าน" ในใบจบ) · `D.allLessons` = 8 บท
+- **แผน 3 ข้อของ Preparing:** เพิ่มลิงก์ "📚 บทเรียน" ใต้ข้อเงินสำรอง → L6 และข้อหนี้ → L7 (`D.planLessons` + `data-lesson`) · ปุ่ม "ไปทำ →" เดิมยังไปหน้าสุขภาพการเงิน · ไม่แก้ `statusPlan`
+- **ทิปรายได้ไม่แน่นอน:** `E.irregularTip()` (null ถ้ารายได้ประจำ) · % = `config.irregular_set_aside_rate` (null = `min_saving_rate` 10%) · ตัวอย่างใช้รายได้ต่อเดือน · บอกเกณฑ์เงินสำรองขั้นต่ำ 6 เดือน · แสดงที่หน้าแรก หน้าสุขภาพการเงิน และหน้าผลประเมิน (`irregularTipCard()`) · persona ทั้ง 4 เป็นรายได้ประจำ จึงต้องแก้ประเภทรายได้เป็นฟรีแลนซ์ก่อนจึงเห็น
+- **พีระมิดสั่น:** `stressPyramid(j.enough, …)` ในการ์ด "ถ้าตกงาน 3 เดือน" ใช้ผลจาก `stressTest` เดิม · ไม่ผ่าน = class `shake` (สั่นสั้น ๆ + ฐานสีแดง สั่นเมื่อเข้าหน้าหรือผลเปลี่ยน ไม่สั่นซ้ำเมื่อกดปุ่มอื่น) · ผ่าน = นิ่ง + ✅ · `prefers-reduced-motion` ไม่สั่น เหลือสีเตือน · ไม่มีระบบ "ได้หิน"
+- **eval ใหม่:** K30 บทเรียนตามระดับ 22/22 (เปิดแอปจริงใน iframe 375px ทั้ง 4 persona + รายได้ 0/รายจ่าย 0) · K31 ทิปรายได้ไม่แน่นอน 12/12 · K32 พีระมิดสั่น 6/6 · ชุดเดิมไม่มีชุดไหนลดลง · สถานะ คะแนน เกณฑ์ แผน 3 ข้อ และ stressTest ของ 16 กรณี (4 persona × ปกติ/รายได้ 0/รายจ่าย 0/ฟรีแลนซ์) เทียบกับก่อนแก้แล้วเหมือนเดิมทุกตัว
+- เอกสาร: SELLING_POINTS ข้อ c · README (บทเรียน, จำลอง) · ROUND2_PLAN ตารางหัวข้อ 1 เพิ่มแผนต่อ "ร่วมกับ Trinity ทำคอร์สเชิงลึกสำหรับผู้จบพีระมิด" · ไม่เพิ่มลิงก์คอร์สภายนอก
+- SW v33 · health ยัง version 17 (ไม่ได้แก้ server/worker.js) · ไม่ได้เรียก AI บนเว็บจริง
