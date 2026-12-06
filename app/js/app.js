@@ -16,7 +16,7 @@
     profile: { ...D.personas.sample.data, riskLevel: C.default_risk_level, suitabilityDone: false },
     tasksDone: {}, chat: [], audit: [], lastAssessed: null,
     sim: { extra: 500, crash: false, crashPct: 20, incomeDrop: false, dropPct: 20, ret: 5 },
-    discover: { cat: null, type: 'all', compare: [], cls: { sc: 'up', layer: 'trend', guess: {} }, xp: null, xdone: {}, xw: {}, clip: null },
+    discover: { cat: null, type: 'all', compare: [], cls: { sc: 'up', layer: 'trend', guess: {} }, xp: null, xdone: {}, xw: {}, clip: null, voice: false, auto: false },
     readyConsent: false, trinityShare: null, skipAck: {},
     ai: { url: '', token: '', provider: 'search', shareFacts: false },
   });
@@ -603,10 +603,11 @@
    * ผู้ใช้กดดูทีละขั้น · ภาพเคลื่อนไหวเป็น HTML/CSS/SVG ในแอป (ใช้ได้แม้ไม่มีเน็ต · ลดการเคลื่อนไหวตามการตั้งค่าเครื่อง)
    * ตัวทดลอง (w) ใช้ตัวเลขจาก engine.js → explainCalc · คลิปจากทีม: media/<หมวด>.mp4 มีไฟล์เมื่อไรปุ่ม "🎬 ดูคลิป" ขึ้นเอง */
   const clipState = {}; // หมวด → 'checking' | { mp4, vtt }
+  const fileOk = {}; // ไฟล์ใน media/ → true/false (ตรวจครั้งเดียวต่อการเปิดแอป)
+  const head = (u) => (u in fileOk ? Promise.resolve(fileOk[u]) : fetch(u, { method: 'HEAD', cache: 'no-store' }).then((r) => r.ok && !/text\/html/.test(r.headers.get('content-type') || '')).catch(() => false).then((ok) => (fileOk[u] = ok)));
   function checkClip(key) {
     if (clipState[key] !== undefined) return;
     clipState[key] = 'checking';
-    const head = (u) => fetch(u, { method: 'HEAD', cache: 'no-store' }).then((r) => r.ok && !/text\/html/.test(r.headers.get('content-type') || '')).catch(() => false);
     const base = C.explain.clip_dir + key;
     Promise.all([head(base + '.mp4'), head(base + '.vtt')]).then(([mp4, vtt]) => {
       clipState[key] = { mp4, vtt };
@@ -731,11 +732,13 @@
     if (!x) {
       const done = (S.discover.xdone || {})[topic.key];
       return `<section class="card xp xp-teaser"><div class="row" style="gap:12px"><div class="xp-play" aria-hidden="true">▶</div><div><b>เรียนแบบเคลื่อนไหว: ${esc(topic.title)}</b><div class="tiny">${X.steps.length} ขั้น · มีให้ลองเลื่อน/แตะเอง · ประมาณ 1–2 นาที${done ? ' · ✓ ดูจบแล้ว' : ''}</div></div></div>
-        <div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap"><button class="btn btn-gold btn-sm" data-xstart="${topic.key}">▶ ${done ? 'ดูอีกครั้ง' : 'เริ่มดู'}</button>${clipBtn}</div>${clipBox}</section>`;
+        <div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap"><button class="btn btn-gold btn-sm" data-xstart="${topic.key}" data-xwithvoice="1">🔊 ดูพร้อมเสียงบรรยาย</button><button class="btn btn-ghost btn-sm" data-xstart="${topic.key}">▶ ${done ? 'ดูอีกครั้ง' : 'ดูแบบไม่มีเสียง'}</button>${clipBtn}</div>${clipBox}</section>`;
     }
     const i = Math.min(x.i, X.steps.length - 1), s = X.steps[i], last = i === X.steps.length - 1;
     return `<section class="card xp" aria-label="อนิเมชั่นอธิบาย ${esc(topic.title)}">
       <div class="row between"><b class="small">▶ ${esc(topic.title)} · ขั้น ${i + 1}/${X.steps.length}</b><button class="link tiny" data-xclose="1" aria-label="ปิดอนิเมชั่น">ปิด ✕</button></div>
+      <div class="xp-voice"><button class="xp-tg ${S.discover.voice ? 'on' : ''}" data-xvoice="1" aria-pressed="${!!S.discover.voice}">🔊 เสียงบรรยาย: ${S.discover.voice ? 'เปิด' : 'ปิด'}</button>${S.discover.voice ? `<button class="xp-tg ${S.discover.auto ? 'on' : ''}" data-xauto="1" aria-pressed="${!!S.discover.auto}">⏭ เล่นต่ออัตโนมัติ: ${S.discover.auto ? 'เปิด' : 'ปิด'}</button>` : ''}</div>
+      ${S.discover.voice && voiceNote() ? `<div class="tiny muted" style="margin-top:4px">${voiceNote()}</div>` : ''}
       <div class="xp-dots">${X.steps.map((_, j) => `<button class="xp-dot ${j === i ? 'on' : j < i ? 'past' : ''}" data-xgo="${j}" aria-label="ไปขั้นที่ ${j + 1}" ${j === i ? 'aria-current="step"' : ''}></button>`).join('')}</div>
       <div class="xp-stage">${s.viz ? xViz(s.viz, topic.key, i) : ''}${s.w ? xWidget(s.w, topic.key, i) : ''}</div>
       <div aria-live="polite"><h3 class="xp-t">${esc(s.t)}</h3><p class="small xp-d">${esc(s.d)}</p></div>
@@ -745,6 +748,66 @@
       ${clipBtn ? `<div style="margin-top:8px">${clipBtn}</div>${clipBox}` : ''}
     </section>`;
   }
+  /* ---------- เสียงบรรยาย (อนิเมชั่นอธิบาย) ----------
+   * อ่านข้อความเดียวกับบนจอด้วยเสียงภาษาไทยของเครื่อง (Text-to-Speech · ไม่ต้องใช้เน็ต ไม่ส่งข้อมูลออก)
+   * ถ้าทีมอัดเสียงไว้: media/voice/<หมวด>-<ขั้น>.mp3 → เล่นไฟล์นั้นแทน · หยุดเสียงเมื่อเปลี่ยนขั้น/ปิด/ออกจากหน้า */
+  const VOICE = { last: null, token: 0, el: null };
+  const synth = () => (typeof window.speechSynthesis !== 'undefined' ? window.speechSynthesis : null);
+  const thVoice = () => { const s = synth(); return s ? (s.getVoices() || []).find((v) => /^th/i.test(v.lang)) : null; };
+  const voiceFile = (key, i) => `${C.explain.clip_dir}voice/${key}-${i + 1}.mp3`;
+  function voiceNote() {
+    const s = synth(), x = S.discover.xp;
+    if (x && fileOk[voiceFile(x.key, x.i)]) return '';
+    if (!s) return 'เครื่องนี้ไม่รองรับเสียงอ่าน ลองเปิดด้วย Chrome หรือ Safari';
+    const vs = s.getVoices() || [];
+    return vs.length && !thVoice() ? 'ถ้าไม่ได้ยินเสียง: เครื่องนี้ยังไม่มีเสียงภาษาไทย เพิ่มได้ในการตั้งค่าเครื่อง (ข้อความเป็นเสียงพูด / Spoken Content)' : '';
+  }
+  /** ข้อความที่อ่าน = หัวข้อ + คำอธิบาย + รายการในภาพ (แปลงสัญลักษณ์ให้อ่านออกเสียงได้) */
+  function xSayText(s) {
+    const v = s.viz, parts = [s.t, s.d];
+    if (v && (v.k === 'check' || v.k === 'steps')) parts.push((v.h ? v.h + ' , ' : '') + v.items.join(' , '));
+    if (v && v.k === 'split') parts.push([v.a, v.b].map((x) => [x.h, x.s, ...x.items].join(' , ')).join(' . '));
+    return parts.join(' . ')
+      .replace(/\p{Extended_Pictographic}|️/gu, ' ')
+      .replace(/(\d)\s*[–-]\s*(\d)/g, '$1 ถึง $2')
+      .replace(/\s*·\s*/g, ' , ').replace(/÷/g, ' หาร ').replace(/\s=\s/g, ' เท่ากับ ').replace(/\s\+\s/g, ' บวก ').replace(/→/g, ' , ')
+      .replace(/(\d)\s*%/g, '$1 เปอร์เซ็นต์').replace(/\/(ปี|เดือน)/g, 'ต่อ$1').replace(/[…"“”()]/g, ' ')
+      .replace(/\s+/g, ' ').trim();
+  }
+  function xVoiceStop() {
+    VOICE.token++;
+    const s = synth(); if (s) s.cancel();
+    if (VOICE.el) VOICE.el.pause();
+  }
+  /** เรียกหลังวาดหน้าทุกครั้ง: เปิดเสียง + อยู่ขั้นใหม่ → อ่าน · ออกจากหน้า/ปิดเสียง → หยุด */
+  function xVoiceSync() {
+    const x = S.discover.xp, on = S.discover.voice && route === 'discover' && x && S.discover.cat === x.key;
+    if (!on) { if (VOICE.last) { xVoiceStop(); VOICE.last = null; } return; }
+    const id = x.key + ':' + x.i;
+    if (id === VOICE.last) return;
+    VOICE.last = id; xVoiceStop();
+    const tok = VOICE.token, st = xStep(), key = x.key, i = x.i, n = D.explainers[key].steps.length;
+    D.explainers[key].steps.forEach((_, j) => head(voiceFile(key, j))); // ตรวจไฟล์เสียงจากทีมล่วงหน้า (ครั้งเดียว)
+    const next = () => {
+      if (tok !== VOICE.token || !S.discover.auto) return;
+      setTimeout(() => {
+        if (tok !== VOICE.token || !S.discover.xp || S.discover.xp.key !== key || S.discover.xp.i !== i || i >= n - 1) return;
+        S.discover.xp.i = i + 1; save(); keepScroll();
+      }, C.explain.auto_next_ms);
+    };
+    const speak = () => {
+      const s = synth(); if (!s || tok !== VOICE.token) return;
+      const u = new SpeechSynthesisUtterance(xSayText(st)); u.lang = 'th-TH'; u.rate = C.explain.voice_rate;
+      try { const v = thVoice(); if (v) u.voice = v; } catch { /* ใช้เสียงตาม lang แทน */ }
+      u.onend = next; s.speak(u);
+    };
+    if (fileOk[voiceFile(key, i)]) {
+      VOICE.el = VOICE.el || new Audio(); VOICE.el.src = voiceFile(key, i); VOICE.el.onended = next;
+      VOICE.el.play().catch(() => speak());
+    } else speak();
+  }
+  document.addEventListener('visibilitychange', () => { if (document.hidden && VOICE.last) { xVoiceStop(); VOICE.last = null; } });
+  if (synth() && 'onvoiceschanged' in synth()) synth().addEventListener('voiceschanged', () => { if (route === 'discover' && S.discover.xp && S.discover.voice) keepScroll(); });
   function discover() {
     const p = P(), lvl = p.riskLevel || C.default_risk_level, t = S.discover.type;
     const list = D.funds.filter((f) => t === 'all' || f.type === t);
@@ -1195,15 +1258,18 @@
     renderedRoute = route;
     if (y) setScrollNow(y);
     if (location.hash.slice(1) !== route) history.replaceState(null, '', '#' + route);
+    xVoiceSync();
   }
 
   /* =================== Events =================== */
   $app.addEventListener('click', (e) => {
-    const t = e.target.closest('[data-go],[data-act],[data-ask],[data-why],[data-jargon],[data-fund],[data-opt],[data-ftype],[data-extra],[data-ret],[data-persona],[data-suit],[data-lq],[data-pq],[data-lesson],[data-dcat],[data-cls],[data-layer],[data-cguess],[data-xstart],[data-xgo],[data-xfin],[data-xclose],[data-xclip],[data-xpick],[data-xscam]');
+    const t = e.target.closest('[data-go],[data-act],[data-ask],[data-why],[data-jargon],[data-fund],[data-opt],[data-ftype],[data-extra],[data-ret],[data-persona],[data-suit],[data-lq],[data-pq],[data-lesson],[data-dcat],[data-cls],[data-layer],[data-cguess],[data-xstart],[data-xgo],[data-xfin],[data-xclose],[data-xclip],[data-xpick],[data-xscam],[data-xvoice],[data-xauto]');
     if (!t) return;
     const d = t.dataset;
     // อนิเมชั่นอธิบายในหน้าลงทุน
-    if (d.xstart) { S.discover.xp = { key: d.xstart, i: 0 }; save(); keepScroll(); return xScrollTo(); }
+    if (d.xstart) { if (d.xwithvoice) { S.discover.voice = true; S.discover.auto = true; } else S.discover.voice = false; VOICE.last = null; S.discover.xp = { key: d.xstart, i: 0 }; save(); keepScroll(); return xScrollTo(); }
+    if (d.xvoice) { S.discover.voice = !S.discover.voice; VOICE.last = null; if (!S.discover.voice) xVoiceStop(); save(); return keepScroll(); }
+    if (d.xauto) { S.discover.auto = !S.discover.auto; save(); return keepScroll(); }
     if (d.xgo !== undefined && S.discover.xp) { const n = D.explainers[S.discover.xp.key].steps.length; S.discover.xp.i = Math.max(0, Math.min(n - 1, +d.xgo)); save(); keepScroll(); return xScrollTo(); }
     if (d.xfin) { S.discover.xdone = Object.assign({}, S.discover.xdone, { [d.xfin]: true }); S.discover.xp = null; save(); toast('ดูจบแล้ว 🎉 ลองถาม AI ฟาโรห์หรืออ่านการ์ดความรู้ต่อได้'); return keepScroll(); }
     if (d.xclose) { S.discover.xp = null; save(); return keepScroll(); }

@@ -560,8 +560,45 @@ K36.push({ name: `ปุ่ม "ถาม AI ฟาโรห์เรื่อ�
   K36.push({ name: `เลื่อนตัวทดลองแล้วผลเปลี่ยนทันที: "${o.replace(/\s+/g, ' ').slice(0, 60)}"`, ok: /2 หน่วยกระดานหลัก/.test(o) && /50 หุ้นในกระดานเศษหุ้น/.test(o) });
 }
 K36.push({ name: 'รองรับ prefers-reduced-motion (ปิดภาพเคลื่อนไหวในอนิเมชั่นอธิบาย)', ok: /prefers-reduced-motion: reduce\)\s*\{\s*\.xp \*/.test(CSSSRC) });
-K36.push({ name: 'คลิปจากทีม (media/) ไม่ถูกเก็บใน cache ของ service worker · ตรวจไฟล์ก่อนแสดงปุ่ม', ok: /pathname\.startsWith\('\/media\/'\)\) return/.test(SWSRC) && /method: 'HEAD'/.test(fnBody('checkClip') || APPSRC) });
+K36.push({ name: 'คลิปจากทีม (media/) ไม่ถูกเก็บใน cache ของ service worker · ตรวจไฟล์ก่อนแสดงปุ่ม', ok: /pathname\.startsWith\('\/media\/'\)\) return/.test(SWSRC) && /const head = [^\n]*method: 'HEAD'/.test(APPSRC) && /head\(base \+ '\.mp4'\)/.test(fnBody('checkClip')) });
 score('K36_explainers', K36, (x) => x.ok);
+// K37 · เสียงบรรยายอนิเมชั่น: อ่านข้อความเดียวกับบนจอเป็นภาษาไทย · อ่านทุกขั้นได้ ไม่มีสัญลักษณ์/NaN · เล่นต่ออัตโนมัติได้ · หยุดเมื่อเปลี่ยนขั้น/ออกจากหน้า · ปิดเสียงเป็นค่าเริ่มต้น · ไฟล์เสียงพากย์จากทีมใช้แทนได้
+const K37 = [], fakeSynth = (win) => { const r = { sp: [], cancel: 0 }; Object.defineProperty(win, 'speechSynthesis', { value: { speak: (u) => r.sp.push(u), cancel: () => { r.cancel++; }, getVoices: () => [], addEventListener: () => {} }, configurable: true }); return r; };
+const xpBase = (k, extra = {}) => ({ discover: { cat: k, type: 'all', compare: [], cls: { sc: 'up', layer: 'trend', guess: {} }, ...extra } });
+{
+  const v = await appView(PER.sample.data, 'discover', xpBase('funds')), win = v.f.contentWindow, r = fakeSynth(win);
+  const btn = v.doc.querySelector('[data-xwithvoice]'); btn.click(); await wait(250);
+  const u0 = r.sp[0];
+  K37.push({ name: `ปุ่ม "ดูพร้อมเสียงบรรยาย" → อ่านขั้นแรกเป็นภาษาไทย: "${u0 ? u0.text.slice(0, 50) : '-'}…"`, ok: !!u0 && r.sp.length === 1 && u0.lang === 'th-TH' && u0.text.includes('รวมเงินหลายคน') && Math.abs(u0.rate - CFG.explain.voice_rate) < 0.01 });
+  u0 && u0.onend(); await wait(CFG.explain.auto_next_ms + 400);
+  const st2 = (v.doc.querySelector('.xp') || {}).innerText || '';
+  K37.push({ name: `อ่านจบแล้วไปขั้นถัดไปเองและอ่านต่อ (ขั้น 2/6=${st2.includes('ขั้น 2/6')} · อ่าน ${r.sp.length} ครั้ง)`, ok: st2.includes('ขั้น 2/6') && r.sp.length === 2 && r.sp[1].text.includes('หน่วยลงทุน') });
+  const c0 = r.cancel; v.doc.querySelector('.xp-nav [data-xgo="2"]').click(); await wait(150);
+  const c1 = r.cancel; win.location.hash = 'home'; await wait(300);
+  K37.push({ name: 'เปลี่ยนขั้นหรือออกจากหน้า → หยุดเสียงเดิมก่อน', ok: c1 > c0 && r.cancel > c1 && r.sp.length === 3 });
+  v.done();
+}
+{
+  const v = await appView(PER.sample.data, 'discover', xpBase('bond', { xp: { key: 'bond', i: 0 } })), r = fakeSynth(v.f.contentWindow);
+  v.doc.querySelector('.xp-nav [data-xgo="1"]').click(); await wait(150);
+  K37.push({ name: 'ค่าเริ่มต้นปิดเสียง: กดดูแบบปกติไม่มีเสียงอ่าน', ok: r.sp.length === 0 && /เสียงบรรยาย: ปิด/.test(v.doc.querySelector('.xp').innerText) });
+  v.done();
+}
+const sayBad = []; let saidN = 0;
+for (const t of TOP) {
+  const X = XP[t.key]; if (!X) continue;
+  const v = await appView(PER.sample.data, 'discover', xpBase(t.key, { xp: { key: t.key, i: 0 }, voice: true, auto: false })), r = fakeSynth(v.f.contentWindow);
+  v.doc.querySelector('[data-xvoice]').click(); await wait(80); v.doc.querySelector('[data-xvoice]').click(); await wait(80);
+  for (let i = 1; i < X.steps.length; i++) { v.doc.querySelector(`.xp-nav [data-xgo="${i}"]`).click(); await wait(60); }
+  const said = r.sp.map((u) => u.text); saidN += said.length;
+  if (said.length !== X.steps.length) sayBad.push(`${t.title}: อ่าน ${said.length}/${X.steps.length}`);
+  said.forEach((x, i) => { if (!x || /[÷→=·%…"]|undefined|NaN|\p{Extended_Pictographic}/u.test(x) || !x.includes(X.steps[i].t.replace(/[^฀-๿]+/g, ' ').trim().split(' ')[0])) sayBad.push(`${t.title}#${i + 1}`); });
+  v.done();
+}
+K37.push({ name: `อ่านได้ทุกขั้น ${saidN} ขั้น ตรงกับหัวข้อบนจอ ไม่มีสัญลักษณ์อ่านไม่ออก/NaN (ผิด: ${sayBad.join(', ') || '-'})`, ok: !sayBad.length && saidN === Object.values(XP).reduce((a, x) => a + x.steps.length, 0) });
+K37.push({ name: 'ไฟล์เสียงพากย์จากทีม (media/voice/<หมวด>-<ขั้น>.mp3) ใช้แทนเสียงเครื่องได้ · อยู่ใต้ media/ จึงไม่ถูก cache', ok: /voice\/\$\{key\}-\$\{i \+ 1\}\.mp3/.test(APPSRC) && /fileOk\[voiceFile\(key, i\)\]/.test(fnBody('xVoiceSync')) && /pathname\.startsWith\('\/media\/'\)\) return/.test(SWSRC) });
+K37.push({ name: 'ความเร็วเสียงและเวลาเล่นต่ออยู่ใน config · หยุดเสียงเมื่อสลับไปแอปอื่น', ok: CFG.explain.voice_rate > 0 && CFG.explain.auto_next_ms > 0 && /C\.explain\.voice_rate/.test(APPSRC) && /visibilitychange[^\n]*xVoiceStop/.test(APPSRC) });
+score('K37_voice', K37, (x) => x.ok);
 R._k24 = EDGE.map((c) => ({ name: c.name, status: E.status(c.p).key, score: E.score(c.p).total, actions: E.explainStatus(c.p).actions.map((a) => a.text) }));
 R._k7 = realRes.map((c) => c.name);
 score('K8_real_kb_miss', ['สูตรต้มยำกุ้ง', 'เส้นทางรถเมล์สาย 8', 'วิธีเลี้ยงแมว', 'ผลบอลเมื่อคืน'].map((q) => ({ name: q, r: W.kbSearch(REAL, q) })),
