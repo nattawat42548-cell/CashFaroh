@@ -55,30 +55,6 @@ globalThis.CF_CONFIG = {
   default_risk_level: 4,
 
   // ประเมินซ้ำทุกกี่เดือน
-  // แบบประเมินชุดใหม่ 12 ข้อ (data.js → assessV2): ค่าตัวแทนของแต่ละตัวเลือก ใช้แปลงเป็นข้อมูลรูปแบบเดิมให้ระบบวัดระดับ
-  // (engine.js → mapAssessmentV2ToProfile) · **ชั่วคราว** จนกว่าทีมส่งเกณฑ์คิดคะแนนใหม่ · ข้อ 6, 7, 8, 12 ยังไม่ใช้คำนวณระดับ
-  assess_v2: {
-    income: { none: 0, lt10k: 8000, '10_15k': 12500, '15_20k': 17500, '20_30k': 25000, '30_50k': 40000, gt50k: 60000 },   // ค่ากลางชุดเดิม
-    expenses: { lt5k: 4000, '5_10k': 7500, '10_15k': 12500, '15_20k': 17500, '20_30k': 25000, gt30k: 35000 },
-    debt: { none: 0, lt3k: 2000, '3_6k': 4500, '6_10k': 8000, '10_15k': 12500, gt15k: 18000 },
-    // ข้อ 4: ตัวเลือก 2–3 = บัตร/สินเชื่อจ่ายไม่เต็ม · 4–6 = ค้างชำระ (เข้าโหมดปกป้องเหมือนค้างชำระเดิม)
-    debt_status: { ok: { unpaidCard: false, arrears: false }, card_min: { unpaidCard: true, arrears: false }, loan_partial: { unpaidCard: true, arrears: false },
-      late_lt30: { unpaidCard: false, arrears: true }, late_gt30: { unpaidCard: false, arrears: true }, late_multi: { unpaidCard: false, arrears: true } },
-    // ข้อ 5: เงินสำรอง (บาท) = จำนวนเดือนตัวแทน × รายจ่ายจากข้อ 2
-    emergency_months: { none: 0, lt1: 0.5, '1_3': 2, '3_6': 4.5, '6_12': 9, gt12: 15 },
-    // ข้อ 10 → ระยะเวลาแบบเดิม · "ยังไม่มีกำหนดแน่นอน" = 1–3 ปี (ค่ากลางที่ระมัดระวัง · ชั่วคราว)
-    horizon: { lt1: 'lt1', '1_3': 'y1_3', '3_5': 'y3_5', '5_10': 'gt5', gt10: 'gt5', unknown: 'y1_3' },
-    // ข้อ 9 → เป้าหมายแบบเดิม: ใช้ตัวเลือกแรกที่เลือกตามลำดับในรายการ · ตัวเลือกที่ไม่มีในนี้ (ไม่มีแผน แต่งงาน สุขภาพ อื่นๆ) = goal_default
-    goal: { home_car: 'home', study_move: 'study' },
-    goal_default: 'grow',
-    // ข้อ 11 → ปฏิกิริยาเมื่อพอร์ตลดแบบเดิม (ความหมายใกล้ที่สุด · "ยังไม่แน่ใจ" = ค่าที่ระมัดระวังที่สุด)
-    drawdown: { sell: 'sell_all', wait: 'sell_some', accept: 'hold', plan: 'hold', unsure: 'sell_all' },
-    // ไม่มีในชุดใหม่ → ค่าเริ่มต้นแบบเดิมชั่วคราว (เกณฑ์เงินสำรอง 6 เดือนของรายได้ไม่แน่นอนจึงไม่ทำงานจากแบบประเมิน)
-    default_income_type: 'salary',
-    default_experience: 'none',
-    // เวลาโดยประมาณต่อข้อ (วินาที) = อ่านคำถาม + คำอธิบาย + ตัวเลือก · ข้อเลือกหลายข้อใช้เวลามากกว่า
-    sec_base: 4, sec_per_option: 1.5, sec_desc: 3, sec_multi: 4,
-  },
   reassess_months: 3,
 
   // PDPA: เก็บ Audit Log ในเครื่องกี่วัน แล้วลบอัตโนมัติ (ตรงกับตาราง PDPA และ docs/ROUND2_PLAN.md)

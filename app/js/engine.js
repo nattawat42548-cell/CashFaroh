@@ -438,33 +438,6 @@
     return pl.map((s) => ({ id: s.key, text: map[s.key] || s.title }));
   }
 
-  /** ตัวแปลงชั่วคราว: คำตอบแบบประเมินชุดใหม่ 12 ข้อ (data.js → assessV2) → ข้อมูลรูปแบบเดิมที่ระบบวัดระดับใช้
-   * ค่าตัวแทนทั้งหมดอยู่ใน config.assess_v2 · ไม่เปลี่ยนสูตร/เกณฑ์/คะแนน (status, criteria, Risk Lock, โหมดปกป้อง ใช้ค่าที่คืนไปตามเดิม)
-   * ข้อ 6, 7, 8, 12 ไม่ได้ใช้คำนวณ (เก็บเป็นคำตอบดิบใน p.assessV2 รอเกณฑ์ใหม่จากทีม)
-   * a = { income, expenses, debt, debtStatus, emergency, horizon, plans: [...], risk } (ค่าตัวเลือก) · ข้อที่ไม่ได้ตอบ → ไม่คืนค่านั้น */
-  function mapAssessmentV2ToProfile(a) {
-    const V = C.assess_v2, out = {}, has = (k) => a && a[k] != null && a[k] !== '';
-    if (!a) return out;
-    if (has('income') && V.income[a.income] != null) out.income = V.income[a.income];
-    if (has('expenses') && V.expenses[a.expenses] != null) out.expenses = V.expenses[a.expenses];
-    if (has('debt') && V.debt[a.debt] != null) out.debt = V.debt[a.debt];
-    if (has('debtStatus') && V.debt_status[a.debtStatus]) Object.assign(out, V.debt_status[a.debtStatus]);
-    // ข้อ 5: เงินสำรอง (บาท) = จำนวนเดือนตัวแทน × รายจ่ายจากข้อ 2 (ถ้าไม่ได้ตอบข้อ 2 → ไม่คำนวณ)
-    if (has('emergency') && V.emergency_months[a.emergency] != null && out.expenses != null) out.liquid = Math.round(V.emergency_months[a.emergency] * out.expenses);
-    if (has('horizon') && V.horizon[a.horizon]) out.horizon = V.horizon[a.horizon];
-    // ข้อ 9 → เป้าหมาย: ตัวเลือกแรกที่เลือกตามลำดับในรายการ
-    if (Array.isArray(a.plans) && a.plans.length) {
-      const order = ((window.CF_DATA || {}).assessV2 || []).find((q) => q.key === 'plans');
-      const first = order ? order.options.map((o) => o[0]).find((v) => a.plans.includes(v)) : a.plans[0];
-      out.goal = V.goal[first] || V.goal_default;
-    }
-    if (has('risk') && V.drawdown[a.risk]) out.drawdown = V.drawdown[a.risk];
-    // ไม่มีในชุดใหม่ → ค่าเริ่มต้นแบบเดิมชั่วคราว
-    out.incomeType = V.default_income_type;
-    out.experience = V.default_experience;
-    return out;
-  }
-
   /** Simulator: มูลค่าสะสมรายเดือน (ทบต้นรายเดือน) */
   function simulate({ monthly, annualReturn, years, crashPct = 0, crashMonth = C.sim.crash_month }) {
     const r = annualReturn / 12;
@@ -745,5 +718,5 @@
   function pct(x) { return (Math.round(x * 1000) / 10).toString().replace(/\.0$/, '') + '%'; }
   function baht(x) { return (Math.round(x) || 0).toLocaleString('en-US') + ' บาท'; }
 
-  window.CF_ENGINE = { mapAssessmentV2ToProfile, metrics, panicCompare, explainStatus, statusPlan, trinityEligibility, stressTest, lessonNumbers, lessonLevel, reserveMin, irregularTip, readinessProfile, criteria, score, status, plan, weeklyTasks, simulate, isProductAllowed, emergencyRule, quizScore, tierOf, recommendedTier, skipWarning, HORIZON_YEARS, pct, baht, HORIZON_LABEL, technicalLevels, simulatedChart, movingAverage, trendLine, partsIn, explainCalc };
+  window.CF_ENGINE = { metrics, panicCompare, explainStatus, statusPlan, trinityEligibility, stressTest, lessonNumbers, lessonLevel, reserveMin, irregularTip, readinessProfile, criteria, score, status, plan, weeklyTasks, simulate, isProductAllowed, emergencyRule, quizScore, tierOf, recommendedTier, skipWarning, HORIZON_YEARS, pct, baht, HORIZON_LABEL, technicalLevels, simulatedChart, movingAverage, trendLine, partsIn, explainCalc };
 })();
