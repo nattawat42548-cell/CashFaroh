@@ -193,16 +193,19 @@
       row('cashflow', {
         formula: 'เงินเหลือเก็บต่อรายได้ (อัตราการออม) = (รายได้ − รายจ่ายจำเป็น − ผ่อนหนี้) ÷ รายได้ · บวกความเพียงพอของรายได้ใน 12 เดือน (แบบประเมินข้อ 5)',
         rule: `เงินเหลือเก็บต่อรายได้ (${S.saving_ratio.max}): ${bandTxt(S.saving_ratio.bands, pct)} · ความเพียงพอของรายได้ (${S.adequacy.max}): ${ptsOf(S.adequacy.pts, ADEQUACY_LABEL)}`,
+        short: `${m.noIncome ? 'ยังไม่มีรายได้' : `เงินเหลือเก็บ ${pct(m.saving_rate)} ของรายได้`} · ${p.adequacy ? `รายได้ใน 12 เดือน: ${ADEQUACY_LABEL[p.adequacy]}` : 'ยังไม่ได้ตอบเรื่องรายได้ใน 12 เดือน'}`,
         value: `${savingVal} → ${sc.sub.saving}/${S.saving_ratio.max} · ${p.adequacy ? `"${ADEQUACY_LABEL[p.adequacy]}" → ${sc.sub.adequacy}/${S.adequacy.max}` : `ยังไม่ได้ตอบข้อความเพียงพอของรายได้ → 0/${S.adequacy.max}`}`,
       }),
       row('debt', {
         formula: 'ผ่อนหนี้ต่อรายได้ (DSR) = ผ่อนหนี้ต่อเดือน ÷ รายได้ต่อเดือน',
         rule: `${bandTxt(S.dsr.bands, pct)} · จ่ายบัตร/สินเชื่อไม่เต็มจำนวน → คะแนนหมวดนี้ × ${S.dsr.unpaid_card_factor} · ค้างชำระเกิน 30 วัน → ${S.dsr.arrears_pts}`,
+        short: `${m.dsrUnknown ? 'มีผ่อนหนี้แต่ยังไม่มีรายได้' : `ผ่อนหนี้ ${pct(m.dsr)} ของรายได้`}${p.arrears ? ' · มีหนี้ค้างชำระเกิน 30 วัน' : p.unpaidCard ? ' · จ่ายบัตร/สินเชื่อไม่เต็มจำนวน' : ''}`,
         value: `${m.dsrUnknown ? `ผ่อน ${baht(m.debt)} แต่รายได้ = 0 (ถือว่าเกิน 50%)` : `${baht(m.debt)} ÷ ${baht(m.income)} = ${pct(m.dsr)}`}${p.arrears ? ' · มีค้างชำระเกิน 30 วัน' : p.unpaidCard ? ' · จ่ายบัตร/สินเชื่อไม่เต็ม (× 0.5)' : ''}`,
       }),
       row('emergency', {
         formula: 'เงินสำรองพอใช้กี่เดือน (สภาพคล่องพื้นฐาน) = เงินสำรองที่ถอนได้ทันที ÷ (รายจ่ายจำเป็น + ผ่อนหนี้ ต่อเดือน)',
         rule: `(เดือน) ${bandTxt(m.irregular ? S.liquidity.bands_irregular : S.liquidity.bands, (x) => x)}${m.irregular ? ' (รายได้ไม่แน่นอน: ช่วง 3–<6 เดือนได้ 12)' : ''}`,
+        short: m.noBurn ? 'ยังไม่ได้กรอกรายจ่ายจำเป็น' : `เงินสำรองพอใช้ ${m.emergency_months.toFixed(1)} เดือน`,
         value: m.noBurn ? 'ยังไม่ได้กรอกรายจ่ายจำเป็น จึงคิดเป็นเดือนไม่ได้ (กด ✎ แก้ไขตัวเลข)' : `${baht(m.liquid)} ÷ (${baht(m.expenses)} + ${baht(m.debt)}) = ${m.emergency_months.toFixed(1)} เดือน`,
       }),
       row('knowledge', {

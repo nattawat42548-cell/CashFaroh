@@ -800,3 +800,8 @@ details.mini-fold[open] > summary::after { content: ' ▴'; }
 .hero.home-hero p { max-width: 100%; }
 .hero .home-sub { display: block; font-size: 12.5px; font-weight: 600; line-height: 1.55; letter-spacing: -0.1px; color: #5B300A; }
 @media (max-width: 370px) { .hero .home-sub { font-size: 11.5px; } }
+
+/* ตารางคะแนน 6 หมวด: เห็นแค่คะแนน + ค่าของคุณ · สูตร/เกณฑ์/แหล่งอยู่ใต้ปุ่มเล็ก */
+.crit-table .crit-you { font-size: 13.5px; }
+.crit-table details.crit-more > summary { font-size: 12px; }
+.crit-table details.crit-more[open] { background: #FFF8EE; border-radius: 10px; padding: 6px 8px 8px; }

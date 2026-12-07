@@ -399,12 +399,13 @@
     ${levelNote(p, st, 'margin:8px 2px 0', false)}
 
     ${fold('why', '🔒', `ทำไมได้${esc(C.terms.level_short[st.key])}`, st.rules.preparing.length + st.rules.cap.length ? `มี ${st.rules.preparing.length + st.rules.cap.length} เรื่องที่ต้องแก้ก่อน · แตะดู` : 'ไม่ติดเรื่องไหน · แตะดูคะแนนรายหมวด', whyCard(p, true))}
-    ${fold('crit', '📊', 'ตารางเกณฑ์ 100 คะแนน 6 หมวด', 'สูตร เกณฑ์ และแหล่งอ้างอิง · แตะดู', `<div class="crit-table">
-      ${crit.map((c) => `<div class="crit"><span class="badge ${c.state}">${c.got}/${c.max}</span><div><div class="t">${esc(c.name)} <small class="muted">${esc(c.en)}</small></div>
-        <div class="d"><b>สูตร:</b> ${esc(c.formula)}</div><div class="d"><b>เกณฑ์:</b> ${esc(c.rule)}</div><div class="d"><b>ของคุณ:</b> ${esc(c.value)}</div>
-        ${(C.scoring_sources[c.id] || []).map((x) => `<div class="d src">📚 ${esc(x.text)} · ${x.publisher ? esc(x.publisher) : `<span class="neg">${esc(C.sources_unverified_text)}</span>`} <a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">ดูหน้าเว็บ</a> · ${esc(C.sources_note)}</div>`).join('') || `<div class="d src muted">เกณฑ์ของ CashFaroh (ตั้งค่าใน config.js)</div>`}</div></div>`).join('')}
-      <h3 style="margin:14px 0 6px;font-size:15px">เงื่อนไขจำกัดระดับ (ตรวจก่อนคะแนน)</h3>
-      <ul class="hard-rules small">${[['preparing', C.terms.prep_prefix], ['cap', C.terms.cap_prefix]].map(([lv, th]) => (lv === 'preparing' ? C.hard_rules.preparing : C.hard_rules.cap_building).map((r) => { const on = st.rules[lv].some((x) => x.id === r.id); return `<li class="${on ? 'on' : ''}">${on ? '✕' : '✓'} <b>${th}:</b> ${esc(E.ruleLabel(r, p))}${on ? ' ← ของคุณติดข้อนี้' : ''}</li>`; }).join('')).join('')}</ul>
+    ${fold('crit', '📊', 'คะแนนรายหมวด (6 หมวด · เต็ม 100)', 'คะแนนของคุณแต่ละหมวด · แตะดู', `<div class="crit-table">
+      ${crit.map((c) => `<div class="crit"><span class="badge ${c.state}">${c.got}/${c.max}</span><div><div class="t">${esc(c.name)}</div>
+        <div class="d crit-you"><b>ของคุณ:</b> ${esc(c.short || c.value)}</div>
+        <details class="mini-fold crit-more"><summary>สูตรและเกณฑ์</summary><div class="d"><b>สูตร:</b> ${esc(c.formula)}</div><div class="d"><b>เกณฑ์:</b> ${esc(c.rule)}</div><div class="d"><b>วิธีคิดของคุณ:</b> ${esc(c.value)}</div>
+        ${(C.scoring_sources[c.id] || []).map((x) => `<div class="d src">📚 ${esc(x.text)} · ${x.publisher ? esc(x.publisher) : `<span class="neg">${esc(C.sources_unverified_text)}</span>`} <a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">ดูหน้าเว็บ</a> · ${esc(C.sources_note)}</div>`).join('') || `<div class="d src muted">เกณฑ์ของ CashFaroh (ตั้งค่าใน config.js)</div>`}</details></div></div>`).join('')}
+      <details class="mini-fold crit-more" style="margin-top:12px"><summary>เงื่อนไขจำกัดระดับทั้งหมด (ตรวจก่อนคะแนน)</summary>
+      <ul class="hard-rules small">${[['preparing', C.terms.prep_prefix], ['cap', C.terms.cap_prefix]].map(([lv, th]) => (lv === 'preparing' ? C.hard_rules.preparing : C.hard_rules.cap_building).map((r) => { const on = st.rules[lv].some((x) => x.id === r.id); return `<li class="${on ? 'on' : ''}">${on ? '✕' : '✓'} <b>${th}:</b> ${esc(E.ruleLabel(r, p))}${on ? ' ← ของคุณติดข้อนี้' : ''}</li>`; }).join('')).join('')}</ul></details>
     </div>`)}
 
     <section class="callout gold">
