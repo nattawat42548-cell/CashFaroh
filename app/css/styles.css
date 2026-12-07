@@ -817,3 +817,5 @@ details.mini-fold[open] > summary::after { content: ' ▴'; }
 .hero .home-headline .hl-line { display: block; white-space: nowrap; }
 .hero.home-hero .hero-art { width: 104px; top: 70px; }
 .hero.home-hero { padding-bottom: 30px; }
+.hero .home-headline .hl-line + .hl-line { margin-top: 6px; }
+.hero.home-hero h1 { line-height: 1.4; }
