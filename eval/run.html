@@ -248,7 +248,7 @@ for (const [k, v] of Object.entries(PER)) {
   K23.push({ name: `แผน 3 ข้อ persona ${k} (${st}): ${pl.map((x) => x.title).join(' / ')}`, ok: pl.length === 3 && JSON.stringify(pl.map((x) => x.key)) === JSON.stringify(wantKeys[st]) && numsOk && !product.test(txt) && !/NaN|undefined|Infinity/.test(txt) });
 }
 K23.push({ name: `persona ครอบคลุมทั้ง 3 สถานะ (${[...seen].join(', ')})`, ok: seen.size === 3 });
-K23.push({ name: 'แผน 3 ข้อแสดงในหน้าระดับของฉันและหน้าผลประเมิน · หน้าหลักมีแถบ "สิ่งที่ควรทำต่อ" แตะไปหน้าระดับของฉัน', ok: /planCard\(p\)/.test(fnBody('mylevel')) && /planCard\(p\)/.test(fnBody('assessResult')) && /class="chip-bar" data-go="mylevel"/.test(fnBody('home')) });
+K23.push({ name: 'แผน 3 ข้อแสดงในหน้าระดับของฉันและหน้าผลประเมิน · หน้าหลักมีช่อง "สิ่งที่ควรทำต่อ" แตะไปหน้านั้น', ok: /planCard\(p\)/.test(fnBody('mylevel')) && /planCard\(p\)/.test(fnBody('assessResult')) && /\['mylevel', '[^']*', 'สิ่งที่ควรทำต่อ'/.test(fnBody('home')) });
 const protectP = Object.values(PER).map((v) => v.data).find((x) => E.status(x).key === 'preparing'), readyP = PER.C.data;
 const elP = E.trinityEligibility(protectP), elR = E.trinityEligibility(readyP), elB = E.trinityEligibility(C.engine[0].p);
 K23.push({ name: `โหมดปกป้องส่งต่อ Trinity ไม่ได้ (เหตุผล: ${elP.reasons.join(' · ')}) · Building ไม่ได้ · Ready ได้`, ok: !elP.ok && elP.protect && elP.reasons.length > 0 && !elB.ok && !elB.protect && elR.ok });
@@ -409,13 +409,13 @@ for (const t of CFG.irregular_income_types) {
 }
 K31.push({ name: 'engine: รายได้ประจำ (salary) ไม่มีทิป', ok: E.irregularTip(PER.sample.data) === null && Object.values(PER).every((v) => E.irregularTip(v.data) === null) });
 const fr = { ...PER.sample.data, incomeType: 'freelance' };
-for (const hash of ['home', 'health']) {
+for (const hash of ['health']) {
   const v = await appView(fr, hash), card = v.doc.querySelector('.irregular-tip'), tx = card ? card.innerText : '';
   K31.push({ name: `หน้า ${hash} (ฟรีแลนซ์): การ์ดทิป=${!!card} · "${tx.slice(0, 90).replace(/\s+/g, ' ')}…"`, ok: !!card && tx.includes('ได้ค่าจ้าง ' + bt(25000)) && tx.includes(E.pct(tipRate) + ' = ' + bt(2500)) && tx.includes(CFG.emergency_months_min_irregular + ' เดือน') && /ไม่ผิดแผน/.test(tx) && /ไม่ใช่การชี้ชวนผลิตภัณฑ์/.test(tx) });
   v.done();
 }
 for (const [k, pd] of Object.entries(PER)) { const v = await appView(pd.data, 'home'); K31.push({ name: `รายได้ประจำ persona ${k}: ไม่เห็นการ์ดทิป`, ok: !v.doc.querySelector('.irregular-tip') }); v.done(); }
-{ const v = await appView({ ...fr, income: 0 }, 'home'), card = v.doc.querySelector('.irregular-tip'), tx = card ? card.innerText : '';
+{ const v = await appView({ ...fr, income: 0 }, 'health'), card = v.doc.querySelector('.irregular-tip'), tx = card ? card.innerText : '';
   K31.push({ name: 'ฟรีแลนซ์รายได้ 0: มีการ์ด ไม่มี NaN/undefined/0 บาท', ok: !!card && !/NaN|undefined|Infinity/.test(v.text) && !tx.includes('ได้ค่าจ้าง 0 บาท') }); v.done(); }
 K31.push({ name: 'ทิปไม่เปลี่ยนสถานะ/คะแนน (ฟรีแลนซ์ sample: building 44 เท่ากับ sample รายได้ประจำ เพราะสภาพคล่อง 1.96 เดือนได้ 12 ทั้งสองแบบ)', ok: E.status(fr).key === 'building' && E.status(fr).score === 44 && !/irregularTip/.test(String(E.status) + String(E.score) + String(E.criteria)) });
 score('K31_irregular_tip', K31, (x) => x.ok);
@@ -761,11 +761,18 @@ for (const [nm, pd, page] of [['C (ระดับยอด) หน้าระ�
   K40.push({ name: `ข้อความใต้ระดับตรงระดับ ${nm}: ${st.key} ${st.score} คะแนน · ความหมาย Investing Ready=${readyTxt} · อธิบายระดับตัวเอง=${!!lvl} · ทำไมคะแนนไม่ตรงระดับ=${!!why}`, ok: ok && !/NaN|undefined/.test(t) });
   w.done();
 }
-// หน้าหลักแบบเรียบ (เจ้าของงานสั่ง): การ์ดสรุปบอกความหมายระดับสั้น + แตะไปหน้าระดับของฉัน · แถบสิ่งที่ควรทำต่อ · ไอคอนฟังก์ชัน 4 ปุ่ม (ไม่ซ้ำแถบเมนูล่าง) ไปหน้าที่มีอยู่จริง
+// หน้าหลักแบบเรียบ (เจ้าของงานสั่ง รอบ 3): การ์ดสรุปบอกความหมายระดับสั้น · ป้ายระดับแตะไปหน้า "แต่ละระดับคืออะไร" · ไม่มีการ์ดทิปฟรีแลนซ์ซ้ำ (อยู่หน้าสุขภาพ) · ไม่มีแถบซ้ำ · ช่องฟังก์ชัน 2x2 (ไม่ซ้ำแถบเมนูล่าง) ไปหน้าที่มีอยู่จริง
 for (const [k, v] of Object.entries(PER)) {
-  const w = await appView(v.data, 'home'), st = E.status(v.data), card = w.doc.querySelector('.home-status[data-go="mylevel"]'), igs = [...w.doc.querySelectorAll('.icon-grid .ig')].map((x) => x.dataset.go);
-  const routes = ['assess', 'mylevel', 'learn', 'ready'];
-  K40.push({ name: `หน้าหลักแบบเรียบ persona ${k}: การ์ดสรุป "${card ? card.querySelector('.hs-mean').innerText : '-'}" แตะไปหน้าระดับของฉัน · แถบสิ่งที่ควรทำต่อ · ไอคอน ${igs.length} ปุ่ม`, ok: !!card && card.innerText.includes(Dd.levelExplain[st.key].meaning) && !!w.doc.querySelector('.chip-bar[data-go="mylevel"]') && igs.join() === routes.join() && !w.doc.querySelector('.plan3') && !/NaN|undefined/.test(w.text) });
+  const w = await appView(v.data, 'home'), st = E.status(v.data), card = w.doc.querySelector('.home-status'), igs = [...w.doc.querySelectorAll('.icon-grid.big .ig')].map((x) => x.dataset.go);
+  const routes = ['assess', 'mylevel', 'learn', 'ready'], pill = card && card.querySelector('.pill-go[data-go="levels"]');
+  K40.push({ name: `หน้าหลักแบบเรียบ persona ${k}: การ์ดสรุป "${card ? card.querySelector('.hs-mean').innerText : '-'}" · ป้ายระดับแตะได้ · ช่อง 2x2 ${igs.length} ช่อง · ไม่มีแถบ/ทิปซ้ำ`, ok: !!card && !!pill && card.innerText.includes(Dd.levelExplain[st.key].meaning) && !/ดูว่าทำไมได้ระดับนี้/.test(w.text) && !w.doc.querySelector('.chip-bar[data-go="mylevel"]') && !w.doc.querySelector('.irregular-tip') && igs.join() === routes.join() && !w.doc.querySelector('.plan3') && !/NaN|undefined/.test(w.text) });
+  w.done();
+}
+{ const w = await appView({ ...PER.sample.data, incomeType: 'freelance' }, 'home'); K40.push({ name: 'ฟรีแลนซ์: หน้าหลักไม่มีการ์ดทิปซ้ำ (ยังอยู่หน้าสุขภาพและหน้าผลประเมิน)', ok: !w.doc.querySelector('.irregular-tip') && /irregularTipCard\(p\)/.test(fnBody('health')) && /irregularTipCard\(p\)/.test(fnBody('assessResult')) }); w.done(); }
+// หน้า "แต่ละระดับคืออะไร": 3 ระดับ ความหมายยาวพอ ไม่มีเกณฑ์/ตัวเลข · ไฮไลต์ระดับของผู้ใช้
+for (const [k, v] of Object.entries(PER)) {
+  const w = await appView(v.data, 'levels'), st = E.status(v.data), cards = [...w.doc.querySelectorAll('.lv-card')], on = w.doc.querySelectorAll('.lv-card.on.lc-' + st.key).length, tx = cards.map((c) => c.innerText).join(' ');
+  K40.push({ name: `หน้าแต่ละระดับคืออะไร persona ${k}: ${cards.length} ระดับ · ไฮไลต์ ${st.key} · ไม่มีตัวเลขเกณฑ์`, ok: cards.length === 3 && on === 1 && ['preparing', 'building', 'ready'].every((kk) => Dd.levelExplain[kk].about.length >= 3 && tx.includes(Dd.levelExplain[kk].about[1])) && !/\d|%|คะแนน/.test(tx) && !/NaN|undefined/.test(w.text) });
   w.done();
 }
 score('K40_six_category_screens', K40, (x) => x.ok);

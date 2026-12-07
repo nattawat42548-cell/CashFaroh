@@ -773,3 +773,22 @@ details.mini-fold > summary { cursor: pointer; font-size: 12px; color: var(--ora
 details.mini-fold > summary::-webkit-details-marker { display: none; }
 details.mini-fold > summary::after { content: ' ▾'; }
 details.mini-fold[open] > summary::after { content: ' ▴'; }
+
+/* หน้าหลักรอบ 3: ป้ายระดับแตะได้ · ช่องฟังก์ชันใหญ่ 2x2 · หน้าแต่ละระดับคืออะไร */
+.home-status { cursor: default; }
+.pill-go { border: 0; font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; padding: 6px 12px; box-shadow: 0 2px 6px rgba(120,70,10,.12); }
+.pill-go:active { transform: scale(.96); }
+.icon-grid.big { grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 14px; }
+.icon-grid.big .ig { align-items: flex-start; text-align: left; gap: 4px; padding: 16px 14px 14px; border-radius: 20px; min-height: 132px; }
+.icon-grid.big .ig-ic { width: 52px; height: 52px; margin-bottom: 6px; }
+.icon-grid.big .ig-ic svg { width: 28px; height: 28px; }
+.icon-grid.big .ig-t { font-size: 16px; font-weight: 700; text-align: left; }
+.icon-grid.big .ig-s { font-size: 12px; color: var(--muted, #8A7458); line-height: 1.35; text-align: left; }
+.lv-card { border-left: 6px solid var(--lvc, #ccc); }
+.lv-card.lc-preparing { --lvc: var(--red); } .lv-card.lc-building { --lvc: var(--gold-deep); } .lv-card.lc-ready { --lvc: var(--green); }
+.lv-card.on { box-shadow: 0 0 0 2px var(--lvc), 0 6px 16px rgba(120,70,10,.12); }
+.lv-card .lv-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.lv-card .lv-here { font-size: 12px; font-weight: 700; color: #fff; background: var(--lvc); border-radius: 999px; padding: 3px 10px; white-space: nowrap; }
+.lv-card .lv-mean { font-size: 16px; margin: 10px 0 6px; }
+.lv-card p { font-size: 14px; line-height: 1.6; margin: 6px 0 0; }
+.pill-go { white-space: normal; max-width: 100%; text-align: left; line-height: 1.35; align-self: flex-start; width: auto; font-size: 12px; padding: 6px 10px; gap: 4px; }

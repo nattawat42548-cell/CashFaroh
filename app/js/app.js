@@ -268,39 +268,48 @@
     const due = S.lastAssessed ? Math.max(0, C.reassess_months * 30 - Math.floor((Date.now() - S.lastAssessed) / 864e5)) : null;
     const nm = { preparing: 'ฐานพีระมิดยังต้องเสริม เริ่มจากจัดการหนี้และกระแสเงินสด', building: 'คุณกำลังก่อพีระมิดขึ้นไป เติมเงินสำรองและความรู้อีกนิด', ready: 'ยอดพีระมิดทองคำพร้อมแล้ว! ไปทำแบบประเมินความเสี่ยงที่รับได้ (Suitability) ได้เลย' }[st.key];
     const L = D.levelExplain[st.key], plan = E.statusPlan(p, { invested: S.sim.invested });
-    // ไอคอนฟังก์ชัน: เฉพาะหน้าที่ไม่มีในแถบเมนูล่าง (หน้าหลัก สุขภาพ AI ฟาโรห์ ลงทุน จำลอง อยู่ในแถบล่างแล้ว)
+    // ช่องฟังก์ชัน 2x2: เฉพาะหน้าที่ไม่มีในแถบเมนูล่าง (หน้าหลัก สุขภาพ AI ฟาโรห์ ลงทุน จำลอง อยู่ในแถบล่างแล้ว)
     const grid = [
-      ['assess', '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4h6v3H9z"/><path d="M8.5 12l2 2 4-4"/><path d="M8.5 17h7"/></svg>', 'ประเมินใหม่', 'ig-gold'], ['mylevel', I.home, 'ระดับของฉัน', 'ig-lapis'],
-      ['learn', I.book, 'บทเรียน', 'ig-green'], ['ready', '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4"/><path d="M12 13v4M8.5 20h7M10 17h4"/></svg>', 'เปิดบัญชี', 'ig-orange'],
+      ['assess', '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></svg>', 'ประเมินใหม่', due == null ? `${D.questions.length} ข้อ · ประมาณ ${assessMinutes()} นาที` : (due === 0 ? 'ถึงเวลาประเมินใหม่แล้ว' : `ครั้งถัดไปอีก ${due} วัน`), 'ig-gold'],
+      ['mylevel', '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4h6v3H9z"/><path d="M8.5 12l2 2 4-4"/><path d="M8.5 17h7"/></svg>', 'สิ่งที่ควรทำต่อ', `${plan.length} ข้อสำหรับคุณ`, 'ig-orange'],
+      ['learn', I.book, 'บทเรียน', 'เรียนทีละบท สั้นๆ', 'ig-green'],
+      ['ready', '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4"/><path d="M12 13v4M8.5 20h7M10 17h4"/></svg>', 'เปิดบัญชี', 'ขั้นตอนก่อนลงทุนจริง', 'ig-lapis'],
     ];
     return `${hero({ title: 'สวัสดีครับ 👋', sub: `<b class="tagline">${C.home_tagline.map((t) => `<span>${esc(t)}</span>`).join('<br>')}</b>`, art: true })}
-    <button class="card lift egypt fade-in home-status" data-go="mylevel" aria-label="ดูระดับของฉัน">
+    <section class="card egypt fade-in home-status">
       <div class="pyramid-wrap">
         ${pyramidSVG(st.score, st.key)}
         <div>
           <div class="tiny">${esc(C.terms.score)}</div>
           <div class="pyr-score">${st.score}<small>/100</small></div>
-          <span class="pill ${st.key}">● ${esc(C.terms.level[st.key])}</span>
+          <button class="pill pill-go ${st.key}" data-go="levels" aria-label="ดูว่าแต่ละระดับคืออะไร">● ${esc(C.terms.level[st.key])} <span aria-hidden="true">›</span></button>
         </div>
       </div>
       <div class="hs-mean">${esc(L.meaning)}</div>
-      <div class="hs-more">ดูว่าทำไมได้ระดับนี้ และควรทำอะไรต่อ ›</div>
-    </button>
+    </section>
     ${st.key === 'ready' ? readyNote('margin:-6px 4px 10px') : ''}
 
     ${v12Invite(p)}
     ${adequacyAsk(p)}
     ${protectNote(st, 'home')}
-    ${irregularTipCard(p)}
 
-    <button class="chip-bar" data-go="mylevel"><span class="cb-ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4h6v3H9z"/><path d="M8.5 12l2 2 4-4"/><path d="M8.5 17h7"/></svg></span><span class="cb-t"><b>${plan.length}</b> สิ่งที่ควรทำต่อ สำหรับคุณ</span><span class="cb-go">›</span></button>
     <button class="chip-bar green" data-go="health"><span class="cb-ic">${I.health}</span><span class="cb-t">เงินสำรองฉุกเฉิน <b>${m.noBurn ? '–' : m.emergency_months.toFixed(1)}</b> / ${C.emergency_months_target} เดือน<i class="cb-bar"><i style="width:${efPct}%"></i></i></span><span class="cb-go">›</span></button>
 
-    <div class="icon-grid" role="list" aria-label="ฟังก์ชันของแอป">
-      ${grid.map(([r, ic, t, c]) => `<button role="listitem" class="ig ${c}" data-go="${r}"><span class="ig-ic">${ic}</span><span class="ig-t">${t}</span></button>`).join('')}
-    </div>
-    ${st.key === 'ready' ? '<button class="btn btn-green btn-block" style="margin-top:12px" data-go="ready">🏆 ไปขั้นตอนเปิดบัญชีลงทุน</button>' : ''}
-    <div class="callout gold small" style="margin-top:14px">⏰ ${due == null ? `ยังไม่เคยทำแบบประเมิน ${D.questions.length} ข้อ (ประมาณ ${assessMinutes()} นาที) ลองทำเพื่อให้ผลแม่นขึ้น` : `ประเมินใหม่อีก ${due} วัน (ทุก ${C.reassess_months} เดือน)`} <button class="link" data-go="assess">ทำแบบประเมิน →</button></div>`;
+    <div class="icon-grid big" role="list" aria-label="ฟังก์ชันของแอป">
+      ${grid.map(([r, ic, t, sub, c]) => `<button role="listitem" class="ig ${c}" data-go="${r}"><span class="ig-ic">${ic}</span><span class="ig-t">${t}</span><span class="ig-s">${sub}</span></button>`).join('')}
+    </div>`;
+  }
+
+  /* =================== แต่ละระดับคืออะไร (แตะป้ายระดับที่หน้าหลัก) · บอกความหมาย ไม่บอกเกณฑ์ =================== */
+  function levels() {
+    const st = E.status(P());
+    return `${hero({ eyebrow: 'ระดับความพร้อมลงทุน', title: 'แต่ละระดับคืออะไร', sub: 'แอปแบ่งความพร้อมเป็น 3 ระดับ เหมือนสร้างพีระมิดจากฐานขึ้นไปถึงยอด', back: 'home' })}
+    ${['preparing', 'building', 'ready'].map((k) => { const L = D.levelExplain[k]; return `<section class="card lv-card lc-${k} ${k === st.key ? 'on' : ''}">
+      <div class="lv-head"><span class="pill ${k}">${esc(D.levelName[k])}</span>${k === st.key ? '<span class="lv-here">คุณอยู่ตรงนี้</span>' : ''}</div>
+      <h2 class="lv-mean">${esc(L.meaning)}</h2>
+      ${L.about.map((t) => `<p>${esc(t)}</p>`).join('')}
+    </section>`; }).join('')}
+    <button class="btn btn-gold btn-block" data-go="mylevel">ดูสิ่งที่ควรทำต่อสำหรับคุณ</button>`;
   }
 
   /* =================== ระดับของฉัน (รายละเอียดที่ย้ายออกจากหน้าหลัก) =================== */
@@ -311,7 +320,7 @@
     const efPct = Math.min(100, (m.liquid / Math.max(1, m.emergency_target)) * 100);
     const due = S.lastAssessed ? Math.max(0, C.reassess_months * 30 - Math.floor((Date.now() - S.lastAssessed) / 864e5)) : null;
     const nm = { preparing: 'ฐานพีระมิดยังต้องเสริม เริ่มจากจัดการหนี้และกระแสเงินสด', building: 'คุณกำลังก่อพีระมิดขึ้นไป เติมเงินสำรองและความรู้อีกนิด', ready: 'ยอดพีระมิดทองคำพร้อมแล้ว! ไปทำแบบประเมินความเสี่ยงที่รับได้ (Suitability) ได้เลย' }[st.key];
-    return `${hero({ eyebrow: 'ระดับของฉัน', title: esc(C.terms.level[st.key]), sub: `${esc(C.terms.score)} ${st.score}/100`, back: 'home' })}
+    return `${hero({ eyebrow: 'สิ่งที่ควรทำต่อ', title: esc(C.terms.level[st.key]), sub: `${esc(C.terms.score)} ${st.score}/100`, back: 'home' })}
     <section class="card">
       ${levelCards(st)}
       ${st.key === 'ready' ? `<p class="small muted" style="margin:12px 0 6px">${nm}</p>` : ''}
@@ -1509,7 +1518,7 @@
   function openSheet(s) { sheetState.open = s; render(); }
 
   /* =================== Render =================== */
-  const SCREENS = { home, mylevel, health, assess, learn, coach, discover, sim, ready, trinity, settings };
+  const SCREENS = { home, levels, mylevel, health, assess, learn, coach, discover, sim, ready, trinity, settings };
   let renderedRoute = null;
   /** ตั้งตำแหน่งเลื่อนทันที (ปิด scroll-behavior: smooth ชั่วคราว ไม่งั้นจะเห็นหน้าเด้งขึ้นบนแล้วไหลกลับลงมา) */
   function setScrollNow(y) {
