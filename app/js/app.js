@@ -313,7 +313,7 @@
 
   /* =================== ระดับของฉัน (รายละเอียดที่ย้ายออกจากหน้าหลัก) =================== */
   function mylevel() {
-    const p = P(), st = E.status(p), m = E.metrics(p), tasks = E.weeklyTasks(p);
+    const p = P(), st = E.status(p), m = E.metrics(p);
     const stepIdx = { preparing: 0, building: 1, ready: 3 }[st.key] + (st.key === 'building' && p.quizCorrect >= C.quiz_pass ? 1 : 0);
     const steps = ['ตรวจสุขภาพการเงิน', 'สร้างความพร้อม', 'เรียนรู้การลงทุน', 'ลงทุน & ติดตามผล'];
     const efPct = Math.min(100, (m.liquid / Math.max(1, m.emergency_target)) * 100);
@@ -343,10 +343,6 @@
       <div class="tiny" style="margin-top:6px">${m.noBurn ? 'ยังไม่ได้กรอกรายจ่ายจำเป็น จึงคิดเป็นเดือนไม่ได้' : `มีแล้ว ${m.emergency_months.toFixed(1)} เดือน (เงินสำรอง ÷ (รายจ่าย ${fmt(m.expenses)} + ผ่อนหนี้ ${fmt(m.debt)})) · ขาดอีก ${b(m.emergency_gap)}`}</div>
     </section>
 
-    <section class="card">
-      <h2><span class="glyph">𓋹</span>ภารกิจสัปดาห์นี้</h2>
-      ${tasks.map((t) => `<label class="task ${S.tasksDone[t.id] ? 'done' : ''}"><input type="checkbox" data-task="${t.id}" ${S.tasksDone[t.id] ? 'checked' : ''}><span>${esc(t.text)}</span></label>`).join('')}
-    </section>
 
     <div class="grid2" style="margin-top:12px">
       <button class="btn btn-gold" data-go="health">ดูสุขภาพการเงิน</button>
