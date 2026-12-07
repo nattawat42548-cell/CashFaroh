@@ -718,3 +718,20 @@ details.sess .row { padding: 3px 0; }
 .room-body .room-l li.sub { margin-left: 16px; list-style: circle; }
 .room-body .room-t { margin: 4px 0 10px; }
 .next-step { border: 2px solid var(--green-2); }
+/* หน้าหลักแบบเรียบ: การ์ดสรุปแตะได้ + แถบแตะ (แบบแถบคูปอง) + ไอคอนฟังก์ชัน */
+.home-status { display: block; width: 100%; text-align: left; font: inherit; color: inherit; cursor: pointer; }
+.home-status .hs-mean { font-size: 14px; font-weight: 600; margin-top: 10px; }
+.home-status .hs-more { font-size: 12.5px; color: var(--orange); font-weight: 600; margin-top: 6px; }
+.chip-bar { display: flex; align-items: center; width: 100%; margin: 10px 0 0; padding: 0; border: 1.5px solid var(--orange); border-radius: 12px; background: #fff; overflow: hidden; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.chip-bar .cb-ic { display: grid; place-items: center; align-self: stretch; min-width: 48px; background: var(--orange); color: #fff; font-size: 20px; }
+.chip-bar .cb-t { flex: 1; padding: 12px; font-size: 14px; }
+.chip-bar .cb-t b { color: var(--orange); font-size: 16px; }
+.chip-bar .cb-go { padding: 0 14px; font-size: 22px; color: var(--orange); }
+.chip-bar.green { border-color: var(--green); } .chip-bar.green .cb-ic { background: var(--green); } .chip-bar.green .cb-t b, .chip-bar.green .cb-go { color: var(--green); }
+.chip-bar .cb-bar { display: block; height: 6px; border-radius: 3px; background: #E9EEF2; margin-top: 6px; overflow: hidden; }
+.chip-bar .cb-bar i { display: block; height: 100%; background: var(--green); }
+.icon-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px 6px; margin: 18px 0 0; }
+.icon-grid .ig { display: flex; flex-direction: column; align-items: center; gap: 6px; background: none; border: 0; padding: 0; font: inherit; color: inherit; cursor: pointer; }
+.icon-grid .ig-ic { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 16px; background: #fff; border: 1.5px solid var(--c); color: var(--c); font-size: 26px; box-shadow: 0 3px 8px rgba(0,0,0,.06); }
+.icon-grid .ig-ic svg { width: 26px; height: 26px; }
+.icon-grid .ig-t { font-size: 12.5px; text-align: center; line-height: 1.3; }

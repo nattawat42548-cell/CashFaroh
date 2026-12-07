@@ -233,7 +233,7 @@ score('K22_scope_gate_fallback_threshold', K22, (x) => x.ok);
 const K23 = [], COACHSRC2 = await fetch('../app/js/coach.js?' + Date.now()).then((r) => r.text());
 const fnBody = (name) => (APPSRC.split(new RegExp('function ' + name + '\\('))[1] || '').split(/\n  function |\n  \/\*\* /)[0];
 K23.push({ name: 'ข้อความความหมาย Investing Ready อยู่ใน config ตรงตามคำสั่ง', ok: /พร้อมทางการเงินที่จะเริ่มเรียนรู้และลงทุน/.test(CFG.ready_meaning_text) && /ไม่ใช่ผลประเมินความเหมาะสมในการลงทุน \(Suitability\)/.test(CFG.ready_meaning_text) && /Trinity ต้องประเมินอีกครั้งตามกฎ ก\.ล\.ต\./.test(CFG.ready_meaning_text) });
-const statusPages = ['home', 'health', 'assessResult', 'ready', 'certificate', 'discover'];
+const statusPages = ['home', 'mylevel', 'health', 'assessResult', 'ready', 'certificate', 'discover'];
 const noNote = statusPages.filter((f) => !/readyNote\(|levelNote\(/.test(fnBody(f)));
 K23.push({ name: `ทุกหน้าที่แสดงสถานะมีข้อความอธิบายระดับ (readyNote หรือ levelNote ที่แสดงความหมาย Investing Ready เมื่อถึงระดับยอด) (${statusPages.join(', ')} + AI ฟาโรห์) · ขาด: ${noNote.join(', ') || '-'}`, ok: !noNote.length && (fnBody('ready').match(/readyNote\(/g) || []).length >= 2 && /statusChip = [^\n]*ready_meaning_text/.test(COACHSRC2) });
 K23.push({ name: 'ใบจบมี "ใบนี้ไม่ใช่ผลแบบประเมินความเหมาะสมในการลงทุน (Suitability Test)"', ok: CFG.certificate_not_suitability_text === 'ใบนี้ไม่ใช่ผลแบบประเมินความเหมาะสมในการลงทุน (Suitability Test)' && /C\.certificate_not_suitability_text/.test(fnBody('certificate')) });
@@ -248,7 +248,7 @@ for (const [k, v] of Object.entries(PER)) {
   K23.push({ name: `แผน 3 ข้อ persona ${k} (${st}): ${pl.map((x) => x.title).join(' / ')}`, ok: pl.length === 3 && JSON.stringify(pl.map((x) => x.key)) === JSON.stringify(wantKeys[st]) && numsOk && !product.test(txt) && !/NaN|undefined|Infinity/.test(txt) });
 }
 K23.push({ name: `persona ครอบคลุมทั้ง 3 สถานะ (${[...seen].join(', ')})`, ok: seen.size === 3 });
-K23.push({ name: 'แผน 3 ข้อแสดงทั้งหน้าหลักและหน้าผลประเมิน', ok: /planCard\(p\)/.test(fnBody('home')) && /planCard\(p\)/.test(fnBody('assessResult')) });
+K23.push({ name: 'แผน 3 ข้อแสดงในหน้าระดับของฉันและหน้าผลประเมิน · หน้าหลักมีแถบ "สิ่งที่ควรทำต่อ" แตะไปหน้าระดับของฉัน', ok: /planCard\(p\)/.test(fnBody('mylevel')) && /planCard\(p\)/.test(fnBody('assessResult')) && /class="chip-bar" data-go="mylevel"/.test(fnBody('home')) });
 const protectP = Object.values(PER).map((v) => v.data).find((x) => E.status(x).key === 'preparing'), readyP = PER.C.data;
 const elP = E.trinityEligibility(protectP), elR = E.trinityEligibility(readyP), elB = E.trinityEligibility(C.engine[0].p);
 K23.push({ name: `โหมดปกป้องส่งต่อ Trinity ไม่ได้ (เหตุผล: ${elP.reasons.join(' · ')}) · Building ไม่ได้ · Ready ได้`, ok: !elP.ok && elP.protect && elP.reasons.length > 0 && !elB.ok && !elB.protect && elR.ok });
@@ -396,9 +396,9 @@ for (const [k, pd] of [...Object.entries(PER).map(([k, v]) => [k, v.data]), ['sa
     ok: cards === 8 && groups[0] === want && rec.length === 1 && rec[0] === want && badge === 1 && groups.length === 3 && l7help && !bad && crit });
   v.done();
 }
-{ const v = await appView(PER.B.data, 'home'), links = [...v.doc.querySelectorAll('[data-lesson]')].map((x) => x.dataset.lesson);
+{ const v = await appView(PER.B.data, 'mylevel'), links = [...v.doc.querySelectorAll('[data-lesson]')].map((x) => x.dataset.lesson);
   K30.push({ name: `แผน 3 ข้อ Preparing (persona B) ชี้บทระดับฐาน: ${links.join(', ')}`, ok: links.includes('L6') && links.includes('L7') }); v.done(); }
-{ const v = await appView(PER.sample.data, 'home'), links = v.doc.querySelectorAll('[data-lesson]').length;
+{ const v = await appView(PER.sample.data, 'mylevel'), links = v.doc.querySelectorAll('[data-lesson]').length;
   K30.push({ name: `สถานะอื่น (sample) ไม่มีลิงก์บทระดับฐานในแผน (${links})`, ok: links === 0 }); v.done(); }
 score('K30_level_lessons', K30, (x) => x.ok);
 // K31 · ทิปรายได้ไม่แน่นอน: เห็นเฉพาะ irregular_income_types · % จาก config · ตัวอย่างจากรายได้ผู้ใช้ · เกณฑ์เงินสำรอง 6 เดือน · รายได้ 0 ไม่มี NaN · ไม่เปลี่ยนสถานะ/คะแนน
@@ -749,11 +749,18 @@ for (const [nm, pd, debtCause] of [['หนี้ (persona B ต้องกู�
 { const w = await appView(PER.C.data, 'home'); K40.push({ name: 'ผู้ใช้ที่ตอบข้อ 5 แล้วไม่เห็นการ์ดชวนตอบ', ok: !w.doc.querySelector('.adequacy-ask') }); w.done(); }
 K40.push({ name: 'ข้อความในแอปไม่มี "DTI ไม่เกิน 40%" แบบผ่าน/ไม่ผ่าน · เงินสำรองไม่หารด้วยค่าใช้จ่ายอย่างเดียว', ok: !/DTI ไม่เกิน|DTI ≤|เกณฑ์ ≤ \$\{pc\(C\.max_dti\)\}|ภาระหนี้ \(DTI\)/.test(APPSRC + COACHSRC2 + DATASRC + ENGSRC) && !/emergency_months = safeDiv\(liquid, expenses\)/.test(ENGSRC) && !/÷ ค่าใช้จ่าย \$\{b\(n\.expenses\)\}\/เดือน =/.test(DATASRC) });
 // ข้อความใต้ระดับต้องตรงระดับของผู้ใช้ (เจ้าของงานสั่ง: Preparing แต่ด้านล่างพูดถึง Investing Ready ทำให้งง)
-for (const [nm, pd, page] of [['C (ระดับยอด) หน้าแรก', PER.C.data, 'home'], ['B (ฐาน 29 คะแนน) หน้าแรก', PER.B.data, 'home'], ['C + ค้างชำระ (ฐานแต่คะแนนสูง) หน้าแรก', { ...PER.C.data, arrears: true }, 'home'], ['C + ค้างชำระ หน้าสุขภาพ', { ...PER.C.data, arrears: true }, 'health']]) {
+for (const [nm, pd, page] of [['C (ระดับยอด) หน้าระดับของฉัน', PER.C.data, 'mylevel'], ['B (ฐาน 29 คะแนน) หน้าระดับของฉัน', PER.B.data, 'mylevel'], ['C + ค้างชำระ (ฐานแต่คะแนนสูง) หน้าระดับของฉัน', { ...PER.C.data, arrears: true }, 'mylevel'], ['C + ค้างชำระ หน้าสุขภาพ', { ...PER.C.data, arrears: true }, 'health']]) {
   const w = await appView(pd, page), st = E.status(pd), g = E.levelGap(pd), sc = w.doc.querySelector('.screen'), t = sc ? sc.innerText : '';
   const readyTxt = t.includes(CFG.ready_meaning_text), lvl = w.doc.querySelector('.level-note'), why = w.doc.querySelector('.gap-why');
-  const ok = st.key === 'ready' ? readyTxt && !lvl : (!readyTxt && !!lvl && t.includes(Dd.levelExplain[st.key].meaning) && (page !== 'home' || (w.doc.querySelectorAll('.level-card').length === 3 && w.doc.querySelectorAll('.level-card.on.lc-' + st.key).length === 1)) && (page !== 'home' || (g.limited ? !!why && why.innerText.includes(`${st.score} คะแนน`) && why.innerText.includes(g.rules[0]) : !why)));
+  const ok = st.key === 'ready' ? readyTxt && !lvl : (!readyTxt && !!lvl && t.includes(Dd.levelExplain[st.key].meaning) && (page !== 'mylevel' || (w.doc.querySelectorAll('.level-card').length === 3 && w.doc.querySelectorAll('.level-card.on.lc-' + st.key).length === 1)) && (page !== 'mylevel' || (g.limited ? !!why && why.innerText.includes(`${st.score} คะแนน`) && why.innerText.includes(g.rules[0]) : !why)));
   K40.push({ name: `ข้อความใต้ระดับตรงระดับ ${nm}: ${st.key} ${st.score} คะแนน · ความหมาย Investing Ready=${readyTxt} · อธิบายระดับตัวเอง=${!!lvl} · ทำไมคะแนนไม่ตรงระดับ=${!!why}`, ok: ok && !/NaN|undefined/.test(t) });
+  w.done();
+}
+// หน้าหลักแบบเรียบ (เจ้าของงานสั่ง): การ์ดสรุปบอกความหมายระดับสั้น + แตะไปหน้าระดับของฉัน · แถบสิ่งที่ควรทำต่อ · ไอคอนฟังก์ชัน 8 ปุ่มไปหน้าที่มีอยู่จริง
+for (const [k, v] of Object.entries(PER)) {
+  const w = await appView(v.data, 'home'), st = E.status(v.data), card = w.doc.querySelector('.home-status[data-go="mylevel"]'), igs = [...w.doc.querySelectorAll('.icon-grid .ig')].map((x) => x.dataset.go);
+  const routes = ['health', 'assess', 'mylevel', 'learn', 'sim', 'discover', 'coach', 'ready'];
+  K40.push({ name: `หน้าหลักแบบเรียบ persona ${k}: การ์ดสรุป "${card ? card.querySelector('.hs-mean').innerText : '-'}" แตะไปหน้าระดับของฉัน · แถบสิ่งที่ควรทำต่อ · ไอคอน ${igs.length} ปุ่ม`, ok: !!card && card.innerText.includes(Dd.levelExplain[st.key].meaning) && !!w.doc.querySelector('.chip-bar[data-go="mylevel"]') && igs.join() === routes.join() && !w.doc.querySelector('.plan3') && !/NaN|undefined/.test(w.text) });
   w.done();
 }
 score('K40_six_category_screens', K40, (x) => x.ok);
