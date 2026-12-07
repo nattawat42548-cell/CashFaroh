@@ -819,3 +819,4 @@ details.mini-fold[open] > summary::after { content: ' ▴'; }
 .hero.home-hero { padding-bottom: 30px; }
 .hero .home-headline .hl-line + .hl-line { margin-top: 6px; }
 .hero.home-hero h1 { line-height: 1.4; }
+.hero.home-hero .hero-art { top: auto; bottom: 8px; }

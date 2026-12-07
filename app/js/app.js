@@ -293,7 +293,6 @@
     ${adequacyAsk(p)}
     ${protectNote(st, 'home')}
 
-    <button class="chip-bar green" data-go="health"><span class="cb-ic">${I.health}</span><span class="cb-t">เงินสำรองฉุกเฉิน <b>${m.noBurn ? '–' : m.emergency_months.toFixed(1)}</b> / ${C.emergency_months_target} เดือน<i class="cb-bar"><i style="width:${efPct}%"></i></i></span><span class="cb-go">›</span></button>
 
     <div class="icon-grid big" role="list" aria-label="ฟังก์ชันของแอป">
       ${grid.map(([r, ic, t, sub, c]) => `<button role="listitem" class="ig ${c}" data-go="${r}"><span class="ig-ic">${ic}</span><span class="ig-t">${t}</span><span class="ig-s">${sub}</span></button>`).join('')}
