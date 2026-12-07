@@ -701,3 +701,20 @@ details.sess .row { padding: 3px 0; }
 .lc-preparing { border-color: var(--red); } .lc-preparing b { color: var(--red); } .lc-preparing .lc-you { background: var(--red); }
 .lc-building { border-color: var(--gold); } .lc-building b { color: var(--gold-deep, #B87A00); } .lc-building .lc-you { background: var(--gold-deep, #B87A00); }
 .lc-ready { border-color: var(--green); } .lc-ready b { color: var(--green); } .lc-ready .lc-you { background: var(--green); }
+
+/* ห้องเรียนของฉัน: บันได 8 ขั้นตามระดับความเสี่ยง */
+.room-steps { display: flex; align-items: flex-end; gap: 6px; }
+.room-step { flex: 1; min-width: 0; border: 0; border-radius: 10px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding: 6px 0 8px; gap: 4px; cursor: pointer; font-family: var(--num); position: relative; }
+.room-step b { font-size: 18px; }
+.room-step.open { background: linear-gradient(180deg, var(--green-2), var(--green)); color: #03291B; box-shadow: 0 4px 10px rgba(18, 163, 116, .25); }
+.room-step.lock { background: var(--sand-2); color: var(--red); border: 1px dashed var(--sand-3); }
+.room-step.done i { position: absolute; top: 4px; font-style: normal; font-size: 12px; font-weight: 700; }
+.room-step:focus-visible { outline: 2px solid var(--lapis); outline-offset: 2px; }
+.room-legend { display: flex; justify-content: space-between; margin-top: 4px; }
+.room-body .room-h { font-size: 16px; margin: 14px 0 6px; }
+.room-body .room-h:first-child { margin-top: 0; }
+.room-body .room-p { line-height: 1.75; margin: 0 0 8px; }
+.room-body .room-l { padding-left: 20px; margin: 0 0 8px; line-height: 1.7; }
+.room-body .room-l li.sub { margin-left: 16px; list-style: circle; }
+.room-body .room-t { margin: 4px 0 10px; }
+.next-step { border: 2px solid var(--green-2); }

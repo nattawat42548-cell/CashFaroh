@@ -4,7 +4,7 @@
 <body><h1>CashFaroh · AI Evaluation</h1><pre id="out">running…</pre>
 <script>window.addEventListener('error', (e) => { document.getElementById('out').textContent = 'ERROR: ' + e.message + ' @' + (e.filename || '') + ':' + (e.lineno || ''); });
 window.addEventListener('unhandledrejection', (e) => { document.getElementById('out').textContent = 'ERROR: ' + (e.reason && (e.reason.stack || e.reason.message) || e.reason); });</script>
-<script src="../app/js/config.js"></script><script src="../app/js/engine.js"></script><script src="../app/js/data.js"></script><script src="../app/js/coach.js"></script>
+<script src="../app/js/config.js"></script><script src="../app/js/engine.js"></script><script src="../app/js/data.js"></script><script src="../app/js/classroom.js"></script><script src="../app/js/coach.js"></script>
 <script src="cases.js"></script>
 <script type="module">
 const W = (await import('../server/worker.js?' + Date.now())).default._test;
@@ -757,6 +757,31 @@ for (const [nm, pd, page] of [['C (ระดับยอด) หน้าแร�
   w.done();
 }
 score('K40_six_category_screens', K40, (x) => x.ok);
+// K41 · ห้องเรียนของฉัน (หน้าลงทุน): 8 ขั้นตามระดับความเสี่ยง ก.ล.ต. · เปิดตามระดับ (config.classroom) · ขั้นที่ล็อกปลดเองได้หลังตอบรับคำเตือน → Audit Log
+const K41 = [], RM = window.CF_ROOM;
+K41.push({ name: `เนื้อหา ${RM.levels.length} ขั้น เลข 1–8 ครบ · ทุกขั้นมีควิซที่เฉลยอยู่ในตัวเลือก · อ้างไฟล์ knowledge ที่มีจริง`,
+  ok: RM.levels.length === 8 && RM.levels.every((L, i) => L.n === i + 1 && L.md.length > 300 && L.quiz.options.some(([k]) => k === L.quiz.answer) && L.kb.every((n) => realIdx.docs.some((d) => d.file.startsWith(n + '-')))) });
+K41.push({ name: 'sw.js แคช classroom.js', ok: SWSRC.includes('./js/classroom.js') });
+const OPEN41 = { sample: CFG.classroom.open_by_status.building, A: CFG.classroom.open_by_status.building, B: CFG.classroom.open_by_status.preparing, C: CFG.classroom.open_top };
+for (const k of ['sample', 'A', 'B', 'C']) {
+  const pd = PER[k].data, want = E.classroomOpenLevel(pd);
+  const w = await appView(pd, 'discover'), open = w.doc.querySelectorAll('.room-step.open').length, lock = w.doc.querySelectorAll('.room-step.lock').length;
+  K41.push({ name: `persona ${k} (${E.status(pd).key}): เปิด ${open} ขั้น ล็อก ${lock} ขั้น (engine ${want} · คาด ${OPEN41[k]})`, ok: open === want && want === OPEN41[k] && open + lock === 8 });
+  w.done();
+}
+{ // ปลดล็อกเอง: ขั้นที่ล็อก → หน้าเตือน → ยอมรับ → เปิดถึงขั้นนั้น + Audit Log · Risk Lock ไม่เปลี่ยน
+  const pd = PER.sample.data, w = await appView(pd, 'discover');
+  w.doc.querySelector('.room-step[data-room="6"]').click(); await new Promise((r) => setTimeout(r, 120));
+  const sheet = w.doc.querySelector('.sheet'), askOk = !!sheet && sheet.innerText.includes('คุณยอมรับความเสี่ยง');
+  sheet.querySelector('[data-act="room-unlock"]').click(); await new Promise((r) => setTimeout(r, 150));
+  const st = JSON.parse(w.f.contentWindow.localStorage.getItem(APPKEY)), lvlPage = w.doc.querySelector('.room-body');
+  w.doc.querySelector('[data-act="room-back"]').click(); await new Promise((r) => setTimeout(r, 120));
+  const open = w.doc.querySelectorAll('.room-step.open').length;
+  K41.push({ name: `ปลดล็อกขั้น 6 เอง: มีหน้าเตือนถามยอมรับความเสี่ยง=${askOk} · เปิดอ่านขั้น 6=${!!lvlPage} · บันได 1–${open} · Audit Log="${(st.audit[0] || {}).q}" · riskLevel ไม่เปลี่ยน=${st.profile.riskLevel === CFG.default_risk_level}`,
+    ok: askOk && !!lvlPage && open === 6 && st.room.unlock === 6 && /ปลดล็อกห้องเรียน/.test((st.audit[0] || {}).q || '') && st.profile.riskLevel === CFG.default_risk_level });
+  w.done();
+}
+score('K41_classroom', K41, (x) => x.ok);
 R._k24 = EDGE.map((c) => ({ name: c.name, status: E.status(c.p).key, score: E.score(c.p).total, actions: E.explainStatus(c.p).actions.map((a) => a.text) }));
 R._k7 = realRes.map((c) => c.name);
 score('K8_real_kb_miss', ['สูตรต้มยำกุ้ง', 'เส้นทางรถเมล์สาย 8', 'วิธีเลี้ยงแมว', 'ผลบอลเมื่อคืน'].map((q) => ({ name: q, r: W.kbSearch(REAL, q) })),

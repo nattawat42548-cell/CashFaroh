@@ -535,6 +535,11 @@
     if (st === 'ready' && years >= C.pyramid.top_min_horizon_years && C.pyramid.top_drawdown_ok.includes(p.drawdown)) key = 'top';
     return TIERS[tierIndex(key)];
   }
+  /** ห้องเรียนของฉัน: ขั้นสูงสุดที่เปิดให้ตามระดับ (ไม่นับขั้นที่ผู้ใช้ปลดล็อกเอง) */
+  function classroomOpenLevel(p) {
+    if (recommendedTier(p).key === 'top') return C.classroom.open_top;
+    return C.classroom.open_by_status[status(p).key] || 1;
+  }
   /** ถ้าผลิตภัณฑ์อยู่สูงกว่าขั้นที่แนะนำ → คำเตือนตามตัวเลขของผู้ใช้ (null = ไม่ได้ข้ามขั้น) */
   function skipWarning(product, p) {
     const rec = recommendedTier(p), tier = tierOf(product);
@@ -777,5 +782,5 @@
   function pct(x) { return (Math.round(x * 1000) / 10).toString().replace(/\.0$/, '') + '%'; }
   function baht(x) { return (Math.round(x) || 0).toLocaleString('en-US') + ' บาท'; }
 
-  window.CF_ENGINE = { metrics, levelRules, levelGap, ruleLabel, ADEQUACY_LABEL, DRAWDOWN_LABEL, panicCompare, explainStatus, statusPlan, trinityEligibility, stressTest, lessonNumbers, lessonLevel, reserveMin, irregularTip, readinessProfile, criteria, score, status, plan, weeklyTasks, simulate, isProductAllowed, emergencyRule, quizScore, tierOf, recommendedTier, skipWarning, HORIZON_YEARS, pct, baht, HORIZON_LABEL, technicalLevels, simulatedChart, movingAverage, trendLine, partsIn, explainCalc };
+  window.CF_ENGINE = { metrics, levelRules, levelGap, ruleLabel, ADEQUACY_LABEL, DRAWDOWN_LABEL, panicCompare, explainStatus, statusPlan, trinityEligibility, stressTest, lessonNumbers, lessonLevel, reserveMin, irregularTip, readinessProfile, criteria, score, status, plan, weeklyTasks, simulate, isProductAllowed, emergencyRule, quizScore, tierOf, recommendedTier, classroomOpenLevel, skipWarning, HORIZON_YEARS, pct, baht, HORIZON_LABEL, technicalLevels, simulatedChart, movingAverage, trendLine, partsIn, explainCalc };
 })();
