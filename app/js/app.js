@@ -1178,11 +1178,13 @@
       </section>
 
       <h2 class="sec-title">ออมเพิ่มต่อเดือน</h2>
-      <div class="seg">${[0, 500, 1000, 2000].map((x) => `<button class="${s.extra === x ? 'on' : ''}" data-extra="${x}" aria-pressed="${s.extra === x}">${x ? '+' + fmt(x) : '0'}</button>`).join('')}</div>
-      <input type="range" min="0" max="5000" step="100" value="${s.extra}" data-range="extra" aria-label="ออมเพิ่มต่อเดือน">
+      <label class="small" for="sim-extra">อยากออมเพิ่มจากเดิมเดือนละเท่าไร (Financial Twin จะออมเพิ่มตามนี้)</label>
+      <div class="input-wrap" style="margin-top:6px"><input class="input" id="sim-extra" type="text" inputmode="numeric" value="${fmt(s.extra)}" data-sim="extra" aria-label="ออมเพิ่มต่อเดือน (บาท)"><span class="unit">บาท/เดือน</span></div>
+      <div class="tiny muted" style="margin-top:4px">พิมพ์ตัวเลขแล้วแตะที่อื่นหรือกด Enter กราฟจะคำนวณใหม่</div>
 
-      <h2 class="sec-title">ผลตอบแทนเฉลี่ยที่สมมติ</h2>
-      <div class="seg" style="grid-template-columns:repeat(3,1fr)">${[[2, 'ระมัดระวัง 2%'], [5, 'กลาง 5%'], [7, 'เติบโต 7%']].map(([r, l]) => `<button class="${s.ret === r ? 'on' : ''}" data-ret="${r}" style="font-size:12.5px">${l}</button>`).join('')}</div>
+      <h2 class="sec-title">ถ้าเอาเงินออมไปลงทุน จะโตปีละเท่าไร (สมมติ)</h2>
+      <div class="seg ret-seg" style="grid-template-columns:repeat(3,1fr)">${C.sim.return_options.map((o) => `<button class="${s.ret === o.pct ? 'on' : ''}" data-ret="${o.pct}" aria-pressed="${s.ret === o.pct}"><b>${esc(o.label)}</b><span>${o.pct}% ต่อปี</span><small>${esc(o.note)}</small></button>`).join('')}</div>
+      <div class="callout gold small" style="margin-top:8px">ตัวอย่าง: เลือก ${s.ret}% ต่อปี เงิน ${b(C.sim.return_example_amount)} ผ่านไป 1 ปีจะเป็นประมาณ <b>${b(Math.round(C.sim.return_example_amount * (1 + s.ret / 100)))}</b><br><span class="tiny">เป็นตัวเลขสมมติเพื่อจำลองเท่านั้น ไม่ใช่ผลตอบแทนจริง · ยิ่งหวังให้เงินโตเร็ว มูลค่ามักขึ้นลงแรงกว่า และอาจขาดทุนได้</span></div>
 
       <h2 class="sec-title">ทดสอบสถานการณ์</h2>
       <button class="toggle inc" data-act="drop" aria-pressed="${s.incomeDrop}"><span class="small"><b>ถ้ารายได้ลดลง ${s.dropPct}%</b><br><span class="muted">รายได้หายไป ${b(m.income * s.dropPct / 100)}/เดือน → ออมได้เหลือ ${b(Math.max(0, baseSave - m.income * s.dropPct / 100))}</span></span><span class="switch"></span></button>
@@ -1761,6 +1763,7 @@
     if (t.dataset.act === 'trinity-consent') { trinityTick = t.checked; return keepScroll(); }
     // slider: คำนวณใหม่เมื่อปล่อยนิ้ว (re-render ระหว่างลากจะทำให้ลากต่อไม่ได้)
     if (t.dataset.range) { S.sim[t.dataset.range] = +t.value; save(); return keepScroll(); }
+    if (t.dataset.sim === 'extra') { const v = String(t.value).replace(/[^\d]/g, '').slice(0, 9); S.sim.extra = Math.min(C.sim.extra_max, v === '' ? 0 : +v); save(); return keepScroll(); }
     if (t.dataset.stress === 'invested') { const v = String(t.value).replace(/[^\d.]/g, ''); S.sim.invested = v === '' ? null : Math.max(0, +v); save(); return keepScroll(); }
   });
   $app.addEventListener('submit', (e) => {

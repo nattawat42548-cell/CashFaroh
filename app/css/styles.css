@@ -820,3 +820,7 @@ details.mini-fold[open] > summary::after { content: ' ▴'; }
 .hero .home-headline .hl-line + .hl-line { margin-top: 6px; }
 .hero.home-hero h1 { line-height: 1.4; }
 .hero.home-hero .hero-art { top: auto; bottom: 8px; }
+
+/* จำลองเงินออม: ปุ่ม "เงินโตปีละเท่าไร" 3 บรรทัด */
+.ret-seg button { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 8px 4px; line-height: 1.3; }
+.ret-seg button b { font-size: 13.5px; } .ret-seg button span { font-size: 12.5px; } .ret-seg button small { font-size: 11px; opacity: .75; }

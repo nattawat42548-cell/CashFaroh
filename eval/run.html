@@ -793,6 +793,11 @@ for (const [k, v] of Object.entries(PER)) {
   const dr = w.doc.querySelector('[data-range="dropPct"]'), cr = w.doc.querySelector('[data-range="crashPct"]');
   K40.push({ name: `จำลองเงินออม: แถบรายได้ลดลง/ตลาดลดลงปรับได้ถึง ${dr && dr.max}% / ${cr && cr.max}% (จาก config.sim) · ที่ 100% ไม่มี NaN`, ok: !!dr && !!cr && +dr.max === CFG.sim.drop_pct_range.max && +cr.max === CFG.sim.crash_pct_range.max && CFG.sim.drop_pct_range.max === 100 && CFG.sim.crash_pct_range.max === 100 && /ถ้ารายได้ลดลง 100%/.test(w.text) && /ถ้าตลาดหุ้นลดลง 100%/.test(w.text) && !/NaN|undefined|Infinity/.test(w.text) && !/max="50"/.test(fnBody('sim')) });
   w.done(); }
+{ const w = await appView(PER.sample.data, 'sim', { sim: { extra: 1500, crash: false, crashPct: 20, incomeDrop: false, dropPct: 20, ret: 5 } }), inp = w.doc.querySelector('[data-sim="extra"]'), rb = [...w.doc.querySelectorAll('.ret-seg [data-ret]')];
+  let after = null; const before = inp ? inp.value : '';
+  if (inp) { inp.value = '2,500'; inp.dispatchEvent(new Event('change', { bubbles: true })); await new Promise((r) => setTimeout(r, 150)); after = JSON.parse(w.f.contentWindow.localStorage.getItem(APPKEY)).sim.extra; }
+  K40.push({ name: `จำลองเงินออม: ออมเพิ่มต่อเดือนเป็นช่องกรอกตัวเลข (กรอก 2,500 → ${after}) ไม่มีปุ่ม/แถบเลื่อน · ตัวเลือกเงินโตปีละเท่าไร ${rb.length} ปุ่มจาก config + ตัวอย่าง`, ok: !!inp && before === '1,500' && after === 2500 && !w.doc.querySelector('[data-extra],[data-range="extra"]') && rb.length === CFG.sim.return_options.length && rb.map((x) => +x.dataset.ret).join() === CFG.sim.return_options.map((o) => o.pct).join() && /ตัวเลขสมมติ/.test(w.text) && w.text.includes((CFG.sim.return_example_amount * 1.05).toLocaleString('en-US')) && !/NaN|undefined/.test(w.text) });
+  w.done(); }
 score('K40_six_category_screens', K40, (x) => x.ok);
 // K41 · ห้องเรียนของฉัน (หน้าลงทุน): 8 ขั้นตามระดับความเสี่ยง ก.ล.ต. · เปิดตามระดับ (config.classroom) · ขั้นที่ล็อกปลดเองได้หลังตอบรับคำเตือน → Audit Log
 const K41 = [], RM = window.CF_ROOM;

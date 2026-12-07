@@ -115,7 +115,16 @@ globalThis.CF_CONFIG = {
   // สมมติฐานของ Simulator
   sim: { annual_return: 0.05, years: 10, crash_month: 48,
     // แถบเลื่อน "ทดสอบสถานการณ์" (%): รายได้ลดลง / ตลาดหุ้นลดลง · ปรับสูงสุดได้ถึง 100% (เจ้าของงานสั่ง)
-    drop_pct_range: { min: 5, max: 100, step: 5 }, crash_pct_range: { min: 10, max: 100, step: 5 } },
+    drop_pct_range: { min: 5, max: 100, step: 5 }, crash_pct_range: { min: 10, max: 100, step: 5 },
+    // ช่องกรอก "ออมเพิ่มต่อเดือน" (บาท): ค่าสูงสุดที่รับ
+    extra_max: 1000000,
+    // ตัวเลือก "เงินโตปีละเท่าไร (สมมติ)" · ตัวเลขสมมติเพื่อจำลองเท่านั้น ไม่ใช่ผลตอบแทนจริงของผลิตภัณฑ์ใด
+    return_options: [
+      { pct: 2, label: 'โตช้า', note: 'ขึ้นลงน้อย' },
+      { pct: 5, label: 'โตปานกลาง', note: 'ขึ้นลงพอสมควร' },
+      { pct: 7, label: 'โตเร็ว', note: 'ขึ้นลงแรง' },
+    ],
+    return_example_amount: 10000 },
 
   // ความเสี่ยงที่รับได้ (ก่อนทำ Suitability จริง ใช้ค่าสาธิต)
   default_risk_level: 4,
