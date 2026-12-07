@@ -805,3 +805,9 @@ details.mini-fold[open] > summary::after { content: ' ▴'; }
 .crit-table .crit-you { font-size: 13.5px; }
 .crit-table details.crit-more > summary { font-size: 12px; }
 .crit-table details.crit-more[open] { background: #FFF8EE; border-radius: 10px; padding: 6px 8px 8px; }
+
+/* หน้าต้อนรับ: หัวข้อ 2 บรรทัด บรรทัดสองสีทอง (ข้อความเดียวกับหน้าแรก) */
+.welcome .w-headline span { display: block; }
+.welcome .w-headline .w-gold { color: #FFE08A; text-shadow: 0 2px 0 rgba(90,40,5,.45), 0 0 14px rgba(255,200,80,.35); }
+.welcome .lead { font-weight: 600; }
+@media (max-width: 360px) { .welcome h1 { font-size: 24px; } }

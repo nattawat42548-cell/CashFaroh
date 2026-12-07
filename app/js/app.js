@@ -1447,8 +1447,8 @@
     return `<div class="welcome fade-in">
       <div class="row">${logo(52)}<div class="brand-name" style="font-size:24px">Cash<span>Faroh</span></div></div>
       ${sphinx('welcome-art')}
-      <h1>เปลี่ยนเงินออม<br>สู่ความมั่งคั่งที่ทุกคนเข้าถึงได้</h1>
-      <p class="lead">แอปทั่วไปถามว่า "อยากซื้ออะไร" แต่เราถามว่า <b>"วันนี้คุณพร้อมสร้างความมั่งคั่งแล้วหรือยัง?"</b> มาก่อพีระมิดการเงินของคุณทีละขั้น ตั้งแต่ฐานไปจนถึงยอดทองคำ</p>
+      <h1 class="w-headline"><span>${esc(C.home_headline_lines[0])}</span><span class="w-gold">${esc(C.home_headline_lines[1])}</span></h1>
+      <p class="lead">${esc(C.home_tagline.join(' '))}</p>
       <div class="w-card">
         <label class="consent" style="border:0;padding:0;background:none"><input type="checkbox" id="wconsent" ${S.consent ? 'checked' : ''}><span class="small">ฉันยินยอมให้แอปใช้ข้อมูลการเงินที่ฉันกรอก เพื่อวิเคราะห์ความพร้อม (เก็บในเครื่องเท่านั้น ตาม PDPA)</span></label>
         <button class="btn btn-gold btn-block" style="margin-top:12px" data-act="w-assess" ${S.consent ? '' : 'disabled'}>เริ่มประเมินความพร้อม (ประมาณ ${assessMinutes()} นาที)</button>
