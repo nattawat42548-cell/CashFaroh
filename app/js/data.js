@@ -197,6 +197,15 @@ window.CF_DATA = (function () {
   const allLessons = [...lessons, ...baseLessons].sort((a, b) => +a.key.slice(1) - +b.key.slice(1));
   /* แผน 3 ข้อของ Preparing → บทระดับฐานที่ตรงเรื่อง (ลิงก์เพิ่มเติม ไม่แตะ statusPlan) */
   const planLessons = { emergency: 'L6', debt: 'L7' };
+  // ผลประเมิน: ระดับนี้คืออะไร / ควรทำอะไรต่อ (ข้อความล้วน ไม่มีตัวเลข · ขั้นที่ต้องทำใช้แผน 3 ข้อจาก E.statusPlan)
+  const levelExplain = {
+    preparing: { name: 'ระดับฐาน', meaning: 'ช่วงนี้ควรดูแลสุขภาพการเงินก่อน ยังไม่ถึงเวลาลงทุน เพราะถ้าเงินไม่พอใช้หรือมีหนี้กดดัน การลงทุนอาจทำให้ต้องขายขาดทุนตอนจำเป็นต้องใช้เงิน',
+      next: 'จัดการรายรับรายจ่ายให้มีเงินเหลือทุกเดือน ลดหนี้ที่กดดัน แล้วเริ่มสร้างเงินสำรองฉุกเฉิน' },
+    building: { name: 'ระดับกลาง', meaning: 'ฐานการเงินของคุณเริ่มมั่นคงแล้ว แต่ยังมีบางเรื่องที่ต้องเติมก่อนเริ่มลงทุนจริง (ดูข้อที่ยังติดอยู่ในรายการด้านล่าง)',
+      next: 'เติมข้อที่ยังขาด เพิ่มวินัยการออม เรียนรู้ความเสี่ยงและผลิตภัณฑ์ และลองจำลองพอร์ตก่อนใช้เงินจริง' },
+    ready: { name: 'ระดับยอด', meaning: 'การเงินของคุณพร้อมที่จะเริ่มเรียนรู้และลงทุนแล้ว: มีเงินเหลือทุกเดือน หนี้ไม่กดดัน มีเงินสำรอง และผ่านควิซความรู้',
+      next: 'ทำแบบประเมินความเหมาะสมในการลงทุน (Suitability) แล้วเริ่มจากผลิตภัณฑ์ที่ความเสี่ยงไม่เกินระดับของคุณ รักษาเงินสำรองไว้เสมอ' },
+  };
 
   /* ---------- หน้าลงทุน: หมวดแบบปุ่ม (กดเข้าไปเห็นเฉพาะเรื่องนั้น) ----------
    * kb = เลขไฟล์ใน knowledge/ · เนื้อหาแสดง "สรุปสั้น" ของไฟล์ตามตัวอักษร (D.kbSummaries สร้างด้วย eval/gen-kb-summaries.mjs)
@@ -909,5 +918,5 @@ window.CF_DATA = (function () {
       quizCorrect: 4, goal: 'retire', horizon: 'gt5', goalAmount: 3000000, experience: 'fund', drawdown: 'hold' } },
   };
 
-  return { sections, questions, assessPages, lessonQuiz, lessons, practiceQuiz, baseLessons, allLessons, lessonGroups, planLessons, investTopics, explainers, kbSummaries, SECONDS_PER_QUESTION, funds, fundTypes, riskNames, jargon, personas, GOAL_LABEL };
+  return { sections, questions, assessPages, lessonQuiz, lessons, practiceQuiz, baseLessons, allLessons, lessonGroups, planLessons, levelExplain, investTopics, explainers, kbSummaries, SECONDS_PER_QUESTION, funds, fundTypes, riskNames, jargon, personas, GOAL_LABEL };
 })();

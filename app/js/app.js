@@ -183,6 +183,18 @@
   }
   function readyNote(style = '') { return `<p class="tiny ready-note" role="note" style="${style}">ℹ️ ${esc(C.ready_meaning_text)}</p>`; }
   /** แผน 3 ข้อตามสถานะ (การกระทำ ไม่ใช่ผลิตภัณฑ์) · ข้อความและตัวเลขจาก E.statusPlan */
+  /** ผลประเมิน: ระดับนี้คืออะไร + ควรทำอะไรต่อ (ข้อความจาก D.levelExplain · หัวข้อแผนจาก E.statusPlan) */
+  function levelExplainCard(p, st) {
+    const L = D.levelExplain[st.key], items = E.statusPlan(p, { invested: S.sim.invested });
+    return `<div class="level-explain" style="text-align:left;margin-top:12px">
+        <div class="small"><b>ระดับนี้คืออะไร</b> · ${esc(L.name)} (${esc(st.label)})</div>
+        <p class="small" style="margin:2px 0 8px;line-height:1.6">${esc(L.meaning)}</p>
+        <div class="small"><b>ควรทำอะไรต่อ</b></div>
+        <p class="small" style="margin:2px 0 4px;line-height:1.6">${esc(L.next)}</p>
+        <ol class="small" style="margin:0;padding-left:20px;line-height:1.7">${items.map((it) => `<li>${esc(it.title)}</li>`).join('')}</ol>
+        <p class="tiny" style="margin:4px 0 0">วิธีทำแต่ละข้อ (ตัวเลขของคุณ) อยู่ใน "แผน 3 ข้อ" ด้านล่าง</p>
+      </div>`;
+  }
   function planCard(p) {
     const st = E.status(p), items = E.statusPlan(p, { invested: S.sim.invested });
     return `<section class="card" aria-label="แผน 3 ข้อของคุณ"><h2><span class="glyph">𓋹</span>แผน 3 ข้อสำหรับสถานะ ${esc(st.label)}</h2>
@@ -552,7 +564,7 @@
         <div style="display:flex;justify-content:center">${pyramidSVG(st.score, st.key)}</div>
         <div class="pyr-score" style="margin-top:6px">${st.score}<small>/100</small></div>
         <span class="pill ${st.key}">${st.label} · ${st.th}</span>
-        ${catBars(p)}
+        ${levelExplainCard(p, st)}
         <ul style="text-align:left;font-size:13px;margin:12px 0 0;padding-left:18px">${st.reasons.map((r) => `<li>${esc(r)}</li>`).join('')}</ul>
         <p class="tiny" style="margin:10px 0 0">ตัวเลขมาจากตัวเลขจริงที่คุณกรอก หรือค่ากลางของช่วงที่เลือก · อัตราส่วนการออม ${m.noIncome ? 'คิดไม่ได้ (ไม่มีรายได้)' : pc(m.saving_rate)} · DSR ${m.dsrUnknown ? 'คิดไม่ได้ (ไม่มีรายได้)' : pc(m.dsr)} · เงินสำรอง ${m.noBurn ? 'คิดเป็นเดือนไม่ได้' : m.emergency_months.toFixed(1) + ' เดือน'}ของรายจ่าย + ผ่อนหนี้ (ขั้นต่ำ ${m.emergency_min_months}${m.irregular ? ' เพราะรายได้ไม่แน่นอน' : ''}) · <button class="link" data-go="health">แก้เป็นตัวเลขจริง</button></p>
         ${readyNote('text-align:left;margin:8px 0 0')}
