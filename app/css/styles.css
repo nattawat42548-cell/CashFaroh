@@ -824,3 +824,7 @@ details.mini-fold[open] > summary::after { content: ' ▴'; }
 /* จำลองเงินออม: ปุ่ม "เงินโตปีละเท่าไร" 3 บรรทัด */
 .ret-seg button { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 8px 4px; line-height: 1.3; }
 .ret-seg button b { font-size: 13.5px; } .ret-seg button span { font-size: 12.5px; } .ret-seg button small { font-size: 11px; opacity: .75; }
+
+/* แบบประเมิน: ไม่มีแถบความคืบหน้าและเลขข้อ (เจ้าของงานสั่ง) · เหลือเครื่องหมาย ✓ เมื่อตอบแล้ว */
+.q-card .q-num:empty, .q-card:not(.done) .q-num { display: none; }
+.q-card.done .q-num { display: flex; justify-content: flex-end; height: 0; overflow: visible; }

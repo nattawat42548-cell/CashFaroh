@@ -546,14 +546,9 @@
     if (AS.done) return assessResult();
     const pages = D.assessPages.length, keys = D.assessPages[AS.page], qs = keys.map((k) => QK[k]), sec = D.sections.find((s) => s.id === qs[0].sec);
     const pr = assessProgress(), last = AS.page === pages - 1;
-    return `${hero({ eyebrow: `แบบประเมินความพร้อม · หน้า ${AS.page + 1}/${pages} · ข้อ ${qs.length > 1 ? `${qs[0].n}–${qs[qs.length - 1].n}` : qs[0].n} จาก ${pr.total}`, title: `${sec.icon} ${sec.name}`, back: 'home' })}
-      <section class="card lift egypt q-head">
-        <div class="q-steps" aria-hidden="true">${D.assessPages.map((_, i) => `<i class="${i < AS.page ? 'on' : i === AS.page ? 'cur' : ''}"></i>`).join('')}</div>
-        <div class="q-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${pr.total}" aria-valuenow="${pr.done}" aria-label="ความคืบหน้า"><i style="width:${(pr.done / pr.total) * 100}%"></i></div>
-        <div class="row between tiny" style="margin-top:6px"><span data-qdone>ตอบแล้ว ${pr.done}/${pr.total} ข้อ</span><span data-qleft>เหลือประมาณ ${pr.left >= 60 ? Math.ceil(pr.left / 60) + ' นาที' : pr.left + ' วินาที'}</span></div>
-      </section>
+    return `${hero({ eyebrow: `แบบประเมินความพร้อม · หน้า ${AS.page + 1}/${pages}`, title: `${sec.icon} ${sec.name}`, back: 'home' })}
       ${qs.map((q) => `<section class="card q-card ${answered(q.key) ? 'done' : ''}" data-qcard="${q.key}" aria-labelledby="qt-${q.key}">
-        <div class="q-num">ข้อ ${q.n}/${pr.total}<span class="q-ok" aria-hidden="true">✓</span></div>
+        <div class="q-num"><span class="q-ok" aria-hidden="true">✓</span></div>
         <div class="q-title" id="qt-${q.key}">${q.q}</div>
         ${q.desc ? `<p class="small q-desc">${q.desc}</p>` : ''}
         ${q.why ? `<button class="link tiny q-why-btn" data-qwhy="${q.key}" aria-expanded="false" aria-controls="qw-${q.key}">ทำไมถามข้อนี้?</button><p class="tiny q-why" id="qw-${q.key}" hidden>${esc(q.why)}</p>` : ''}
