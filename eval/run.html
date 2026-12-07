@@ -789,6 +789,10 @@ for (const [k, v] of Object.entries(PER)) {
   K40.push({ name: `หน้าแต่ละระดับคืออะไร persona ${k}: ${cards.length} ระดับ · ไฮไลต์ ${st.key} · ไม่มีตัวเลขเกณฑ์`, ok: cards.length === 3 && on === 1 && ['preparing', 'building', 'ready'].every((kk) => Dd.levelExplain[kk].about.length >= 3 && tx.includes(Dd.levelExplain[kk].about[1])) && !/\d|%|คะแนน/.test(tx) && !/NaN|undefined/.test(w.text) });
   w.done();
 }
+{ const w = await appView(PER.sample.data, 'sim', { sim: { extra: 500, crash: true, crashPct: 100, incomeDrop: true, dropPct: 100, ret: 5 } });
+  const dr = w.doc.querySelector('[data-range="dropPct"]'), cr = w.doc.querySelector('[data-range="crashPct"]');
+  K40.push({ name: `จำลองเงินออม: แถบรายได้ลดลง/ตลาดลดลงปรับได้ถึง ${dr && dr.max}% / ${cr && cr.max}% (จาก config.sim) · ที่ 100% ไม่มี NaN`, ok: !!dr && !!cr && +dr.max === CFG.sim.drop_pct_range.max && +cr.max === CFG.sim.crash_pct_range.max && CFG.sim.drop_pct_range.max === 100 && CFG.sim.crash_pct_range.max === 100 && /ถ้ารายได้ลดลง 100%/.test(w.text) && /ถ้าตลาดหุ้นลดลง 100%/.test(w.text) && !/NaN|undefined|Infinity/.test(w.text) && !/max="50"/.test(fnBody('sim')) });
+  w.done(); }
 score('K40_six_category_screens', K40, (x) => x.ok);
 // K41 · ห้องเรียนของฉัน (หน้าลงทุน): 8 ขั้นตามระดับความเสี่ยง ก.ล.ต. · เปิดตามระดับ (config.classroom) · ขั้นที่ล็อกปลดเองได้หลังตอบรับคำเตือน → Audit Log
 const K41 = [], RM = window.CF_ROOM;

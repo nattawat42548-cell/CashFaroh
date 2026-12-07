@@ -1186,10 +1186,10 @@
 
       <h2 class="sec-title">ทดสอบสถานการณ์</h2>
       <button class="toggle inc" data-act="drop" aria-pressed="${s.incomeDrop}"><span class="small"><b>ถ้ารายได้ลดลง ${s.dropPct}%</b><br><span class="muted">รายได้หายไป ${b(m.income * s.dropPct / 100)}/เดือน → ออมได้เหลือ ${b(Math.max(0, baseSave - m.income * s.dropPct / 100))}</span></span><span class="switch"></span></button>
-      ${s.incomeDrop ? `<input type="range" min="5" max="50" step="5" value="${s.dropPct}" data-range="dropPct" aria-label="รายได้ลดลงกี่เปอร์เซ็นต์">` : ''}
+      ${s.incomeDrop ? `<input type="range" min="${C.sim.drop_pct_range.min}" max="${C.sim.drop_pct_range.max}" step="${C.sim.drop_pct_range.step}" value="${s.dropPct}" data-range="dropPct" aria-label="รายได้ลดลงกี่เปอร์เซ็นต์">` : ''}
       <div style="height:10px"></div>
       <button class="toggle" data-act="crash" aria-pressed="${s.crash}"><span class="small"><b>ถ้าตลาดหุ้นลดลง ${s.crashPct}%</b><br><span class="muted">จำลองตลาดตกในปีที่ 4</span></span><span class="switch"></span></button>
-      ${s.crash ? `<input type="range" min="10" max="50" step="5" value="${s.crashPct}" data-range="crashPct" aria-label="ตลาดตกกี่เปอร์เซ็นต์">` : ''}
+      ${s.crash ? `<input type="range" min="${C.sim.crash_pct_range.min}" max="${C.sim.crash_pct_range.max}" step="${C.sim.crash_pct_range.step}" value="${s.crashPct}" data-range="crashPct" aria-label="ตลาดตกกี่เปอร์เซ็นต์">` : ''}
 
       ${stressCard(p)}
 

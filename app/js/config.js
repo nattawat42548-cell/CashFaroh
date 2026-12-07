@@ -113,7 +113,9 @@ globalThis.CF_CONFIG = {
   status_bands: { building_min: 40, ready_min: 70 },
 
   // สมมติฐานของ Simulator
-  sim: { annual_return: 0.05, years: 10, crash_month: 48 },
+  sim: { annual_return: 0.05, years: 10, crash_month: 48,
+    // แถบเลื่อน "ทดสอบสถานการณ์" (%): รายได้ลดลง / ตลาดหุ้นลดลง · ปรับสูงสุดได้ถึง 100% (เจ้าของงานสั่ง)
+    drop_pct_range: { min: 5, max: 100, step: 5 }, crash_pct_range: { min: 10, max: 100, step: 5 } },
 
   // ความเสี่ยงที่รับได้ (ก่อนทำ Suitability จริง ใช้ค่าสาธิต)
   default_risk_level: 4,
