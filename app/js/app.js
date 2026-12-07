@@ -696,7 +696,7 @@
         <button class="send" type="submit" aria-label="ส่งคำถาม">${I.send}</button></form>`;
   }
   function aiMsg(c, i) {
-    if (c.typing) return `<div class="msg ai"><span class="ava-s">${pharaoh(26)}</span><div class="bubble typing"><span></span><span></span><span></span></div></div>`;
+    if (c.typing) return `<div class="msg ai"><span class="ava-s">${pharaoh(26)}</span><div class="bubble typing"><span></span><span></span><span></span>${c.slow ? '<div class="typing-note">ฟาโรห์กำลังค้นฐานความรู้และเรียบเรียงคำตอบ อาจใช้เวลา 10–40 วินาที รอสักครู่นะครับ</div>' : ''}</div></div>`;
     const a = c.ans, open = openWhy.has(i);
     const r = a.reasoning;
     return `<div class="msg ai fade-in"><span class="ava-s">${pharaoh(26)}</span><div class="bubble">
@@ -706,6 +706,7 @@
 
       ${a.plan ? `<div class="plan"><div class="plan-title">𓉴 แผนเฉพาะคุณ (Adaptive Plan)</div>${a.plan.map((s, k) => `<div class="plan-step"><span class="n">${k + 1}</span><div><b>${esc(s.title)}</b><div class="d">${esc(s.detail)}</div><div class="w">เหตุผล: ${esc(s.why)}</div></div></div>`).join('')}</div>` : ''}
       ${a.link ? `<button class="btn btn-green btn-sm" style="margin-top:10px" data-go="${a.link.route}"${a.link.cat ? ` data-gocat="${a.link.cat}"` : ''}>${a.link.label}</button>` : ''}
+      ${a.retry && c.q ? `<button class="btn btn-gold btn-sm" style="margin-top:10px" data-act="ai-retry" data-i="${i}">🔄 ถามข้อนี้อีกครั้ง</button>` : ''}
       ${a.escalate ? '<button class="btn btn-ghost btn-sm" style="margin-top:10px" data-act="handoff">👤 ขอคุยกับเจ้าหน้าที่</button>' : ''}
       <div><button class="why-btn" data-why="${i}" aria-expanded="${open}">${I.eye} ${open ? 'ซ่อนเหตุผลของ AI' : 'ดูเหตุผลของ AI'}</button></div>
       ${open ? `<div class="why fade-in">
@@ -743,11 +744,14 @@
     if (route !== 'coach') route = 'coach';
     render(); scrollChat();
     const t0 = Date.now();
+    // รอนานเกิน 6 วินาที → บอกผู้ใช้ว่ายังทำงานอยู่ (ไม่ให้คิดว่าแอปค้าง)
+    const slowT = setTimeout(() => { if (S.chat[idx] && S.chat[idx].typing) { S.chat[idx].slow = true; if (route === 'coach') { render(); scrollChat(); } } }, 6000);
     let ans;
     try { ans = await AI.ask(q, P(), audit, S.ai, history); }
-    catch (e) { ans = { blocks: [{ h: 'เกิดข้อผิดพลาด', body: esc(String(e.message || e)) }], reasoning: { assumptions: [], principles: [], sources: [], risk: '' } }; }
+    catch (e) { ans = { blocks: [{ h: 'เกิดข้อผิดพลาด', body: esc(String(e.message || e)) }], retry: true, reasoning: { assumptions: [], principles: [], sources: [], risk: '' } }; }
+    finally { clearTimeout(slowT); }
     if (Date.now() - t0 < 500) await new Promise((r) => setTimeout(r, 500));
-    S.chat[idx] = { role: 'ai', ans };
+    S.chat[idx] = { role: 'ai', ans, q };
     S.chat = S.chat.slice(-30); busy = false; save();
     if (route === 'coach') { render(); scrollChat(true); }
   }
@@ -1665,6 +1669,7 @@
         if (AS.page === D.assessPages.length - 1) { finishAssess(); return go('assess'); }
         AS.page++; saveDraft(); return go('assess');
       case 'clearchat': S.chat = []; openWhy.clear(); save(); return render();
+      case 'ai-retry': { const m = S.chat[+d.i]; return m && m.q ? askCoach(m.q) : undefined; }
       case 'handoff': return openSheet({ type: 'info', demo: true, title: '👤 ส่งต่อเจ้าหน้าที่', body: 'ระบบได้บันทึกคำถามของคุณใน Audit Log แล้ว ในเวอร์ชันจริง เจ้าหน้าที่ผู้แนะนำการลงทุนที่ได้รับใบอนุญาตของ Trinity Securities จะติดต่อกลับภายใน 1 วันทำการ' });
       case 'compare': return openSheet({ type: 'compare' });
       case 'drop': S.sim.incomeDrop = !S.sim.incomeDrop; save(); return keepScroll();

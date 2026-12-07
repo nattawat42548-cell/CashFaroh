@@ -533,11 +533,12 @@ window.CF_COACH = (function () {
   const OFFICIAL = [['ธนาคารแห่งประเทศไทย (ธปท.)', 'https://www.bot.or.th'], ['สำนักงาน ก.ล.ต.', 'https://www.sec.or.th'], ['ตลาดหลักทรัพย์แห่งประเทศไทย', 'https://www.set.or.th']];
   const officialLinks = () => li(OFFICIAL.map(([t, u]) => `<a href="${u}" target="_blank" rel="noopener noreferrer">${t}</a>`));
 
+  const OFFLINE_H = 'ยังตอบคำถามนี้ในโหมดออฟไลน์ไม่ได้';
   /** ยังไม่ได้ตั้งค่าเซิร์ฟเวอร์ (หรือเชื่อมต่อไม่ได้) → แนะนำสิ่งที่ถามในแอปได้ + แหล่งทางการ */
   A.offline = (p, q, reco) => ({
     blocks: [
       ...(reco ? [RECO_BLOCK] : []),
-      { h: 'ยังตอบคำถามนี้ในโหมดออฟไลน์ไม่ได้', body: 'คำถามความรู้การเงินทั่วไปต้องใช้ฐานความรู้ CashFaroh บนเซิร์ฟเวอร์ (⚙️ มุมขวาบน) เพื่อให้มีแหล่งอ้างอิงทุกคำตอบ' },
+      { h: OFFLINE_H, body: 'คำถามความรู้การเงินทั่วไปต้องใช้ฐานความรู้ CashFaroh บนเซิร์ฟเวอร์ (⚙️ มุมขวาบน) เพื่อให้มีแหล่งอ้างอิงทุกคำตอบ' },
       { h: 'ถามในแอปได้ทันที', body: li(['ศัพท์การเงิน เช่น "P/E คืออะไร" "NAV คืออะไร" "แนวรับคืออะไร"', 'แผนการเงินของคุณ: คะแนน เงินสำรอง หนี้ การออม', 'ความรู้การลงทุน: กองทุน DCA เงินเฟ้อ ตลาดตก ภาษี']) },
       { h: 'แหล่งข้อมูลทางการ', body: officialLinks() },
     ],
@@ -684,10 +685,16 @@ window.CF_COACH = (function () {
           ans = A.offline(profile, question, reco || r.recoRequest);
           if (r.aiError) ans.blocks.unshift({ h: 'ℹ️ AI ยังตอบไม่ได้', body: escH(r.aiError) });
         }
+        // AI ช้า/สะดุดชั่วคราว (ไม่ใช่โควตาหมด) → ให้ปุ่ม "ถามข้อนี้อีกครั้ง"
+        if (r.aiError && !/โควตา/.test(r.aiError)) ans.retry = true;
+        if (!r.markdown) ans.blocks = ans.blocks.filter((b) => b.h !== OFFLINE_H); // เซิร์ฟเวอร์ตอบได้ แค่ AI สะดุด → ไม่ใช่ "โหมดออฟไลน์"
+
       } catch (e) {
         ans = A.offline(profile, question, reco);
         const why = e && e.name === 'AbortError' ? 'AI ฟาโรห์ตอบช้าเกิน 60 วินาที' : !navigator.onLine ? 'อุปกรณ์ไม่ได้เชื่อมต่ออินเทอร์เน็ต' : 'เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ในตอนนี้';
-        ans.blocks.unshift({ h: '⚠️ ยังถาม AI ฟาโรห์ไม่ได้', body: escH(why) + ' จึงแสดงคำตอบจากคลังความรู้ในเครื่องแทน ลองถามใหม่อีกครั้งภายหลังได้' });
+        ans.blocks.unshift({ h: '⚠️ ยังถาม AI ฟาโรห์ไม่ได้', body: escH(why) + ' กดปุ่ม "ถามข้อนี้อีกครั้ง" ด้านล่างได้เลย (ครั้งที่สองมักเร็วขึ้น)' });
+        ans.blocks = ans.blocks.filter((b) => b.h !== OFFLINE_H);
+        ans.retry = true;
       }
     } else {
       ans = A.offline(profile, question, reco);

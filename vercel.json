@@ -4,7 +4,7 @@
   "outputDirectory": "app",
   "cleanUrls": false,
   "functions": {
-    "api/index.js": { "includeFiles": "knowledge/**" }
+    "api/index.js": { "includeFiles": "knowledge/**", "maxDuration": 60 }
   },
   "rewrites": [
     { "source": "/api/:path*", "destination": "/api/index?__path=:path*" }

@@ -828,3 +828,4 @@ details.mini-fold[open] > summary::after { content: ' ▴'; }
 /* แบบประเมิน: ไม่มีแถบความคืบหน้าและเลขข้อ (เจ้าของงานสั่ง) · เหลือเครื่องหมาย ✓ เมื่อตอบแล้ว */
 .q-card .q-num:empty, .q-card:not(.done) .q-num { display: none; }
 .q-card.done .q-num { display: flex; justify-content: flex-end; height: 0; overflow: visible; }
+.typing-note { font-size: 12px; color: var(--ink-2); margin-top: 6px; line-height: 1.5; }
