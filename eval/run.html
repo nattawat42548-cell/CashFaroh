@@ -756,10 +756,10 @@ for (const [nm, pd, page] of [['C (ระดับยอด) หน้าระ�
   K40.push({ name: `ข้อความใต้ระดับตรงระดับ ${nm}: ${st.key} ${st.score} คะแนน · ความหมาย Investing Ready=${readyTxt} · อธิบายระดับตัวเอง=${!!lvl} · ทำไมคะแนนไม่ตรงระดับ=${!!why}`, ok: ok && !/NaN|undefined/.test(t) });
   w.done();
 }
-// หน้าหลักแบบเรียบ (เจ้าของงานสั่ง): การ์ดสรุปบอกความหมายระดับสั้น + แตะไปหน้าระดับของฉัน · แถบสิ่งที่ควรทำต่อ · ไอคอนฟังก์ชัน 8 ปุ่มไปหน้าที่มีอยู่จริง
+// หน้าหลักแบบเรียบ (เจ้าของงานสั่ง): การ์ดสรุปบอกความหมายระดับสั้น + แตะไปหน้าระดับของฉัน · แถบสิ่งที่ควรทำต่อ · ไอคอนฟังก์ชัน 4 ปุ่ม (ไม่ซ้ำแถบเมนูล่าง) ไปหน้าที่มีอยู่จริง
 for (const [k, v] of Object.entries(PER)) {
   const w = await appView(v.data, 'home'), st = E.status(v.data), card = w.doc.querySelector('.home-status[data-go="mylevel"]'), igs = [...w.doc.querySelectorAll('.icon-grid .ig')].map((x) => x.dataset.go);
-  const routes = ['health', 'assess', 'mylevel', 'learn', 'sim', 'discover', 'coach', 'ready'];
+  const routes = ['assess', 'mylevel', 'learn', 'ready'];
   K40.push({ name: `หน้าหลักแบบเรียบ persona ${k}: การ์ดสรุป "${card ? card.querySelector('.hs-mean').innerText : '-'}" แตะไปหน้าระดับของฉัน · แถบสิ่งที่ควรทำต่อ · ไอคอน ${igs.length} ปุ่ม`, ok: !!card && card.innerText.includes(Dd.levelExplain[st.key].meaning) && !!w.doc.querySelector('.chip-bar[data-go="mylevel"]') && igs.join() === routes.join() && !w.doc.querySelector('.plan3') && !/NaN|undefined/.test(w.text) });
   w.done();
 }

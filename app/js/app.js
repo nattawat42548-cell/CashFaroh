@@ -262,9 +262,10 @@
     const due = S.lastAssessed ? Math.max(0, C.reassess_months * 30 - Math.floor((Date.now() - S.lastAssessed) / 864e5)) : null;
     const nm = { preparing: 'ฐานพีระมิดยังต้องเสริม เริ่มจากจัดการหนี้และกระแสเงินสด', building: 'คุณกำลังก่อพีระมิดขึ้นไป เติมเงินสำรองและความรู้อีกนิด', ready: 'ยอดพีระมิดทองคำพร้อมแล้ว! ไปทำแบบประเมินความเสี่ยงที่รับได้ (Suitability) ได้เลย' }[st.key];
     const L = D.levelExplain[st.key], plan = E.statusPlan(p, { invested: S.sim.invested });
+    // ไอคอนฟังก์ชัน: เฉพาะหน้าที่ไม่มีในแถบเมนูล่าง (หน้าหลัก สุขภาพ AI ฟาโรห์ ลงทุน จำลอง อยู่ในแถบล่างแล้ว)
     const grid = [
-      ['health', I.health, 'ตรวจสุขภาพ', '--orange'], ['assess', '📝', 'ประเมินใหม่', '--gold'], ['mylevel', I.home, 'ระดับของฉัน', '--lapis'], ['learn', I.book, 'บทเรียน', '--green'],
-      ['sim', I.sim, 'จำลองเงินออม', '--green'], ['discover', I.invest, 'รู้จักการลงทุน', '--gold'], ['coach', pharaoh(26), 'ถาม AI ฟาโรห์', '--lapis'], ['ready', '🏆', 'เปิดบัญชีลงทุน', '--orange'],
+      ['assess', '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4h6v3H9z"/><path d="M8.5 12l2 2 4-4"/><path d="M8.5 17h7"/></svg>', 'ประเมินใหม่', 'ig-gold'], ['mylevel', I.home, 'ระดับของฉัน', 'ig-lapis'],
+      ['learn', I.book, 'บทเรียน', 'ig-green'], ['ready', '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4"/><path d="M12 13v4M8.5 20h7M10 17h4"/></svg>', 'เปิดบัญชี', 'ig-orange'],
     ];
     return `${hero({ title: 'สวัสดีครับ 👋', sub: `<b class="tagline">${C.home_tagline.map((t) => `<span>${esc(t)}</span>`).join('<br>')}</b>`, art: true })}
     <button class="card lift egypt fade-in home-status" data-go="mylevel" aria-label="ดูระดับของฉัน">
@@ -286,11 +287,11 @@
     ${protectNote(st, 'home')}
     ${irregularTipCard(p)}
 
-    <button class="chip-bar" data-go="mylevel"><span class="cb-ic">📋</span><span class="cb-t"><b>${plan.length}</b> สิ่งที่ควรทำต่อ สำหรับคุณ</span><span class="cb-go">›</span></button>
+    <button class="chip-bar" data-go="mylevel"><span class="cb-ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4h6v3H9z"/><path d="M8.5 12l2 2 4-4"/><path d="M8.5 17h7"/></svg></span><span class="cb-t"><b>${plan.length}</b> สิ่งที่ควรทำต่อ สำหรับคุณ</span><span class="cb-go">›</span></button>
     <button class="chip-bar green" data-go="health"><span class="cb-ic">${I.health}</span><span class="cb-t">เงินสำรองฉุกเฉิน <b>${m.noBurn ? '–' : m.emergency_months.toFixed(1)}</b> / ${C.emergency_months_target} เดือน<i class="cb-bar"><i style="width:${efPct}%"></i></i></span><span class="cb-go">›</span></button>
 
     <div class="icon-grid" role="list" aria-label="ฟังก์ชันของแอป">
-      ${grid.map(([r, ic, t, c]) => `<button role="listitem" class="ig" data-go="${r}" style="--c:var(${c})"><span class="ig-ic">${ic}</span><span class="ig-t">${t}</span></button>`).join('')}
+      ${grid.map(([r, ic, t, c]) => `<button role="listitem" class="ig ${c}" data-go="${r}"><span class="ig-ic">${ic}</span><span class="ig-t">${t}</span></button>`).join('')}
     </div>
     ${st.key === 'ready' ? '<button class="btn btn-green btn-block" style="margin-top:12px" data-go="ready">🏆 ไปขั้นตอนเปิดบัญชีลงทุน</button>' : ''}
     <div class="callout gold small" style="margin-top:14px">⏰ ${due == null ? `ยังไม่เคยทำแบบประเมิน ${D.questions.length} ข้อ (ประมาณ ${assessMinutes()} นาที) ลองทำเพื่อให้ผลแม่นขึ้น` : `ประเมินใหม่อีก ${due} วัน (ทุก ${C.reassess_months} เดือน)`} <button class="link" data-go="assess">ทำแบบประเมิน →</button></div>`;
