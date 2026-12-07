@@ -109,8 +109,8 @@
       `<button data-go="${r}" class="${r === 'coach' ? 'mid' : ''} ${route === r ? 'on' : ''}" ${route === r ? 'aria-current="page"' : ''}>${r === 'coach' ? `<span class="bub">${ic}</span>` : ic}${l}</button>`).join('')}</nav>`;
   }
 
-  function hero({ eyebrow, title, sub, back, extra = '', art = false }) {
-    return `<header class="hero ${art ? 'with-art' : ''}">${art ? sphinx('hero-art') : ''}
+  function hero({ eyebrow, title, sub, back, extra = '', art = false, cls = '' }) {
+    return `<header class="hero ${art ? 'with-art' : ''} ${cls}">${art ? sphinx('hero-art') : ''}
       <div class="hero-top">
         ${back ? `<button class="icon-btn" data-go="${back}" aria-label="ย้อนกลับ">${I.back}</button>` :
         `<div class="brand">${logo(40)}<div><div class="brand-name">Cash<span>Faroh</span></div><div class="brand-sub">Bridge the Gap from Saver to Investor</div></div></div>`}
@@ -275,7 +275,7 @@
       ['learn', I.book, 'บทเรียน', 'เรียนทีละบท สั้นๆ', 'ig-green'],
       ['ready', '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4"/><path d="M12 13v4M8.5 20h7M10 17h4"/></svg>', 'เปิดบัญชี', 'ขั้นตอนก่อนลงทุนจริง', 'ig-lapis'],
     ];
-    return `${hero({ title: 'สวัสดีครับ 👋', sub: `<b class="tagline">${C.home_tagline.map((t) => `<span>${esc(t)}</span>`).join('<br>')}</b>`, art: true })}
+    return `${hero({ eyebrow: 'สวัสดีครับ 👋', title: `<span class="home-headline">${esc(C.home_headline)}</span>`, sub: `<span class="home-sub">${esc(C.home_tagline.join(' '))}</span>`, art: true, cls: 'home-hero' })}
     <section class="card egypt fade-in home-status">
       <div class="pyramid-wrap">
         ${pyramidSVG(st.score, st.key)}

@@ -313,11 +313,6 @@ K26.push({ name: 'แถวส่งต่อ Trinity ในตาราง PDPA
 K26.push({ name: 'ไม่มีคำว่า Gemini / นิรนาม / anonymous ในโค้ดและเอกสาร · มี docs/PRIVACY.md', ok: DOCS.privacy.length > 500 && !/gemini|anonymous|นิรนาม(?!" )/i.test(APPSRC2 + COACHSRC2 + WSRC + DOCS.plan + DOCS.readme + DOCS.mobile) && /แปลงรหัสเพื่อลดการระบุตัวตน/.test(DOCS.privacy) });
 K26.push({ name: 'ข้อความในแอป/แผงเหตุผลไม่อ้างว่า "ไม่แนบตัวเลข" แบบเกินจริง', ok: !/ไม่แนบตัวเลขการเงินของคุณ|ตัวเลขการเงินส่วนตัวของคุณไม่ถูกส่งออกไป/.test(APPSRC2 + COACHSRC2) });
 score('K26_pdpa_matches_system', K26, (x) => x.ok);
-// K27 · จุดยืนหลักบนหน้าแรก (ส่วน 7.2): ข้อความจาก config · ไม่เกิน 2 บรรทัด · home() แสดงจริง ไม่ hardcode
-const K27 = [], TAG = CFG.home_tagline || [];
-K27.push({ name: 'config.home_tagline = จุดยืนหลัก "แอปอื่นถามว่าคุณอยากซื้ออะไร CashFaroh ถามว่าคุณพร้อมหรือยัง" (≤ 2 บรรทัด)', ok: Array.isArray(TAG) && TAG.length >= 1 && TAG.length <= 2 && TAG.join(' ') === 'แอปอื่นถามว่าคุณอยากซื้ออะไร CashFaroh ถามว่าคุณพร้อมหรือยัง' });
-K27.push({ name: 'หน้าแรก (home) แสดง C.home_tagline ใน hero และไม่ hardcode ประโยคใน app.js', ok: /hero\(\{[^\n]*C\.home_tagline/.test(fnBody('home')) && !/แอปอื่นถามว่าคุณอยากซื้ออะไร/.test(APPSRC) });
-score('K27_home_tagline', K27, (x) => x.ok);
 // K28 · ความทนทานของ AI ฟาโรห์ (จำลองด้วย AI ปลอม ไม่เรียก Cloudflare จริง): AI Guard ใช้ไม่ได้ → ไม่ส่งคำตอบที่ยังไม่ตรวจ (fail closed)
 //        · AI ช้า/ค้าง → เซิร์ฟเวอร์ตอบด้วยโหมดสำรองภายในเวลาที่กำหนด · โควตาหมด → ข้อความโควตา + โหมดสำรอง
 const K28 = [], MARK = 'MARKER-7781 P/E คืออัตราส่วนราคาต่อกำไรต่อหุ้น';
@@ -360,6 +355,14 @@ const appView = async (profile, hash, extra = {}) => {
   v.done = () => { f.remove(); if (keep == null) localStorage.removeItem(APPKEY); else localStorage.setItem(APPKEY, keep); };
   return v;
 };
+// K27 · หน้าแรก (ส่วน 7.2 · ปรับตามเจ้าของงาน): หัวข้อหลัก + คำโปรยรองจาก config · ไม่อิงแอปอื่น · คำโปรยไม่เกิน 2 บรรทัด · home() แสดงจริง ไม่ hardcode
+const K27 = [], TAG = CFG.home_tagline || [];
+K27.push({ name: 'config: หัวข้อหลัก "เปลี่ยนเงินออมสู่ความมั่งคั่งที่ทุกคนเข้าถึงได้" + คำโปรยรอง "เริ่มสร้างความมั่งคั่งจากฐานที่พร้อมในแบบของคุณ วัดความพร้อม วางแผนทีละขั้น และต่อพีระมิดจากตัวเลขการเงินของคุณเอง" (≤ 2 บรรทัด · ไม่อิงแอปอื่น)', ok: CFG.home_headline === 'เปลี่ยนเงินออมสู่ความมั่งคั่งที่ทุกคนเข้าถึงได้' && Array.isArray(TAG) && TAG.length >= 1 && TAG.length <= 2 && TAG.join(' ') === 'เริ่มสร้างความมั่งคั่งจากฐานที่พร้อมในแบบของคุณ วัดความพร้อม วางแผนทีละขั้น และต่อพีระมิดจากตัวเลขการเงินของคุณเอง' && !/แอปอื่น/.test(CFG.home_headline + TAG.join(' ')) });
+{ const w = await appView(PER.sample.data, 'home'), h1 = w.doc.querySelector('.hero h1'), sub = w.doc.querySelector('.hero .home-sub');
+  const lh = sub ? parseFloat(w.f.contentWindow.getComputedStyle(sub).lineHeight) : 0, lines = sub ? Math.round(sub.getBoundingClientRect().height / lh) : 0;
+  K27.push({ name: `หน้าแรก (home) แสดง C.home_headline + C.home_tagline ใน hero ไม่ hardcode ใน app.js · คำโปรยรอง ${lines} บรรทัด (ต้อง ≤ 2)`, ok: /hero\(\{[^\n]*C\.home_headline[^\n]*C\.home_tagline/.test(fnBody('home')) && !!h1 && h1.textContent.includes(CFG.home_headline) && !!sub && sub.textContent.includes(TAG.join(' ')) && lines >= 1 && lines <= 2 && !/แอปอื่นถามว่าคุณอยากซื้ออะไร|เปลี่ยนเงินออมสู่ความมั่งคั่งที่ทุกคนเข้าถึงได้|ต่อพีระมิดจากตัวเลขการเงินของคุณเอง/.test(APPSRC) });
+  w.done(); }
+score('K27_home_tagline', K27, (x) => x.ok);
 // K30 · บทเรียนแบ่งตามระดับพีระมิด 8 บท: บทใหม่ผูกไฟล์ knowledge จริง + แหล่งตรงหัวไฟล์ · ป้ายแนะนำถูกกลุ่ม · ไม่มี NaN · สถานะ/คะแนน/เกณฑ์ความรู้เท่าเดิม
 const K30 = [], AL = Dd.allLessons;
 K30.push({ name: `บทเรียน ${AL.length} บท แบ่ง 3 กลุ่ม (ฐาน ${AL.filter((L) => L.level === 'base').map((L) => L.key)} · กลาง ${AL.filter((L) => L.level === 'mid').map((L) => L.key)} · ยอด ${AL.filter((L) => L.level === 'top').map((L) => L.key)})`,
