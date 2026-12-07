@@ -29,12 +29,12 @@ globalThis.CF_CONFIG = {
   // ตารางคะแนน · band: { max: x } = ≤ x · { lt: x } = < x · ไม่มีทั้งสอง = ที่เหลือทั้งหมด (ตรวจตามลำดับ)
   scoring: {
     categories: [
-      { key: 'cashflow', th: 'กระแสเงินสด', en: 'Cash Flow', max: 25 },
-      { key: 'debt', th: 'ภาระหนี้', en: 'Debt Service', max: 20 },
-      { key: 'emergency', th: 'เงินสำรองฉุกเฉิน', en: 'Liquidity', max: 25 },
-      { key: 'knowledge', th: 'ความรู้การลงทุน', en: 'Knowledge', max: 10 },
-      { key: 'horizon', th: 'ระยะเวลาที่ไม่ต้องใช้เงิน', en: 'Time Horizon', max: 10 },
-      { key: 'drawdown', th: 'พฤติกรรมเมื่อพอร์ตลด 20%', en: 'Drawdown Behavior', max: 10 },
+      { key: 'cashflow', th: 'เงินพอใช้แต่ละเดือน', en: 'กระแสเงินสด · Cash Flow', max: 25 },
+      { key: 'debt', th: 'ภาระหนี้', en: 'ผ่อนหนี้ต่อรายได้ · Debt Service', max: 20 },
+      { key: 'emergency', th: 'เงินสำรองฉุกเฉิน', en: 'สภาพคล่อง · Liquidity', max: 25 },
+      { key: 'knowledge', th: 'ความรู้การลงทุน', en: 'ควิซ · Knowledge', max: 10 },
+      { key: 'horizon', th: 'เก็บเงินไว้ได้นานแค่ไหน', en: 'ระยะเวลาลงทุน · Time Horizon', max: 10 },
+      { key: 'drawdown', th: 'ถ้าเงินลงทุนลดลง 20% จะทำอย่างไร', en: 'การรับมือตอนขาดทุน · Drawdown Behavior', max: 10 },
     ],
     // ① กระแสเงินสด 25 = อัตราส่วนการออม 15 + ความเพียงพอของรายได้ 10
     saving_ratio: { max: 15, bands: [{ max: 0, pts: 0 }, { max: 0.05, pts: 4 }, { max: 0.10, pts: 8 }, { max: 0.20, pts: 12 }, { pts: 15 }] },
@@ -125,6 +125,20 @@ globalThis.CF_CONFIG = {
   home_tagline: ['แอปอื่นถามว่าคุณอยากซื้ออะไร', 'CashFaroh ถามว่าคุณพร้อมหรือยัง'],
 
   // ความหมายของสถานะ Investing Ready (แสดงทุกหน้าที่แสดงสถานะ) · แยก "ความพร้อมทางการเงิน" ออกจาก "ความเหมาะสมในการลงทุน"
+  // ศัพท์ภาษาง่ายสำหรับมือใหม่ (คำง่ายก่อน คำเฉพาะในวงเล็บ) · ใช้ในหน้าหลัก แบบประเมิน ผลประเมิน สุขภาพการเงิน หน้าความพร้อม
+  terms: {
+    level: { preparing: 'ระดับฐาน (Preparing)', building: 'ระดับกลาง (Building)', ready: 'ระดับยอด (Investing Ready)' },
+    level_short: { preparing: 'ระดับฐาน', building: 'ระดับกลาง', ready: 'ระดับยอด' },
+    score: 'คะแนนความพร้อมลงทุน (Readiness Score)',
+    dsr: 'ผ่อนหนี้ต่อรายได้ (DSR)',
+    saving: 'เงินเหลือเก็บต่อรายได้ (อัตราการออม)',
+    liquidity: 'เงินสำรองพอใช้กี่เดือน (สภาพคล่อง)',
+    suitability: 'แบบประเมินความเสี่ยงที่รับได้ (Suitability)',
+    engine: 'สูตรคำนวณของแอป (Math Rule Engine)',
+    simulator: 'เครื่องจำลองเงินออม (Wealth Simulator)',
+    cap_prefix: 'ขึ้นได้สูงสุดระดับกลาง',
+    prep_prefix: 'อยู่ระดับฐานและเปิดโหมดปกป้อง',
+  },
   ready_meaning_text: 'Investing Ready คือ "พร้อมทางการเงินที่จะเริ่มเรียนรู้และลงทุน" ไม่ใช่ผลประเมินความเหมาะสมในการลงทุน (Suitability) ซึ่ง Trinity ต้องประเมินอีกครั้งตามกฎ ก.ล.ต.',
   certificate_not_suitability_text: 'ใบนี้ไม่ใช่ผลแบบประเมินความเหมาะสมในการลงทุน (Suitability Test)',
   // ห้ามระบุขั้นต่ำของผลิตภัณฑ์ Trinity จนกว่าทีมจะยืนยันกับ Trinity · ใช้ข้อความนี้แทน "เริ่มลงทุนได้ 100 บาท"
