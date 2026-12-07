@@ -716,7 +716,12 @@ for (const [k, v] of Object.entries(PER)) {
   w.done();
 }
 K40.push({ name: 'หน้าผลประเมินไม่แสดงแถบคะแนน 6 หมวด (เจ้าของงานสั่งซ่อน) แต่บอกระดับนี้คืออะไร + ควรทำอะไรต่อ ครบ 3 ระดับ · ยังมีการ์ด "ทำไมได้ระดับนี้" · หน้าแรกไม่มีแถบ 6 หมวด', ok: !/catBars\(/.test(fnBody('assessResult')) && /levelExplainCard\(p, st\)/.test(fnBody('assessResult')) && ['preparing', 'building', 'ready'].every((k) => Dd.levelExplain && Dd.levelExplain[k] && Dd.levelExplain[k].meaning && Dd.levelExplain[k].next && !/\d/.test(Dd.levelExplain[k].meaning + Dd.levelExplain[k].next)) && /whyCard\(p\)/.test(fnBody('assessResult')) && !/catBars\(/.test(fnBody('home')) });
-{ const w = await appView(PER.sample.data, 'health'), why = w.doc.querySelector('.why-card'), cond = why && why.querySelector('.cond-list'), tbl = why && why.querySelector('table');
+{ const w0 = await appView(PER.sample.data, 'health'), folds = [...w0.doc.querySelectorAll('details.fold')];
+  // หน้าสุขภาพแบบเปิด/ปิด (เจ้าของงานสั่ง): "ทำไมได้ระดับนี้" กับตารางเกณฑ์ ปิดไว้ก่อน มีสรุป 1 บรรทัด แตะเปิดได้
+  K40.push({ name: `หน้าสุขภาพ: กล่องเปิด/ปิด ${folds.map((d) => d.dataset.fold).join(', ')} ปิดไว้ก่อน มีสรุป · เกณฑ์ใต้เกจเปิด/ปิดได้`, ok: folds.map((d) => d.dataset.fold).join() === 'why,crit' && folds.every((d) => !d.open && /แตะดู/.test(d.querySelector('summary').innerText)) && w0.doc.querySelectorAll('details.mini-fold').length === 2 });
+  w0.done(); }
+{ const w = await appView(PER.sample.data, 'health'); w.doc.querySelectorAll('details').forEach((d) => { d.open = true; });
+  const why = w.doc.querySelector('.why-card'), cond = why && why.querySelector('.cond-list'), tbl = why && why.querySelector('table');
   const order = cond && tbl && (cond.compareDocumentPosition(tbl) & Node.DOCUMENT_POSITION_FOLLOWING);
   const condTxt = cond ? cond.innerText : '', rows = tbl ? tbl.querySelectorAll('tr').length : 0;
   K40.push({ name: `ทำไมได้ระดับนี้ (sample): เงื่อนไข ${E.levelRules(PER.sample.data).cap.length} ข้อแสดงก่อนตารางคะแนน=${!!order} · ตาราง ${rows - 2} หมวด + คะแนนรวม · ระยะทาง "${(why.innerText.match(/เพิ่มเงินสำรองอีก[^\n]*/) || [''])[0]}"`, ok: !!order && /ขึ้นได้สูงสุดระดับกลาง/.test(condTxt) && /เงินสำรองยังไม่ถึง 3 เดือน/.test(condTxt) && rows === 8 && /เพิ่มเงินสำรองอีก 24,000 บาท ให้ถึง 3 เดือน[^\n]*\(\+8 คะแนน และผ่านเรื่องเงินสำรอง\)/.test(why.innerText) });
@@ -726,7 +731,7 @@ K40.push({ name: 'หน้าผลประเมินไม่แสดง�
     ok: crits.length === 6 && [...crits].every((c) => /สูตร:/.test(c.innerText) && /เกณฑ์:/.test(c.innerText) && /ของคุณ:/.test(c.innerText)) && srcs.length === 3 && Object.values(CFG.scoring_sources).flat().every((x) => srcs.includes(x.url))
       && (ct.innerText.match(/\[ต้องยืนยัน\]/g) || []).length === Object.values(CFG.scoring_sources).flat().filter((x) => !x.publisher).length && /แนวทางทั่วไป ไม่ใช่กฎหมาย/.test(ct.innerText)
       && hr.length === CFG.hard_rules.preparing.length + CFG.hard_rules.cap_building.length && hr.filter((x) => x.classList.contains('on')).length === E.levelRules(PER.sample.data).cap.length && /15,000 บาท \+ 8,000 บาท|\(15,000 บาท \+ 8,000 บาท\)/.test(ct.innerText) });
-  K40.push({ name: 'หน้าสุขภาพไม่มี "DTI" และเกจแสดง DSR + เกณฑ์ 40%/50% + เงินสำรองเป็นเดือนของรายจ่าย + ผ่อนหนี้', ok: !/DTI/.test(w.text) && /DSR/.test(w.text) && /เกิน 40% ขึ้นได้สูงสุดระดับกลาง/.test(w.text) && /เกิน 50% อยู่ระดับฐาน/.test(w.text) && /เงินสำรองพอใช้กี่เดือน \(รายจ่าย \+ ผ่อนหนี้\)/.test(w.text) });
+  K40.push({ name: 'หน้าสุขภาพไม่มี "DTI" และเกจแสดง DSR + เกณฑ์ 40%/50% + เงินสำรองเป็นเดือนของรายจ่าย + ผ่อนหนี้', ok: !/DTI/.test(w.doc.querySelector('.screen').textContent) && /DSR/.test(w.doc.querySelector('.screen').textContent) && /เกิน 40% ขึ้นได้สูงสุดระดับกลาง/.test(w.doc.querySelector('.screen').textContent) && /เกิน 50% อยู่ระดับฐาน/.test(w.doc.querySelector('.screen').textContent) && /เงินสำรองพอใช้กี่เดือน \(รายจ่าย \+ ผ่อนหนี้\)/.test(w.doc.querySelector('.screen').textContent) });
   w.done(); }
 // โหมดปกป้อง: สาเหตุหนี้ → 1213 + คลินิกแก้หนี้ · สาเหตุงบ (ขาดดุล/ไม่มีรายได้) → แผนจัดงบ ไม่มีช่องทางแก้หนี้
 const deficit = { ...PER.A.data, income: 20000, expenses: 21000, debt: 0, unpaidCard: false, arrears: false, adequacy: 'some_short' };

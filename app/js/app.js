@@ -233,9 +233,15 @@
       <p class="tiny" style="margin:6px 0 0">ตัวเลขคำนวณจากข้อมูลของคุณโดย${esc(C.terms.engine)} · เป็นการกระทำที่ควรทำ ไม่ใช่คำแนะนำให้ซื้อผลิตภัณฑ์ใด</p></section>`;
   }
   /** "ทำไมได้ระดับนี้": เงื่อนไขที่ทำงาน (บอกก่อน) + คะแนนรายหมวด + ระยะทางถึงขั้นถัดไป (คำนวณใน E.explainStatus เท่านั้น) */
-  function whyCard(p) {
+  /** กล่องเปิด/ปิดข้อความ (หน้าสุขภาพ): หัวข้อ + สรุป 1 บรรทัด · แตะเพื่อเปิดดูรายละเอียด · จำว่าเปิดไว้ระหว่างใช้งาน */
+  const FOLD = {};
+  function fold(id, icon, title, sub, inner) {
+    return `<details class="fold card" data-fold="${id}" ${FOLD[id] ? 'open' : ''}><summary><span class="fold-ic">${icon}</span><span class="fold-t"><b>${title}</b><span class="tiny">${sub}</span></span><span class="fold-chev" aria-hidden="true">›</span></summary><div class="fold-body">${inner}</div></details>`;
+  }
+  function whyCard(p, bare = false) {
     const ex = E.explainStatus(p), lv = { preparing: C.terms.prep_prefix, cap: C.terms.cap_prefix };
-    return `<section class="card why-card" aria-label="ทำไมได้ระดับนี้"><h2><span class="glyph">𓂀</span>ทำไมได้${esc(C.terms.level[ex.status.key])}</h2>
+    const open = bare ? '<div class="why-card" aria-label="ทำไมได้ระดับนี้">' : `<section class="card why-card" aria-label="ทำไมได้ระดับนี้"><h2><span class="glyph">𓂀</span>ทำไมได้${esc(C.terms.level[ex.status.key])}</h2>`;
+    return `${open}
       ${ex.conditions.length ? `<div class="callout red small cond-list"><b>🔒 เรื่องที่ต้องแก้ก่อน (แอปดูเรื่องนี้ก่อนคะแนน)</b><ul style="margin:6px 0 0;padding-left:18px;line-height:1.6">${ex.conditions.map((c) => `<li><b>${lv[c.level]}:</b> ${esc(c.text)}</li>`).join('')}</ul></div>`
         : '<div class="callout green small cond-list">✓ ไม่ติดเงื่อนไขจำกัดระดับ ระดับมาจากคะแนนรวม</div>'}
       <div class="tbl" style="margin-top:10px"><table class="mini why"><tr><th>หมวด</th><th>ของคุณ</th><th>คะแนน</th></tr>
@@ -243,7 +249,7 @@
       <tr><td><b>คะแนนรวม</b></td><td class="tiny">${esc(C.terms.level.preparing)} &lt; ${C.status_bands.building_min} · ${esc(C.terms.level.building)} ${C.status_bands.building_min}–${C.status_bands.ready_min - 1} · ${esc(C.terms.level.ready)} ≥ ${C.status_bands.ready_min}</td><td class="num"><b>${ex.score}/100</b></td></tr></table></div>
       ${ex.next ? `<div class="callout gold small" style="margin-top:10px"><b>🧭 ทำอะไรเพิ่มจึงจะถึง${esc(ex.nextLabel)}</b><ul style="margin:6px 0 0;padding-left:18px;line-height:1.6">${ex.actions.map((a) => `<li>${esc(a.text)}</li>`).join('')}</ul></div>`
         : `<div class="callout green small" style="margin-top:10px">✓ คะแนนถึง ${C.status_bands.ready_min} และไม่ติดเงื่อนไขจำกัดระดับแล้ว (ขั้นถัดไปคือ${esc(C.terms.suitability)} กับ Trinity ตามความสมัครใจ)</div>`}
-      <p class="tiny" style="margin:6px 0 0">คำนวณโดย${esc(C.terms.engine)} ไม่ได้ให้ AI คิดเลข · <button class="link" data-go="health">ดูตารางเกณฑ์ทุกหมวด →</button></p></section>`;
+      <p class="tiny" style="margin:6px 0 0">คำนวณโดย${esc(C.terms.engine)} ไม่ได้ให้ AI คิดเลข · <button class="link" data-go="health">ดูตารางเกณฑ์ทุกหมวด →</button></p>${bare ? '</div>' : '</section>'}`;
   }
   /** ส่งต่อ Trinity ไม่ได้: บอกเหตุผล + ช่องทางช่วยเหลือ (โหมดปกป้อง) */
   function trinityBlocked(el) {
@@ -366,7 +372,7 @@
         <svg viewBox="0 0 120 70" width="120" height="70"><path d="M10 64 A50 50 0 0 1 110 64" fill="none" stroke="#FCE9C4" stroke-width="12" stroke-linecap="round"/>
         <path d="M10 64 A50 50 0 0 1 110 64" fill="none" stroke="${dsrCls === 'neg' ? '#D9452F' : dsrCls === 'warn' ? '#E8A33D' : '#12A374'}" stroke-width="12" stroke-linecap="round" stroke-dasharray="${(dsrDeg / 180) * 157} 200"/>
         <line ${tick(C.max_dti)} stroke="#3A2412" stroke-width="1.5" stroke-dasharray="3 3"/><line ${tick(dsrHigh)} stroke="#D9452F" stroke-width="1.5" stroke-dasharray="3 3"/></svg>
-        <div class="num ${dsrCls === 'warn' ? '' : dsrCls}">${m.dsrUnknown ? 'ไม่มีรายได้' : pc(m.dsr)}</div><div class="tiny">${esc(C.terms.dsr)} · ${sc.parts.debt}/${C.scoring.dsr.max} คะแนน<br>เกิน ${pc(C.max_dti)} ขึ้นได้สูงสุดระดับกลาง · เกิน ${pc(dsrHigh)} อยู่ระดับฐาน</div>
+        <div class="num ${dsrCls === 'warn' ? '' : dsrCls}">${m.dsrUnknown ? 'ไม่มีรายได้' : pc(m.dsr)}</div><div class="tiny">${esc(C.terms.dsr)} · ${sc.parts.debt}/${C.scoring.dsr.max} คะแนน</div><details class="mini-fold"><summary>เกณฑ์</summary><div class="tiny">เกิน ${pc(C.max_dti)} ขึ้นได้สูงสุดระดับกลาง · เกิน ${pc(dsrHigh)} อยู่ระดับฐาน</div></details>
         <button class="link" data-jargon="dti">ผ่อนหนี้ต่อรายได้ (DSR) คืออะไร?</button>
       </div>
       <div class="gauge">
@@ -378,21 +384,19 @@
       </div>
     </div>
     <div class="gauges" style="margin-top:10px">
-      <div class="gauge"><div class="num ${m.saving_rate >= C.min_saving_rate ? 'pos' : ''}">${m.noIncome ? 'ไม่มีรายได้' : pc(m.saving_rate)}</div><div class="tiny">${esc(C.terms.saving)} · ${sc.sub.saving}/${C.scoring.saving_ratio.max} คะแนน · ต่ำกว่า ${pc(C.min_saving_rate)} ขึ้นได้สูงสุดระดับกลาง</div></div>
+      <div class="gauge"><div class="num ${m.saving_rate >= C.min_saving_rate ? 'pos' : ''}">${m.noIncome ? 'ไม่มีรายได้' : pc(m.saving_rate)}</div><div class="tiny">${esc(C.terms.saving)} · ${sc.sub.saving}/${C.scoring.saving_ratio.max} คะแนน</div><details class="mini-fold"><summary>เกณฑ์</summary><div class="tiny">ต่ำกว่า ${pc(C.min_saving_rate)} ขึ้นได้สูงสุดระดับกลาง</div></details></div>
       <div class="gauge"><div class="num">${st.score}</div><div class="tiny">คะแนนความพร้อม · <span class="st-${st.key}">${esc(C.terms.level[st.key])}</span></div></div>
     </div>
     ${levelNote(p, st, 'margin:8px 2px 0', false)}
 
-    ${whyCard(p)}
-
-    <h2 class="sec-title"><span class="glyph">𓂀</span>ตารางเกณฑ์ 100 คะแนน 6 หมวด</h2>
-    <section class="card crit-table">
+    ${fold('why', '🔒', `ทำไมได้${esc(C.terms.level_short[st.key])}`, st.rules.preparing.length + st.rules.cap.length ? `มี ${st.rules.preparing.length + st.rules.cap.length} เรื่องที่ต้องแก้ก่อน · แตะดู` : 'ไม่ติดเรื่องไหน · แตะดูคะแนนรายหมวด', whyCard(p, true))}
+    ${fold('crit', '📊', 'ตารางเกณฑ์ 100 คะแนน 6 หมวด', 'สูตร เกณฑ์ และแหล่งอ้างอิง · แตะดู', `<div class="crit-table">
       ${crit.map((c) => `<div class="crit"><span class="badge ${c.state}">${c.got}/${c.max}</span><div><div class="t">${esc(c.name)} <small class="muted">${esc(c.en)}</small></div>
         <div class="d"><b>สูตร:</b> ${esc(c.formula)}</div><div class="d"><b>เกณฑ์:</b> ${esc(c.rule)}</div><div class="d"><b>ของคุณ:</b> ${esc(c.value)}</div>
         ${(C.scoring_sources[c.id] || []).map((x) => `<div class="d src">📚 ${esc(x.text)} · ${x.publisher ? esc(x.publisher) : `<span class="neg">${esc(C.sources_unverified_text)}</span>`} <a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">ดูหน้าเว็บ</a> · ${esc(C.sources_note)}</div>`).join('') || `<div class="d src muted">เกณฑ์ของ CashFaroh (ตั้งค่าใน config.js)</div>`}</div></div>`).join('')}
       <h3 style="margin:14px 0 6px;font-size:15px">เงื่อนไขจำกัดระดับ (ตรวจก่อนคะแนน)</h3>
       <ul class="hard-rules small">${[['preparing', C.terms.prep_prefix], ['cap', C.terms.cap_prefix]].map(([lv, th]) => (lv === 'preparing' ? C.hard_rules.preparing : C.hard_rules.cap_building).map((r) => { const on = st.rules[lv].some((x) => x.id === r.id); return `<li class="${on ? 'on' : ''}">${on ? '✕' : '✓'} <b>${th}:</b> ${esc(E.ruleLabel(r, p))}${on ? ' ← ของคุณติดข้อนี้' : ''}</li>`; }).join('')).join('')}</ul>
-    </section>
+    </div>`)}
 
     <section class="callout gold">
       <b>🧭 ควรเริ่มจาก: ${esc(pl.steps[0]?.title || 'ทำ Suitability')}</b><br>${esc(pl.steps[0]?.detail || '')}
@@ -1526,6 +1530,7 @@
   }
 
   /* =================== Events =================== */
+  $app.addEventListener('toggle', (e) => { const d = e.target; if (d.dataset && d.dataset.fold) FOLD[d.dataset.fold] = d.open; }, true);
   $app.addEventListener('click', (e) => {
     const t = e.target.closest('[data-qwhy],[data-go],[data-act],[data-ask],[data-why],[data-jargon],[data-fund],[data-qo],[data-qm],[data-ftype],[data-extra],[data-ret],[data-persona],[data-suit],[data-lq],[data-pq],[data-lesson],[data-dcat],[data-room],[data-rq],[data-cls],[data-layer],[data-cguess],[data-xstart],[data-xgo],[data-xfin],[data-xclose],[data-xclip],[data-xpick],[data-xscam]');
     if (!t) return;
