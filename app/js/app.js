@@ -272,7 +272,7 @@
     const grid = [
       ['assess', '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></svg>', 'ประเมินใหม่', due == null ? `${D.questions.length} ข้อ · ประมาณ ${assessMinutes()} นาที` : (due === 0 ? 'ถึงเวลาประเมินใหม่แล้ว' : `ครั้งถัดไปอีก ${due} วัน`), 'ig-gold'],
       ['mylevel', '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4h6v3H9z"/><path d="M8.5 12l2 2 4-4"/><path d="M8.5 17h7"/></svg>', 'สิ่งที่ควรทำต่อ', `${plan.length} ข้อสำหรับคุณ`, 'ig-orange'],
-      ['learn', I.book, 'บทเรียน', 'เรียนทีละบท สั้นๆ', 'ig-green'],
+      ['discover', I.book, 'บทเรียน', 'ห้องเรียน + ควิซความรู้', 'ig-green'],
       ['ready', '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4"/><path d="M12 13v4M8.5 20h7M10 17h4"/></svg>', 'เปิดบัญชี', 'ขั้นตอนก่อนลงทุนจริง', 'ig-lapis'],
     ];
     return `${hero({ title: `<span class="home-headline">${C.home_headline_lines.map((t) => `<span class="hl-line">${esc(t)}</span>`).join('')}</span>`, art: true, cls: 'home-hero' })}
@@ -560,7 +560,7 @@
         <button class="btn btn-gold" data-act="qnext" id="qnext" ${pr.pageOk ? '' : 'disabled'}>${last ? 'ดูผลลัพธ์ ✓' : 'หน้าถัดไป →'}</button>
       </div>
       <p class="tiny q-need" style="text-align:center;margin-top:8px" ${pr.pageOk ? 'hidden' : ''}>${keys.length > 1 ? `ตอบให้ครบ ${keys.length} ข้อในหน้านี้ก่อน จึงไปหน้าถัดไปได้` : 'ตอบข้อนี้ก่อน จึงดูผลลัพธ์ได้'}</p>
-      <p class="tiny" style="text-align:center;margin-top:12px">${pr.total} ข้อ ${pages} หน้า ใช้เวลาประมาณ ${Math.ceil((pr.total * D.SECONDS_PER_QUESTION) / 60)} นาที · ควิซความรู้อยู่ในหน้าบทเรียน · ${esc(C.terms.suitability)} ทำเมื่อถึง${esc(C.terms.level_short.ready)}</p>`;
+      <p class="tiny" style="text-align:center;margin-top:12px">${pr.total} ข้อ ${pages} หน้า ใช้เวลาประมาณ ${Math.ceil((pr.total * D.SECONDS_PER_QUESTION) / 60)} นาที · ควิซความรู้อยู่ในห้องเรียนของฉัน (แท็บลงทุน) · ${esc(C.terms.suitability)} ทำเมื่อถึง${esc(C.terms.level_short.ready)}</p>`;
   }
   /** อัปเดตแถบความคืบหน้า/ปุ่มถัดไป โดยไม่วาดหน้าใหม่ (ระหว่างพิมพ์ตัวเลข ช่องกรอกไม่หลุดโฟกัส) */
   function assessPatch() {
@@ -629,7 +629,7 @@
       ${planCard(p)}
       <section class="card"><h2><span class="glyph">𓉴</span>เริ่มเล็ก โตตามฐาน</h2>
         <p class="small" style="margin:0">ขั้นที่แนะนำตอนนี้: <b>${rec.th}</b> (กองทุนความเสี่ยงไม่เกินระดับ ${rec.max_risk}) · ${esc(rec.desc)}</p></section>
-      ${p.quizCorrect == null || p.quizCorrect < C.quiz_pass ? `<section class="callout lapis small"><b>📚 ควิซความรู้ 5 ข้อ</b> ย้ายไปอยู่ในหน้าบทเรียนแล้ว ${p.quizCorrect == null ? 'ยังไม่ได้ทำ' : `ล่าสุดถูก ${p.quizCorrect}/${C.quiz_total}`} · ต้องผ่านจึงจะถึง${esc(C.terms.level.ready)}<br><button class="btn btn-lapis btn-sm" style="margin-top:8px" data-go="learn">ไปหน้าบทเรียน →</button></section>` : ''}
+      ${p.quizCorrect == null || p.quizCorrect < C.quiz_pass ? `<section class="callout lapis small"><b>📚 ควิซความรู้ 5 ข้อ</b> อยู่ในห้องเรียนของฉัน (แท็บลงทุน) ${p.quizCorrect == null ? 'ยังไม่ได้ทำ' : `ล่าสุดถูก ${p.quizCorrect}/${C.quiz_total}`} · ต้องผ่านจึงจะถึง${esc(C.terms.level.ready)}<br><button class="btn btn-lapis btn-sm" style="margin-top:8px" data-go="learn">ไปหน้าบทเรียน →</button></section>` : ''}
       ${p.horizon === 'lt1' ? '<div class="callout gold small">💡 เป้าหมายของคุณต้องใช้เงินภายใน 1 ปี แนะนำให้ "ออม" ในที่ความเสี่ยงต่ำและถอนได้ทันทีแทนการลงทุน</div>' : ''}
       <div class="grid2" style="margin-top:12px">
         <button class="btn btn-ghost" data-go="health">ดูรายละเอียด</button>
@@ -651,13 +651,13 @@
         ${q.options.map(([k, l]) => `<button class="opt ${a == null ? '' : k === q.answer ? 'ok' : k === a ? 'bad' : ''}" ${attr}="${q.key}" data-la="${k}" ${a != null ? 'disabled' : ''}><span class="rd"></span>${l}</button>`).join('')}
         ${a != null ? `<div class="callout ${a === q.answer ? 'green' : 'lapis'} small">${a === q.answer ? '✓ ถูกต้อง' : '✕ ยังไม่ถูก'} · ${q.explain}${q.jargon ? ` <button class="link" data-jargon="${q.jargon}">📖 Jargon Buster</button>` : ''}</div>` : ''}`; };
     const lessonCard = (L) => { const q = L.practice ? D.practiceQuiz.find((x) => x.key === L.quizKey) : quizOf(L.quizKey); return `<section class="card lesson" id="lesson-${L.key}" data-level="${L.level}">
-        <div class="q-sec">บทที่ ${L.key.slice(1)} · ⏱ 1 นาที · ${L.practice ? '<span class="pill">แบบฝึก ไม่นับเกณฑ์</span>' : '<span class="pill building">นับเกณฑ์ความรู้</span>'}</div>
+        <div class="q-sec">บทที่ ${L.key.slice(1)} · ⏱ 1 นาที</div>
         <h2 style="margin:2px 0 8px">${L.icon} ${esc(L.title)}</h2>
         ${L.body(n, b).map((t) => `<p class="small" style="margin:0 0 8px;line-height:1.7">${esc(t)}</p>`).join('')}
         ${L.help ? helpLinks() : ''}
         ${L.check ? `<a class="btn btn-ghost btn-sm" style="margin:0 0 8px" href="${esc(L.check.href)}" target="_blank" rel="noopener noreferrer">${esc(L.check.text)}</a>` : ''}
         <details class="tiny lesson-src"><summary>📚 แหล่งอ้างอิง (${L.sources.length})</summary><ul style="margin:4px 0 0 18px;padding:0;line-height:1.6">${L.sources.map(srcLi).join('')}</ul><div class="muted" style="margin-top:4px">สรุปจากคลังความรู้ CashFaroh: ${esc(L.kb.replace(/\.md$/, '').replace(/^\d+-/, '').replace(/-/g, ' '))}</div></details>
-        ${q ? (L.practice ? quizBlock(q, pa, 'data-pq', 'ควิซแบบฝึก (ไม่นับเกณฑ์ความรู้)') : quizBlock(q, qa, 'data-lq', 'ควิซท้ายบท · นับเกณฑ์ความรู้')) : ''}</section>`; };
+      </section>`; };
     const order = [lv.level, ...lv.order.filter((k) => k !== lv.level)];
     const groups = order.map((k) => { const G = D.lessonGroups[k], list = D.allLessons.filter((L) => L.level === k), rec = k === lv.level;
       return `<div class="lesson-group ${rec ? 'rec' : ''}" data-group="${k}">
@@ -665,10 +665,8 @@
         <div class="group-meta tiny">${list.length} บท${rec ? ' · <span class="pill ready rec-badge">แนะนำสำหรับระดับคุณ</span>' : ''}</div>
         ${list.map(lessonCard).join('')}</div>`; }).join('');
     return `${hero({ eyebrow: 'บทเรียน · LEARN', title: 'บทเรียน 1 นาที', sub: `${D.allLessons.length} บท แบ่งตามระดับพีระมิด ใช้ตัวเลขของคุณเป็นตัวอย่าง · เปิดอ่านได้ทุกบท`, back: 'home' })}
-      <section class="callout lapis small" aria-label="เกณฑ์ความรู้"><b>📏 เกณฑ์ความรู้ใช้ควิซ ${D.lessons.length} บทเดิม ผ่าน ${C.quiz_pass}/${C.quiz_total}</b><br>บทที่ ${D.baseLessons.map((L) => L.key.slice(1)).join(', ')} เป็นแบบฝึก ไม่นับในเกณฑ์ · กลุ่มที่ติดป้าย "แนะนำสำหรับระดับคุณ" อยู่ด้านบน (สถานะ ${esc(E.status(p).label)}) กลุ่มอื่นเปิดอ่านได้ตามปกติ</section>
-      <h2 class="sec-title"><span class="glyph">𓂀</span>ความคืบหน้า ${done == null ? `· ตอบแล้ว ${quiz.filter((q) => qa[q.key] != null).length}/${C.quiz_total} · ผ่าน ${lessonsPassed(p).length} บท${p.quizCorrect != null ? ` <span class="tiny">(ผลควิซล่าสุด ${p.quizCorrect}/${C.quiz_total} ยังใช้เป็นเกณฑ์จนกว่าจะตอบครบรอบใหม่)</span>` : ''}` : `· ถูก ${done}/${C.quiz_total} ${done >= C.quiz_pass ? '<span class="pill ready">ผ่าน</span>' : '<span class="pill building">ยังไม่ผ่าน</span>'}`}</h2>
+      <section class="callout lapis small learn-quiz-moved" aria-label="ควิซความรู้"><b>📚 ควิซความรู้ ${C.quiz_total} ข้อ (นับเกณฑ์ความรู้ ผ่าน ${C.quiz_pass}/${C.quiz_total})</b> อยู่ที่แท็บลงทุน › ห้องเรียนของฉัน ${p.quizCorrect == null ? '· ยังไม่ได้ทำ' : `· ล่าสุดถูก ${p.quizCorrect}/${C.quiz_total}`}<div style="margin-top:8px"><button class="btn btn-lapis btn-sm" data-go="discover">ไปทำควิซในห้องเรียน →</button></div></section>
       ${groups}
-      ${Object.keys(qa).length || Object.keys(pa).length ? '<button class="btn btn-ghost btn-block" data-act="quiz-reset">ทำควิซใหม่</button>' : ''}
       <section class="card"><h2><span class="glyph">𓏛</span>ศัพท์ที่ควรรู้</h2>
         <div class="chips">${['risk', 'diversify', 'nav', 'equity', 'bond', 'inflation', 'fee', 'dca', 'emergency', 'dti', 'factsheet', 'suitability'].map((k) => `<button class="jargon-chip" data-jargon="${k}">${D.jargon[k].word}</button>`).join('')}</div></section>
       <p class="tiny" style="text-align:center;margin-top:10px">ตัวเลขในบทเรียนคำนวณจากข้อมูลของคุณโดย Math Rule Engine · อัตราที่เป็นตัวเลขสมมติระบุไว้ในบท · ใช้เพื่อการเรียนรู้</p>`;
@@ -1011,6 +1009,19 @@
     }).join('');
   }
   /** บันได 8 ขั้น: เขียว = เปิดแล้ว · เทา+กุญแจ = ล็อก (แตะเพื่อปลดล็อกเอง) · ✓ = ผ่านควิซขั้นนั้น */
+  /** ควิซความรู้ 5 ข้อ (นับเกณฑ์ความรู้ · ย้ายจากหน้าบทเรียนมาไว้ใต้ห้องเรียนของฉัน) · คิดคะแนนด้วย E.quizScore เหมือนเดิม */
+  function knowledgeQuiz(p) {
+    const qa = p.quizAnswers || {}, quiz = D.lessonQuiz, answered = quiz.filter((q) => qa[q.key] != null).length;
+    const sub = p.quizCorrect == null ? `ตอบแล้ว ${answered}/${C.quiz_total} · แตะเพื่อทำ` : `ล่าสุดถูก ${p.quizCorrect}/${C.quiz_total}${p.quizCorrect >= C.quiz_pass ? ' · ผ่านแล้ว ✓' : ' · แตะเพื่อทำใหม่'}`;
+    return fold('quiz', '📝', `ควิซความรู้ ${C.quiz_total} ข้อ`, sub, `<div class="knowledge-quiz" id="knowledge-quiz" aria-label="ควิซความรู้">
+      <p class="small" style="margin:0">นับเป็นคะแนนหมวดความรู้ · ต้องถูก ${C.quiz_pass}/${C.quiz_total} ข้อขึ้นไปจึงขึ้น${esc(C.terms.level_short.ready)}ได้ · ${p.quizCorrect == null ? `ตอบแล้ว ${answered}/${C.quiz_total}` : `ล่าสุดถูก ${p.quizCorrect}/${C.quiz_total}${p.quizCorrect >= C.quiz_pass ? ' ✓ ผ่านแล้ว' : ''}`}</p>
+      ${quiz.map((q, n) => { const a = qa[q.key]; return `<div class="q-sec" style="margin-top:14px">ข้อ ${n + 1}</div><div class="q-title" style="font-size:16px">${q.q}</div>
+        ${q.options.map(([kk, l]) => `<button class="opt ${a == null ? '' : kk === q.answer ? 'ok' : kk === a ? 'bad' : ''}" data-lq="${q.key}" data-la="${kk}" ${a != null ? 'disabled' : ''}><span class="rd"></span>${l}</button>`).join('')}
+        ${a != null ? `<div class="callout ${a === q.answer ? 'green' : 'lapis'} small">${a === q.answer ? '✓ ถูกต้อง' : '✕ ยังไม่ถูก'} · ${q.explain}${q.jargon ? ` <button class="link" data-jargon="${q.jargon}">📖 Jargon Buster</button>` : ''}</div>` : ''}`; }).join('')}
+      ${answered ? '<button class="btn btn-ghost btn-block" style="margin-top:12px" data-act="quiz-reset">ทำควิซใหม่</button>' : ''}
+    </div>`);
+  }
+
   function roomLadder(p) {
     const open = roomOpen(p), base = E.classroomOpenLevel(p), st = E.status(p);
     const next = ROOM.levels.find((L) => L.n <= open && !S.room.done[L.n]);
@@ -1076,6 +1087,7 @@
       return `${hero({ eyebrow: '03 · SMART INVESTMENT DISCOVERY', title: 'เรียนรู้การลงทุน', sub: 'เลือกหมวดที่อยากรู้ แตะแล้วเห็นเฉพาะเรื่องนั้น' })}
       ${protectNote(E.status(p))}
       ${roomLadder(p)}
+      ${knowledgeQuiz(p)}
       <h2 class="sec-title"><span class="glyph">𓉐</span>เรียนรู้ตามหมวด</h2>
       <section class="card invest-grid-card" aria-label="หมวดการลงทุน"><div class="invest-grid">${D.investTopics.map((x) => `<button class="invest-tile" data-dcat="${x.key}"><span class="ic">${x.icon}</span><b>${esc(x.title)}</b><span class="tiny">${esc(x.sub)}</span></button>`).join('')}</div></section>
       <h2 class="sec-title"><span class="glyph">𓉴</span>เริ่มเล็ก โตตามฐาน</h2>

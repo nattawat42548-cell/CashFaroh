@@ -72,7 +72,7 @@ globalThis.CF_CONFIG = {
       { id: 'saving_low', field: 'saving_ratio', op: '<', ref: 'min_saving_rate', fmt: 'pct', th: 'ออมได้ต่ำกว่า {t} ของรายได้' },
       { id: 'dsr_over', field: 'dsr', op: '>', ref: 'max_dti', fmt: 'pct', th: 'ผ่อนหนี้เกิน {t} ของรายได้' },
       { id: 'unpaid_card', field: 'unpaidCard', op: '==', value: true, th: 'จ่ายบัตรเครดิตหรือสินเชื่อไม่เต็มจำนวน' },
-      { id: 'quiz', field: 'quiz', op: '<', ref: 'quiz_pass', fmt: 'quiz', th: 'ควิซในหน้าบทเรียนยังไม่ผ่าน {t}' },
+      { id: 'quiz', field: 'quiz', op: '<', ref: 'quiz_pass', fmt: 'quiz', th: 'ควิซความรู้ (ห้องเรียนของฉัน) ยังไม่ผ่าน {t}' },
       { id: 'horizon_short', field: 'horizon_years', op: '<', ref: 'min_horizon_years', fmt: 'years', th: 'ต้องใช้เงินภายใน {t}' },
       { id: 'mostly_short', field: 'adequacy', op: '==', value: 'mostly_short', th: 'รายได้ส่วนใหญ่ไม่พอใช้จ่าย' },
     ],

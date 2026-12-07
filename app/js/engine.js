@@ -211,7 +211,7 @@
       row('knowledge', {
         formula: `ควิซบทเรียน ถูก x/${C.quiz_total} × ${S.knowledge.max}`, todo: p.quizCorrect == null,
         rule: `ยังไม่ทำ = 0 · ถูก ${C.quiz_pass}/${C.quiz_total} ขึ้นไปจึงไม่ติดเงื่อนไขความรู้`,
-        value: p.quizCorrect == null ? 'ยังไม่ได้ทำควิซในหน้าบทเรียน' : `ถูก ${p.quizCorrect}/${C.quiz_total}`,
+        value: p.quizCorrect == null ? 'ยังไม่ได้ทำควิซความรู้ในห้องเรียนของฉัน' : `ถูก ${p.quizCorrect}/${C.quiz_total}`,
       }),
       row('horizon', {
         formula: 'ระยะเวลาที่เงินก้อนนี้ไม่ต้องนำมาใช้ (แบบประเมินข้อ 7)', todo: !p.horizon,
@@ -373,8 +373,8 @@
       const sim = simulate({ monthly, annualReturn: C.sim.annual_return, years: C.sim.years });
       const s = stressTest(p, opts), j = s.jobLoss, c = s.crash;
       return [
-        { key: 'learn', title: 'เรียนรู้การลงทุน', go: 'learn',
-          detail: `อ่านบทเรียน 1 นาทีและทำควิซให้ได้ ${C.quiz_pass}/${C.quiz_total} ข้อ (${p.quizCorrect == null ? 'ยังไม่ได้ทำ' : `ล่าสุดถูก ${p.quizCorrect}/${C.quiz_total}`})` },
+        { key: 'learn', title: 'เรียนรู้การลงทุน', go: 'discover',
+          detail: `เรียนในห้องเรียนของฉัน (แท็บลงทุน) และทำควิซความรู้ให้ได้ ${C.quiz_pass}/${C.quiz_total} ข้อ (${p.quizCorrect == null ? 'ยังไม่ได้ทำ' : `ล่าสุดถูก ${p.quizCorrect}/${C.quiz_total}`})` },
         { key: 'simulate', title: 'ลองจำลองการลงทุนก่อนใช้เงินจริง', go: 'sim',
           detail: `จำลองออมเดือนละ ${baht(monthly)} (เงินเหลือของคุณ) ${C.sim.years} ปี ที่ผลตอบแทนสมมติ ${pct(C.sim.annual_return)}/ปี ≈ ${baht(sim.end)} ใน${C.terms.simulator} (ตัวเลขสมมติ ผลจริงอาจต่างไป)` },
         { key: 'risk', title: 'ศึกษาความเสี่ยง', go: 'sim',
@@ -471,7 +471,7 @@
       actions.push({ key: 'dsr', text: `ลดยอดผ่อนต่อเดือนลง ${baht(cut)} (จาก ${baht(m.debt)} เหลือ ${baht(m.debt - cut)}) ให้ DSR ไม่เกิน ${pct(C.max_dti)}${plus(gain({ ...p, debt: m.debt - cut }), 'ภาระหนี้')}`, cut });
     }
     if (ids.has('unpaid_card')) actions.push({ key: 'card', text: `จ่ายบัตรเครดิต/สินเชื่อให้เต็มจำนวนทุกเดือน${plus(gain({ ...p, unpaidCard: false }), 'หนี้บัตร')}` });
-    if (ids.has('quiz')) actions.push({ key: 'knowledge', text: `ทำควิซในหน้าบทเรียนให้ถูกอย่างน้อย ${C.quiz_pass}/${C.quiz_total} ข้อ${plus(gain({ ...p, quizCorrect: Math.max(C.quiz_pass, +p.quizCorrect || 0) }), 'ความรู้')}` });
+    if (ids.has('quiz')) actions.push({ key: 'knowledge', text: `ทำควิซความรู้ในห้องเรียนของฉัน (แท็บลงทุน) ให้ถูกอย่างน้อย ${C.quiz_pass}/${C.quiz_total} ข้อ${plus(gain({ ...p, quizCorrect: Math.max(C.quiz_pass, +p.quizCorrect || 0) }), 'ความรู้')}` });
     if (ids.has('horizon_short')) actions.push({ key: 'goal', text: `เงินที่ต้องใช้ภายใน ${C.min_horizon_years} ปี ควรอยู่ในที่ความเสี่ยงต่ำ · การลงทุนเริ่มได้เมื่อมีเงินที่ไม่ต้องใช้อย่างน้อย ${C.min_horizon_years} ปี (ตอบแบบประเมินข้อ 7 ใหม่เมื่อเป้าหมายเปลี่ยน)` });
     if (ids.has('mostly_short')) actions.push({ key: 'adequacy', text: `จัดงบให้รายได้พอใช้เกือบทุกเดือน แล้วตอบแบบประเมินข้อ 5 ใหม่${plus(gain({ ...p, adequacy: 'some_short' }), 'ความเพียงพอของรายได้')}` });
     scoreLever(B.ready_min);
@@ -489,7 +489,7 @@
       debt: 'โทรถามเงื่อนไขรีไฟแนนซ์หนี้ก้อนที่ดอกสูงสุด',
       emergency: `แยกบัญชีเงินสำรองฉุกเฉิน แล้วตั้งโอนเข้า${payday}`,
       saving: `ตั้งเป้าออมอย่างน้อย ${pct(C.min_saving_rate)} ของรายได้ แล้วจดว่าสัปดาห์นี้ออมได้เท่าไร`,
-      learn: 'ทำควิซ 5 ข้อในหน้าบทเรียน',
+      learn: 'ทำควิซความรู้ 5 ข้อในห้องเรียนของฉัน (แท็บลงทุน)',
       'short-goal': 'แยกบัญชีเงินเป้าหมายระยะสั้นออกจากเงินใช้จ่าย',
       suitability: `ทำ${C.terms.suitability}`,
       discover: 'เปรียบเทียบกองทุน 2 กองในเมนูลงทุน → กองทุนรวม',
@@ -519,7 +519,7 @@
     return product.risk <= lvl;
   }
 
-  /** ควิซในหน้าบทเรียน: นับข้อที่ตอบถูก (ตอบไม่ครบ → null) */
+  /** ควิซความรู้ (ห้องเรียนของฉัน): นับข้อที่ตอบถูก (ตอบไม่ครบ → null) */
   function quizScore(answers, quiz) {
     if (!answers || quiz.some((q) => answers[q.key] == null)) return null;
     return quiz.filter((q) => answers[q.key] === q.answer).length;

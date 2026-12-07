@@ -400,11 +400,18 @@ for (const [k, pd] of [...Object.entries(PER).map(([k, v]) => [k, v.data]), ['sa
   const rec = [...v.doc.querySelectorAll('.lesson-group.rec')].map((g) => g.dataset.group), badge = v.doc.querySelectorAll('.rec-badge').length;
   const want = CFG.lesson_levels.by_status[E.status(pd).key], cards = v.doc.querySelectorAll('.lesson').length;
   const l7help = !!v.doc.querySelector('#lesson-L7 a[href^="tel:1213"]') && /คลินิกแก้หนี้/.test((v.doc.querySelector('#lesson-L7') || {}).innerText || '');
-  const bad = /NaN|undefined|Infinity/.test(v.text), crit = /เกณฑ์ความรู้ใช้ควิซ 5 บทเดิม ผ่าน 4\/5/.test(v.text);
-  K30.push({ name: `หน้าบทเรียน ${k}: ${cards} บท · ลำดับกลุ่ม ${groups.map((g) => GROUP_TH[g]).join('→')} · ป้ายแนะนำ ${rec.map((g) => GROUP_TH[g])} · L7 มีช่องทางช่วยเหลือ=${l7help} · NaN/undefined=${bad}`,
+  const bad = /NaN|undefined|Infinity/.test(v.text), crit = !!v.doc.querySelector('.learn-quiz-moved [data-go="discover"]') && !v.doc.querySelector('[data-lq],[data-pq],[data-act="quiz-reset"]'); // ควิซย้ายไปห้องเรียนของฉัน (เจ้าของงานสั่ง)
+  K30.push({ name: `หน้าบทเรียน ${k}: ${cards} บท · ลำดับกลุ่ม ${groups.map((g) => GROUP_TH[g]).join('→')} · ป้ายแนะนำ ${rec.map((g) => GROUP_TH[g])} · L7 มีช่องทางช่วยเหลือ=${l7help} · ไม่มีควิซ มีปุ่มไปควิซในห้องเรียน=${crit} · NaN/undefined=${bad}`,
     ok: cards === 8 && groups[0] === want && rec.length === 1 && rec[0] === want && badge === 1 && groups.length === 3 && l7help && !bad && crit });
   v.done();
 }
+{ const v = await appView({ ...PER.sample.data, quizCorrect: null, quizAnswers: {} }, 'discover', { discover: { cat: null } }), win = v.f.contentWindow;
+  const fq = v.doc.querySelector('details[data-fold="quiz"]'), closed = !!fq && !fq.open; if (fq) fq.open = true;
+  const kq = v.doc.querySelector('#knowledge-quiz'), ladder = v.doc.querySelector('.room-ladder, [class*="room"]'), n0 = kq ? new Set([...kq.querySelectorAll('[data-lq]')].map((x) => x.dataset.lq)).size : 0;
+  for (const q of Dd.lessonQuiz) { const bt0 = v.f.contentDocument.querySelector(`[data-lq="${q.key}"][data-la="${q.answer}"]`); if (bt0) bt0.click(); await new Promise((r) => setTimeout(r, 120)); }
+  const pr = JSON.parse(win.localStorage.getItem(APPKEY)).profile;
+  K30.push({ name: `ควิซความรู้ย้ายไปห้องเรียนของฉัน (แท็บลงทุน · กล่องเปิด/ปิด ปิดไว้ก่อน=${closed}): ${n0} ข้อ · ตอบถูกครบ → quizCorrect=${pr.quizCorrect} (เกณฑ์ ${CFG.quiz_pass}/${CFG.quiz_total} เท่าเดิม)`, ok: closed && !!kq && n0 === CFG.quiz_total && pr.quizCorrect === CFG.quiz_total && E.status({ ...PER.C.data, quizCorrect: pr.quizCorrect }).key === 'ready' && !/NaN|undefined/.test(v.text) });
+  v.done(); }
 { const v = await appView(PER.B.data, 'mylevel'), links = [...v.doc.querySelectorAll('[data-lesson]')].map((x) => x.dataset.lesson);
   K30.push({ name: `แผน 3 ข้อ Preparing (persona B) ชี้บทระดับฐาน: ${links.join(', ')}`, ok: links.includes('L6') && links.includes('L7') }); v.done(); }
 { const v = await appView(PER.sample.data, 'mylevel'), links = v.doc.querySelectorAll('[data-lesson]').length;
@@ -777,7 +784,7 @@ for (const [nm, pd, page] of [['C (ระดับยอด) หน้าระ�
 // หน้าหลักแบบเรียบ (เจ้าของงานสั่ง รอบ 3): การ์ดสรุปบอกความหมายระดับสั้น · ป้ายระดับแตะไปหน้า "แต่ละระดับคืออะไร" · ไม่มีการ์ดทิปฟรีแลนซ์ซ้ำ (อยู่หน้าสุขภาพ) · ไม่มีแถบซ้ำ · ช่องฟังก์ชัน 2x2 (ไม่ซ้ำแถบเมนูล่าง) ไปหน้าที่มีอยู่จริง
 for (const [k, v] of Object.entries(PER)) {
   const w = await appView(v.data, 'home'), st = E.status(v.data), card = w.doc.querySelector('.home-status'), igs = [...w.doc.querySelectorAll('.icon-grid.big .ig')].map((x) => x.dataset.go);
-  const routes = ['assess', 'mylevel', 'learn', 'ready'], pill = card && card.querySelector('.pill-go[data-go="levels"]');
+  const routes = ['assess', 'mylevel', 'discover', 'ready'], pill = card && card.querySelector('.pill-go[data-go="levels"]');
   K40.push({ name: `หน้าหลักแบบเรียบ persona ${k}: การ์ดสรุป "${card ? card.querySelector('.hs-mean').innerText : '-'}" · ป้ายระดับแตะได้ · ช่อง 2x2 ${igs.length} ช่อง · ไม่มีแถบ (สิ่งที่ควรทำต่อ/เงินสำรอง)/ทิปซ้ำ`, ok: !!card && !!pill && card.innerText.includes(Dd.levelExplain[st.key].meaning) && !/ดูว่าทำไมได้ระดับนี้/.test(w.text) && !w.doc.querySelector('.chip-bar') && !w.doc.querySelector('.irregular-tip') && igs.join() === routes.join() && !w.doc.querySelector('.plan3') && !/NaN|undefined/.test(w.text) });
   w.done();
 }
