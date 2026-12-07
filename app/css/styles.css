@@ -829,3 +829,9 @@ details.mini-fold[open] > summary::after { content: ' ▴'; }
 .q-card .q-num:empty, .q-card:not(.done) .q-num { display: none; }
 .q-card.done .q-num { display: flex; justify-content: flex-end; height: 0; overflow: visible; }
 .typing-note { font-size: 12px; color: var(--ink-2); margin-top: 6px; line-height: 1.5; }
+/* แถบเลื่อนแนวตั้งหน้าแชท (AI ฟาโรห์) · พื้นที่แตะกว้าง 18px แต่เส้นที่เห็นกว้าง 6px */
+.chat-rail { position: absolute; right: 2px; top: 14px; bottom: calc(var(--nav-h) + 78px); width: 18px; z-index: 6; touch-action: none; cursor: pointer; }
+.chat-rail::before { content: ''; position: absolute; top: 0; bottom: 0; left: 6px; width: 6px; border-radius: 6px; background: rgba(168, 138, 104, .18); }
+.chat-thumb { position: absolute; top: 0; left: 6px; width: 6px; border-radius: 6px; background: var(--gold); opacity: .85; }
+.chat-rail.drag .chat-thumb, .chat-rail:hover .chat-thumb { opacity: 1; left: 5px; width: 8px; }
+.chat-rail.off { display: none; }

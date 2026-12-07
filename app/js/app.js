@@ -1541,10 +1541,43 @@
     const showNav = route !== 'assess';
     // อยู่หน้าเดิม (กดปุ่ม เปิด/ปิดแผ่นข้อมูล ติ๊กช่อง) → คงตำแหน่งเลื่อนไว้ ไม่เด้งกลับด้านบน · เปลี่ยนหน้า → go() เลื่อนไปบนสุดเอง
     const old = route === renderedRoute ? document.querySelector('.screen') : null, y = old ? old.scrollTop : 0;
-    $app.innerHTML = `<main class="screen" data-route="${route}">${fn()}</main>${showNav ? nav() : ''}${sheetHTML()}`;
+    $app.innerHTML = `<main class="screen" data-route="${route}">${fn()}</main>${route === 'coach' ? '<div class="chat-rail" aria-hidden="true"><div class="chat-thumb"></div></div>' : ''}${showNav ? nav() : ''}${sheetHTML()}`;
     renderedRoute = route;
     if (y) setScrollNow(y);
+    if (route === 'coach') chatRail();
     if (location.hash.slice(1) !== route) history.replaceState(null, '', '#' + route);
+  }
+
+  /** แถบเลื่อนแนวตั้งด้านขวาของหน้าแชท (ทำเอง เพราะมือถือซ่อนแถบเลื่อนของระบบ) · ลากหรือแตะรางเพื่อเลื่อนได้ */
+  function chatRail() {
+    const sc = document.querySelector('.screen'), rail = $app.querySelector('.chat-rail'), th = rail && rail.firstElementChild;
+    if (!sc || !th) return;
+    const upd = () => {
+      const h = sc.scrollHeight, v = sc.clientHeight, rh = rail.clientHeight;
+      rail.classList.toggle('off', h <= v + 4);
+      const tH = Math.max(36, rh * v / h), max = h - v;
+      th.style.height = tH + 'px';
+      th.style.transform = `translateY(${max > 0 ? (sc.scrollTop / max) * (rh - tH) : 0}px)`;
+    };
+    const toScroll = (clientY, grab) => {
+      const r = rail.getBoundingClientRect(), tH = th.offsetHeight, max = sc.scrollHeight - sc.clientHeight;
+      const pos = Math.min(Math.max(clientY - r.top - grab, 0), r.height - tH);
+      sc.style.scrollBehavior = 'auto'; sc.scrollTop = (pos / Math.max(1, r.height - tH)) * max;
+    };
+    let grab = null;
+    rail.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      const tr = th.getBoundingClientRect();
+      grab = e.clientY >= tr.top && e.clientY <= tr.bottom ? e.clientY - tr.top : th.offsetHeight / 2;
+      rail.setPointerCapture(e.pointerId); rail.classList.add('drag'); toScroll(e.clientY, grab);
+    });
+    rail.addEventListener('pointermove', (e) => { if (grab != null) toScroll(e.clientY, grab); });
+    const end = () => { grab = null; rail.classList.remove('drag'); sc.style.scrollBehavior = ''; };
+    rail.addEventListener('pointerup', end); rail.addEventListener('pointercancel', end);
+    sc.addEventListener('scroll', upd, { passive: true });
+    const chat = sc.querySelector('#chat');
+    if (chat && window.ResizeObserver) new ResizeObserver(upd).observe(chat);
+    upd();
   }
 
   /* =================== Events =================== */
