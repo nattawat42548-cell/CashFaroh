@@ -811,3 +811,9 @@ details.mini-fold[open] > summary::after { content: ' ▴'; }
 .welcome .w-headline .w-gold { color: #FFE08A; text-shadow: 0 2px 0 rgba(90,40,5,.45), 0 0 14px rgba(255,200,80,.35); }
 .welcome .lead { font-weight: 600; }
 @media (max-width: 360px) { .welcome h1 { font-size: 24px; } }
+
+/* หน้าแรก: หัวข้อ 2 บรรทัดตาม config.home_headline_lines (ไม่มีคำทักทาย) */
+.hero.home-hero h1 { margin-top: 18px; max-width: calc(100% - 96px); font-size: min(21px, 5.1vw); }
+.hero .home-headline .hl-line { display: block; white-space: nowrap; }
+.hero.home-hero .hero-art { width: 104px; top: 70px; }
+.hero.home-hero { padding-bottom: 30px; }

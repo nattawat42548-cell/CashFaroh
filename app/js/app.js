@@ -275,7 +275,7 @@
       ['learn', I.book, 'บทเรียน', 'เรียนทีละบท สั้นๆ', 'ig-green'],
       ['ready', '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4"/><path d="M12 13v4M8.5 20h7M10 17h4"/></svg>', 'เปิดบัญชี', 'ขั้นตอนก่อนลงทุนจริง', 'ig-lapis'],
     ];
-    return `${hero({ eyebrow: 'สวัสดีครับ 👋', title: `<span class="home-headline">${esc(C.home_headline)}</span>`, art: true, cls: 'home-hero' })}
+    return `${hero({ title: `<span class="home-headline">${C.home_headline_lines.map((t) => `<span class="hl-line">${esc(t)}</span>`).join('')}</span>`, art: true, cls: 'home-hero' })}
     <section class="card egypt fade-in home-status">
       <div class="pyramid-wrap">
         ${pyramidSVG(st.score, st.key)}
