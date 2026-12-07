@@ -166,6 +166,18 @@
   }
 
   /**
+   * คะแนนกับระดับไม่ตรงกัน (เช่น 59 คะแนนแต่เป็น Preparing): ระดับที่คะแนนอย่างเดียวจะได้ (status_bands)
+   * + เงื่อนไขที่กดระดับลง · ใช้อธิบายผู้ใช้ในหน้าแรก/ผลประเมิน/สุขภาพการเงิน
+   */
+  function levelGap(p) {
+    const st = status(p), B = C.status_bands, ord = { preparing: 0, building: 1, ready: 2 };
+    const scoreKey = st.score >= B.ready_min ? 'ready' : st.score >= B.building_min ? 'building' : 'preparing';
+    const limited = ord[scoreKey] > ord[st.key];
+    const rules = !limited ? [] : (st.key === 'preparing' ? st.rules.preparing : st.rules.cap).map((r) => r.text);
+    return { key: st.key, score: st.score, scoreKey, limited, rules };
+  }
+
+  /**
    * ตารางเกณฑ์ 6 หมวด (หน้าสุขภาพการเงิน + "ทำไมได้ระดับนี้") · สร้างจาก C.scoring ทั้งหมด
    * state: pass = เต็มหมวด · near = ได้บางส่วน · fail = 0 คะแนน · todo = ยังไม่ได้ตอบ/ยังไม่ทำ
    */
@@ -765,5 +777,5 @@
   function pct(x) { return (Math.round(x * 1000) / 10).toString().replace(/\.0$/, '') + '%'; }
   function baht(x) { return (Math.round(x) || 0).toLocaleString('en-US') + ' บาท'; }
 
-  window.CF_ENGINE = { metrics, levelRules, ruleLabel, ADEQUACY_LABEL, DRAWDOWN_LABEL, panicCompare, explainStatus, statusPlan, trinityEligibility, stressTest, lessonNumbers, lessonLevel, reserveMin, irregularTip, readinessProfile, criteria, score, status, plan, weeklyTasks, simulate, isProductAllowed, emergencyRule, quizScore, tierOf, recommendedTier, skipWarning, HORIZON_YEARS, pct, baht, HORIZON_LABEL, technicalLevels, simulatedChart, movingAverage, trendLine, partsIn, explainCalc };
+  window.CF_ENGINE = { metrics, levelRules, levelGap, ruleLabel, ADEQUACY_LABEL, DRAWDOWN_LABEL, panicCompare, explainStatus, statusPlan, trinityEligibility, stressTest, lessonNumbers, lessonLevel, reserveMin, irregularTip, readinessProfile, criteria, score, status, plan, weeklyTasks, simulate, isProductAllowed, emergencyRule, quizScore, tierOf, recommendedTier, skipWarning, HORIZON_YEARS, pct, baht, HORIZON_LABEL, technicalLevels, simulatedChart, movingAverage, trendLine, partsIn, explainCalc };
 })();

@@ -182,6 +182,21 @@
       <div class="row" style="margin-top:8px;gap:8px"><button class="btn btn-gold btn-sm" data-go="assess">ทำแบบประเมินใหม่ →</button><button class="btn btn-ghost btn-sm" data-act="v12-dismiss">ไว้ทีหลัง</button></div></section>`;
   }
   function readyNote(style = '') { return `<p class="tiny ready-note" role="note" style="${style}">ℹ️ ${esc(C.ready_meaning_text)}</p>`; }
+  /** ข้อความใต้ระดับ: ระดับยอดเห็นความหมาย Investing Ready (≠ Suitability) · ระดับอื่นเห็นความหมายระดับตัวเองแบบภาษาง่าย
+   *  full = บอก "ทำไมคะแนนนี้แต่อยู่ระดับนี้" + ควรทำอะไรต่อ · ไม่พูดถึง Investing Ready กับคนที่ยังไม่ถึง */
+  /** "ทำไมได้ X คะแนน แต่อยู่ระดับนี้" เมื่อเงื่อนไขกดระดับต่ำกว่าช่วงคะแนน (E.levelGap) · ไม่ตรงกันจึงแสดง */
+  function gapWhy(p, st) {
+    const g = E.levelGap(p), L = D.levelExplain[st.key];
+    if (!g.limited) return '';
+    return `<div class="gap-why" style="margin:6px 0 8px"><b>ทำไมได้ ${st.score} คะแนน แต่อยู่${esc(L.name)}?</b><br>ถ้าดูคะแนนอย่างเดียวจะอยู่ ${esc(D.levelName[g.scoreKey])} แต่ยังมีเรื่องที่ต้องแก้ก่อน:<ul style="margin:2px 0 0;padding-left:18px">${g.rules.slice(0, 2).map((r) => `<li>${esc(r)}</li>`).join('')}</ul>แก้เรื่องนี้ได้เมื่อไร ระดับจะขยับขึ้นตามคะแนนของคุณ</div>`;
+  }
+  function levelNote(p, st, style = '', full = true) {
+    if (st.key === 'ready') return readyNote(style);
+    const L = D.levelExplain[st.key], why = gapWhy(p, st);
+    return `<div class="level-note small" role="note" style="text-align:left;line-height:1.6;${style}">
+        <b>${esc(L.name)} คืออะไร</b><br>${esc(L.meaning)}${full ? why + `<div style="margin-top:6px"><b>ควรทำอะไรต่อ</b><br>${esc(L.next)}</div>` : ''}
+      </div>`;
+  }
   /** แผน 3 ข้อตามสถานะ (การกระทำ ไม่ใช่ผลิตภัณฑ์) · ข้อความและตัวเลขจาก E.statusPlan */
   /** ผลประเมิน: ระดับนี้คืออะไร + ควรทำอะไรต่อ (ข้อความจาก D.levelExplain · หัวข้อแผนจาก E.statusPlan) */
   function levelExplainCard(p, st) {
@@ -189,6 +204,7 @@
     return `<div class="level-explain" style="text-align:left;margin-top:12px">
         <div class="small"><b>ระดับนี้คืออะไร</b> · ${esc(L.name)} (${esc(st.label)})</div>
         <p class="small" style="margin:2px 0 8px;line-height:1.6">${esc(L.meaning)}</p>
+        ${gapWhy(p, st)}
         <div class="small"><b>ควรทำอะไรต่อ</b></div>
         <p class="small" style="margin:2px 0 4px;line-height:1.6">${esc(L.next)}</p>
         <ol class="small" style="margin:0;padding-left:20px;line-height:1.7">${items.map((it) => `<li>${esc(it.title)}</li>`).join('')}</ol>
@@ -244,8 +260,8 @@
           </ul>
         </div>
       </div>
-      <p class="small muted" style="margin:12px 0 6px">${nm}</p>
-      ${readyNote('margin:0 0 12px')}
+      ${st.key === 'ready' ? `<p class="small muted" style="margin:12px 0 6px">${nm}</p>` : ''}
+      ${levelNote(p, st, st.key === 'ready' ? 'margin:0 0 12px' : 'margin:12px 0')}
       <div class="grid2">
         <button class="btn btn-gold" data-go="health">ดูสุขภาพการเงิน</button>
         <button class="btn btn-ghost" data-go="assess">ประเมินอีกครั้ง</button>
@@ -331,7 +347,7 @@
       <div class="gauge"><div class="num ${m.saving_rate >= C.min_saving_rate ? 'pos' : ''}">${m.noIncome ? 'ไม่มีรายได้' : pc(m.saving_rate)}</div><div class="tiny">อัตราส่วนการออม · ${sc.sub.saving}/${C.scoring.saving_ratio.max} คะแนน · ต่ำกว่า ${pc(C.min_saving_rate)} ยังไม่ถึง Ready</div></div>
       <div class="gauge"><div class="num">${st.score}</div><div class="tiny">Readiness · <span class="st-${st.key}">${st.label}</span></div></div>
     </div>
-    ${readyNote('margin:8px 2px 0')}
+    ${levelNote(p, st, 'margin:8px 2px 0', false)}
 
     ${whyCard(p)}
 
@@ -566,7 +582,7 @@
         ${levelExplainCard(p, st)}
         <ul style="text-align:left;font-size:13px;margin:12px 0 0;padding-left:18px">${st.reasons.map((r) => `<li>${esc(r)}</li>`).join('')}</ul>
         <p class="tiny" style="margin:10px 0 0">ตัวเลขมาจากตัวเลขจริงที่คุณกรอก หรือค่ากลางของช่วงที่เลือก · อัตราส่วนการออม ${m.noIncome ? 'คิดไม่ได้ (ไม่มีรายได้)' : pc(m.saving_rate)} · DSR ${m.dsrUnknown ? 'คิดไม่ได้ (ไม่มีรายได้)' : pc(m.dsr)} · เงินสำรอง ${m.noBurn ? 'คิดเป็นเดือนไม่ได้' : m.emergency_months.toFixed(1) + ' เดือน'}ของรายจ่าย + ผ่อนหนี้ (ขั้นต่ำ ${m.emergency_min_months}${m.irregular ? ' เพราะรายได้ไม่แน่นอน' : ''}) · <button class="link" data-go="health">แก้เป็นตัวเลขจริง</button></p>
-        ${readyNote('text-align:left;margin:8px 0 0')}
+        ${st.key === 'ready' ? readyNote('text-align:left;margin:8px 0 0') : ''}
       </section>
       ${protectNote(st, 'assess')}
       ${irregularTipCard(p)}

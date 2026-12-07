@@ -234,8 +234,8 @@ const K23 = [], COACHSRC2 = await fetch('../app/js/coach.js?' + Date.now()).then
 const fnBody = (name) => (APPSRC.split(new RegExp('function ' + name + '\\('))[1] || '').split(/\n  function |\n  \/\*\* /)[0];
 K23.push({ name: 'ข้อความความหมาย Investing Ready อยู่ใน config ตรงตามคำสั่ง', ok: /พร้อมทางการเงินที่จะเริ่มเรียนรู้และลงทุน/.test(CFG.ready_meaning_text) && /ไม่ใช่ผลประเมินความเหมาะสมในการลงทุน \(Suitability\)/.test(CFG.ready_meaning_text) && /Trinity ต้องประเมินอีกครั้งตามกฎ ก\.ล\.ต\./.test(CFG.ready_meaning_text) });
 const statusPages = ['home', 'health', 'assessResult', 'ready', 'certificate', 'discover'];
-const noNote = statusPages.filter((f) => !/readyNote\(/.test(fnBody(f)));
-K23.push({ name: `ทุกหน้าที่แสดงสถานะมีความหมาย Investing Ready (${statusPages.join(', ')} + AI ฟาโรห์) · ขาด: ${noNote.join(', ') || '-'}`, ok: !noNote.length && (fnBody('ready').match(/readyNote\(/g) || []).length >= 2 && /statusChip = [^\n]*ready_meaning_text/.test(COACHSRC2) });
+const noNote = statusPages.filter((f) => !/readyNote\(|levelNote\(/.test(fnBody(f)));
+K23.push({ name: `ทุกหน้าที่แสดงสถานะมีข้อความอธิบายระดับ (readyNote หรือ levelNote ที่แสดงความหมาย Investing Ready เมื่อถึงระดับยอด) (${statusPages.join(', ')} + AI ฟาโรห์) · ขาด: ${noNote.join(', ') || '-'}`, ok: !noNote.length && (fnBody('ready').match(/readyNote\(/g) || []).length >= 2 && /statusChip = [^\n]*ready_meaning_text/.test(COACHSRC2) });
 K23.push({ name: 'ใบจบมี "ใบนี้ไม่ใช่ผลแบบประเมินความเหมาะสมในการลงทุน (Suitability Test)"', ok: CFG.certificate_not_suitability_text === 'ใบนี้ไม่ใช่ผลแบบประเมินความเหมาะสมในการลงทุน (Suitability Test)' && /C\.certificate_not_suitability_text/.test(fnBody('certificate')) });
 const PER = Dd.personas, product = /กองทุน(?!สำรอง)|หุ้น|ETF|REIT|RMF|SSF|ทองคำ|คริปโต/;
 const wantKeys = { preparing: ['budget', 'debt', 'emergency'], building: ['learn', 'simulate', 'risk'], ready: ['suitability-prep', 'trinity-prep', 'keep'] };
@@ -748,6 +748,14 @@ for (const [nm, pd, debtCause] of [['หนี้ (persona B ต้องกู�
   w.done(); }
 { const w = await appView(PER.C.data, 'home'); K40.push({ name: 'ผู้ใช้ที่ตอบข้อ 5 แล้วไม่เห็นการ์ดชวนตอบ', ok: !w.doc.querySelector('.adequacy-ask') }); w.done(); }
 K40.push({ name: 'ข้อความในแอปไม่มี "DTI ไม่เกิน 40%" แบบผ่าน/ไม่ผ่าน · เงินสำรองไม่หารด้วยค่าใช้จ่ายอย่างเดียว', ok: !/DTI ไม่เกิน|DTI ≤|เกณฑ์ ≤ \$\{pc\(C\.max_dti\)\}|ภาระหนี้ \(DTI\)/.test(APPSRC + COACHSRC2 + DATASRC + ENGSRC) && !/emergency_months = safeDiv\(liquid, expenses\)/.test(ENGSRC) && !/÷ ค่าใช้จ่าย \$\{b\(n\.expenses\)\}\/เดือน =/.test(DATASRC) });
+// ข้อความใต้ระดับต้องตรงระดับของผู้ใช้ (เจ้าของงานสั่ง: Preparing แต่ด้านล่างพูดถึง Investing Ready ทำให้งง)
+for (const [nm, pd, page] of [['C (ระดับยอด) หน้าแรก', PER.C.data, 'home'], ['B (ฐาน 29 คะแนน) หน้าแรก', PER.B.data, 'home'], ['C + ค้างชำระ (ฐานแต่คะแนนสูง) หน้าแรก', { ...PER.C.data, arrears: true }, 'home'], ['C + ค้างชำระ หน้าสุขภาพ', { ...PER.C.data, arrears: true }, 'health']]) {
+  const w = await appView(pd, page), st = E.status(pd), g = E.levelGap(pd), sc = w.doc.querySelector('.screen'), t = sc ? sc.innerText : '';
+  const readyTxt = t.includes(CFG.ready_meaning_text), lvl = w.doc.querySelector('.level-note'), why = w.doc.querySelector('.gap-why');
+  const ok = st.key === 'ready' ? readyTxt && !lvl : (!readyTxt && !!lvl && lvl.innerText.includes(Dd.levelExplain[st.key].meaning) && (page !== 'home' || (g.limited ? !!why && why.innerText.includes(`${st.score} คะแนน`) && why.innerText.includes(g.rules[0]) : !why)));
+  K40.push({ name: `ข้อความใต้ระดับตรงระดับ ${nm}: ${st.key} ${st.score} คะแนน · ความหมาย Investing Ready=${readyTxt} · อธิบายระดับตัวเอง=${!!lvl} · ทำไมคะแนนไม่ตรงระดับ=${!!why}`, ok: ok && !/NaN|undefined/.test(t) });
+  w.done();
+}
 score('K40_six_category_screens', K40, (x) => x.ok);
 R._k24 = EDGE.map((c) => ({ name: c.name, status: E.status(c.p).key, score: E.score(c.p).total, actions: E.explainStatus(c.p).actions.map((a) => a.text) }));
 R._k7 = realRes.map((c) => c.name);
