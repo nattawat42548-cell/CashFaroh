@@ -752,7 +752,7 @@ K40.push({ name: 'ข้อความในแอปไม่มี "DTI ไ�
 for (const [nm, pd, page] of [['C (ระดับยอด) หน้าแรก', PER.C.data, 'home'], ['B (ฐาน 29 คะแนน) หน้าแรก', PER.B.data, 'home'], ['C + ค้างชำระ (ฐานแต่คะแนนสูง) หน้าแรก', { ...PER.C.data, arrears: true }, 'home'], ['C + ค้างชำระ หน้าสุขภาพ', { ...PER.C.data, arrears: true }, 'health']]) {
   const w = await appView(pd, page), st = E.status(pd), g = E.levelGap(pd), sc = w.doc.querySelector('.screen'), t = sc ? sc.innerText : '';
   const readyTxt = t.includes(CFG.ready_meaning_text), lvl = w.doc.querySelector('.level-note'), why = w.doc.querySelector('.gap-why');
-  const ok = st.key === 'ready' ? readyTxt && !lvl : (!readyTxt && !!lvl && lvl.innerText.includes(Dd.levelExplain[st.key].meaning) && (page !== 'home' || (g.limited ? !!why && why.innerText.includes(`${st.score} คะแนน`) && why.innerText.includes(g.rules[0]) : !why)));
+  const ok = st.key === 'ready' ? readyTxt && !lvl : (!readyTxt && !!lvl && t.includes(Dd.levelExplain[st.key].meaning) && (page !== 'home' || (w.doc.querySelectorAll('.level-card').length === 3 && w.doc.querySelectorAll('.level-card.on.lc-' + st.key).length === 1)) && (page !== 'home' || (g.limited ? !!why && why.innerText.includes(`${st.score} คะแนน`) && why.innerText.includes(g.rules[0]) : !why)));
   K40.push({ name: `ข้อความใต้ระดับตรงระดับ ${nm}: ${st.key} ${st.score} คะแนน · ความหมาย Investing Ready=${readyTxt} · อธิบายระดับตัวเอง=${!!lvl} · ทำไมคะแนนไม่ตรงระดับ=${!!why}`, ok: ok && !/NaN|undefined/.test(t) });
   w.done();
 }

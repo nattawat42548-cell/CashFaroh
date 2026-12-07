@@ -1,6 +1,6 @@
 ﻿/* Service Worker: ทำให้แอปเปิดได้แม้ไม่มีเน็ต (offline) และติดตั้งเป็นแอปได้
  * เมื่อแก้ไฟล์ในแอป ให้เปลี่ยนเลขเวอร์ชันด้านล่าง เพื่อให้มือถือโหลดของใหม่ */
-const CACHE = 'cashfaroh-v62';
+const CACHE = 'cashfaroh-v63';
 const ASSETS = [
   './', './index.html', './manifest.webmanifest', './css/styles.css',
   './js/config.js', './js/engine.js', './js/data.js', './js/coach.js', './js/app.js',

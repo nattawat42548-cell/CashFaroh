@@ -689,3 +689,15 @@ details.sess .row { padding: 3px 0; }
 .cond-list { margin-top: 4px; }
 .adequacy-ask { margin-bottom: 12px; }
 @media (max-width: 340px) { .cat-bars { grid-template-columns: 1fr; } }
+
+/* ระดับความพร้อม 3 การ์ด (หน้าหลัก) */
+.level-cards { display: flex; flex-direction: column; gap: 6px; margin: 12px 0 0; }
+.level-card { border: 1.5px solid var(--line, #E6D3B3); border-radius: 12px; padding: 8px 12px; opacity: .6; background: #fff; }
+.level-card.on { opacity: 1; box-shadow: 0 4px 12px rgba(0,0,0,.08); }
+.level-card .lc-head { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.level-card .lc-head b { font-family: var(--num); font-size: 16px; }
+.level-card .lc-mean { font-size: 13px; margin-top: 2px; line-height: 1.5; }
+.level-card .lc-you { margin-left: auto; font-size: 11px; font-weight: 700; padding: 1px 8px; border-radius: 999px; color: #fff; }
+.lc-preparing { border-color: var(--red); } .lc-preparing b { color: var(--red); } .lc-preparing .lc-you { background: var(--red); }
+.lc-building { border-color: var(--gold); } .lc-building b { color: var(--gold-deep, #B87A00); } .lc-building .lc-you { background: var(--gold-deep, #B87A00); }
+.lc-ready { border-color: var(--green); } .lc-ready b { color: var(--green); } .lc-ready .lc-you { background: var(--green); }

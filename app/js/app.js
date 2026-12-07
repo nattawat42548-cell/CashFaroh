@@ -190,11 +190,19 @@
     if (!g.limited) return '';
     return `<div class="gap-why" style="margin:6px 0 8px"><b>ทำไมได้ ${st.score} คะแนน แต่อยู่${esc(L.name)}?</b><br>ถ้าดูคะแนนอย่างเดียวจะอยู่ ${esc(D.levelName[g.scoreKey])} แต่ยังมีเรื่องที่ต้องแก้ก่อน:<ul style="margin:2px 0 0;padding-left:18px">${g.rules.slice(0, 2).map((r) => `<li>${esc(r)}</li>`).join('')}</ul>แก้เรื่องนี้ได้เมื่อไร ระดับจะขยับขึ้นตามคะแนนของคุณ</div>`;
   }
-  function levelNote(p, st, style = '', full = true) {
+  /** 3 ระดับแบบการ์ด (ชื่อ + ความหมายสั้น + ช่วงคะแนน) · ระดับของผู้ใช้ไฮไลต์ "คุณอยู่ตรงนี้" */
+  function levelCards(st) {
+    const B = C.status_bands, range = { preparing: `ต่ำกว่า ${B.building_min} คะแนน`, building: `${B.building_min}–${B.ready_min - 1} คะแนน`, ready: `${B.ready_min} คะแนนขึ้นไป` };
+    const en = { preparing: 'Preparing', building: 'Building', ready: 'Investing Ready' };
+    return `<div class="level-cards" role="list" aria-label="ระดับความพร้อม 3 ระดับ">${['preparing', 'building', 'ready'].map((k) => `<div role="listitem" class="level-card lc-${k} ${st.key === k ? 'on' : ''}">
+        <div class="lc-head"><b>${en[k]}</b><span class="tiny">${esc(C.terms.level_short[k])} · ${range[k]}</span>${st.key === k ? '<span class="lc-you">คุณอยู่ตรงนี้</span>' : ''}</div>
+        <div class="lc-mean">${esc(D.levelExplain[k].meaning)}</div></div>`).join('')}</div>`;
+  }
+  function levelNote(p, st, style = '', full = true, meaning = true) {
     if (st.key === 'ready') return readyNote(style);
     const L = D.levelExplain[st.key], why = gapWhy(p, st);
     return `<div class="level-note small" role="note" style="text-align:left;line-height:1.6;${style}">
-        <b>${esc(L.name)} คืออะไร</b><br>${esc(L.meaning)}${full ? why + `<div style="margin-top:6px"><b>ควรทำอะไรต่อ</b><br>${esc(L.next)}</div>` : ''}
+        ${meaning ? `<b>${esc(L.name)} คืออะไร</b><br>${esc(L.meaning)}` : ''}${full ? why + `<div style="margin-top:6px"><b>ควรทำอะไรต่อ</b><br>${esc(L.next)}</div>` : ''}
       </div>`;
   }
   /** แผน 3 ข้อตามสถานะ (การกระทำ ไม่ใช่ผลิตภัณฑ์) · ข้อความและตัวเลขจาก E.statusPlan */
@@ -253,15 +261,11 @@
           <div class="tiny">${esc(C.terms.score)}</div>
           <div class="pyr-score">${st.score}<small>/100</small></div>
           <span class="pill ${st.key}">● ${esc(C.terms.level[st.key])}</span>
-          <ul class="tiers">
-            <li class="t-ready ${st.key === 'ready' ? 'on' : ''}"><i class="dot"></i><b>${esc(C.terms.level_short.ready)}</b> ≥${C.status_bands.ready_min} คะแนน</li>
-            <li class="t-building ${st.key === 'building' ? 'on' : ''}"><i class="dot"></i><b>${esc(C.terms.level_short.building)}</b> ${C.status_bands.building_min}–${C.status_bands.ready_min - 1}</li>
-            <li class="t-preparing ${st.key === 'preparing' ? 'on' : ''}"><i class="dot"></i><b>${esc(C.terms.level_short.preparing)}</b> &lt;${C.status_bands.building_min}</li>
-          </ul>
         </div>
       </div>
+      ${levelCards(st)}
       ${st.key === 'ready' ? `<p class="small muted" style="margin:12px 0 6px">${nm}</p>` : ''}
-      ${levelNote(p, st, st.key === 'ready' ? 'margin:0 0 12px' : 'margin:12px 0')}
+      ${levelNote(p, st, st.key === 'ready' ? 'margin:0 0 12px' : 'margin:12px 0', true, false)}
       <div class="grid2">
         <button class="btn btn-gold" data-go="health">ดูสุขภาพการเงิน</button>
         <button class="btn btn-ghost" data-go="assess">ประเมินอีกครั้ง</button>
