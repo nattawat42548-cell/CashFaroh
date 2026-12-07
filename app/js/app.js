@@ -186,9 +186,14 @@
    *  full = บอก "ทำไมคะแนนนี้แต่อยู่ระดับนี้" + ควรทำอะไรต่อ · ไม่พูดถึง Investing Ready กับคนที่ยังไม่ถึง */
   /** "ทำไมได้ X คะแนน แต่อยู่ระดับนี้" เมื่อเงื่อนไขกดระดับต่ำกว่าช่วงคะแนน (E.levelGap) · ไม่ตรงกันจึงแสดง */
   function gapWhy(p, st) {
-    const g = E.levelGap(p), L = D.levelExplain[st.key];
+    const g = E.levelGap(p), L = D.levelExplain[st.key], B = C.status_bands;
     if (!g.limited) return '';
-    return `<div class="gap-why" style="margin:6px 0 8px"><b>ทำไมได้ ${st.score} คะแนน แต่อยู่${esc(L.name)}?</b><br>ถ้าดูคะแนนอย่างเดียวจะอยู่ ${esc(D.levelName[g.scoreKey])} แต่ยังมีเรื่องที่ต้องแก้ก่อน:<ul style="margin:2px 0 0;padding-left:18px">${g.rules.slice(0, 2).map((r) => `<li>${esc(r)}</li>`).join('')}</ul>แก้เรื่องนี้ได้เมื่อไร ระดับจะขยับขึ้นตามคะแนนของคุณ</div>`;
+    const target = D.levelExplain[g.scoreKey].name, need = g.scoreKey === 'ready' ? B.ready_min : B.building_min;
+    const li = `<ul style="margin:2px 0 4px;padding-left:18px">${g.rules.map((r) => `<li>${esc(r)}</li>`).join('')}</ul>`;
+    const body = st.key === 'building'
+      ? `คะแนน ${st.score} ของคุณถึงเกณฑ์${esc(target)}แล้ว (ต้องได้ ${need} ขึ้นไป) แต่การจะขึ้น${esc(target)}ได้ ต้องไม่มีเรื่องเหล่านี้ค้างอยู่ ซึ่งตอนนี้คุณยังมี:${li}แก้ครบทุกข้อเมื่อไร คุณจะขึ้น${esc(target)}ทันที ไม่ต้องเพิ่มคะแนน`
+      : `คะแนน ${st.score} ของคุณถึงเกณฑ์${esc(target)}แล้ว (ต้องได้ ${need} ขึ้นไป) แต่ตอนนี้มีเรื่องเร่งด่วนที่ต้องแก้ก่อน แอปจึงให้อยู่${esc(L.name)}ไว้ก่อน:${li}แก้เรื่องนี้ได้เมื่อไร ระดับของคุณจะขยับขึ้น`;
+    return `<div class="gap-why" style="margin:6px 0 8px"><b>ทำไมได้ ${st.score} คะแนน แต่ยังอยู่${esc(L.name)}?</b><br>${body}</div>`;
   }
   /** 3 ระดับแบบการ์ด (ชื่อ + ความหมายสั้น + ช่วงคะแนน) · ระดับของผู้ใช้ไฮไลต์ "คุณอยู่ตรงนี้" */
   function levelCards(st) {
