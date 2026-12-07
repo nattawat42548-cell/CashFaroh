@@ -244,7 +244,6 @@
           </ul>
         </div>
       </div>
-      ${catBars(p)}
       <p class="small muted" style="margin:12px 0 6px">${nm}</p>
       ${readyNote('margin:0 0 12px')}
       <div class="grid2">

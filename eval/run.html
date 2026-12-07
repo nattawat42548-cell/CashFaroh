@@ -712,10 +712,10 @@ const K40 = [];
 for (const [k, v] of Object.entries(PER)) {
   const w = await appView(v.data, 'home'), bars = [...w.doc.querySelectorAll('.cat-bar')].map((b) => b.getAttribute('aria-label'));
   const want = E.score(v.data).categories.map((c) => `${c.th} ${c.got} จาก ${c.max} คะแนน`);
-  K40.push({ name: `หน้าแรก persona ${k}: แถบ 6 หมวด ${bars.length} แถบ ตรง engine · ชื่อไทย + อังกฤษ`, ok: bars.join('|') === want.join('|') && w.doc.querySelectorAll('.cat-bar .cat-name small').length === 6 && !/NaN|undefined/.test(w.text) });
+  K40.push({ name: `หน้าแรก persona ${k}: ไม่แสดงแถบคะแนน 6 หมวด (เจ้าของงานสั่งซ่อน · เจอ ${bars.length} แถบ) · engine ยังคำนวณครบ 6 หมวด · ไม่มี NaN`, ok: bars.length === 0 && want.length === 6 && !/NaN|undefined/.test(w.text) });
   w.done();
 }
-K40.push({ name: 'หน้าผลประเมินไม่แสดงแถบคะแนน 6 หมวด (เจ้าของงานสั่งซ่อน) แต่บอกระดับนี้คืออะไร + ควรทำอะไรต่อ ครบ 3 ระดับ · ยังมีการ์ด "ทำไมได้ระดับนี้" · หน้าแรกยังมีแถบ 6 หมวด', ok: !/catBars\(/.test(fnBody('assessResult')) && /levelExplainCard\(p, st\)/.test(fnBody('assessResult')) && ['preparing', 'building', 'ready'].every((k) => Dd.levelExplain && Dd.levelExplain[k] && Dd.levelExplain[k].meaning && Dd.levelExplain[k].next && !/\d/.test(Dd.levelExplain[k].meaning + Dd.levelExplain[k].next)) && /whyCard\(p\)/.test(fnBody('assessResult')) && /catBars\(p\)/.test(fnBody('home')) });
+K40.push({ name: 'หน้าผลประเมินไม่แสดงแถบคะแนน 6 หมวด (เจ้าของงานสั่งซ่อน) แต่บอกระดับนี้คืออะไร + ควรทำอะไรต่อ ครบ 3 ระดับ · ยังมีการ์ด "ทำไมได้ระดับนี้" · หน้าแรกไม่มีแถบ 6 หมวด', ok: !/catBars\(/.test(fnBody('assessResult')) && /levelExplainCard\(p, st\)/.test(fnBody('assessResult')) && ['preparing', 'building', 'ready'].every((k) => Dd.levelExplain && Dd.levelExplain[k] && Dd.levelExplain[k].meaning && Dd.levelExplain[k].next && !/\d/.test(Dd.levelExplain[k].meaning + Dd.levelExplain[k].next)) && /whyCard\(p\)/.test(fnBody('assessResult')) && !/catBars\(/.test(fnBody('home')) });
 { const w = await appView(PER.sample.data, 'health'), why = w.doc.querySelector('.why-card'), cond = why && why.querySelector('.cond-list'), tbl = why && why.querySelector('table');
   const order = cond && tbl && (cond.compareDocumentPosition(tbl) & Node.DOCUMENT_POSITION_FOLLOWING);
   const condTxt = cond ? cond.innerText : '', rows = tbl ? tbl.querySelectorAll('tr').length : 0;
