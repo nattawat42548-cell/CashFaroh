@@ -197,7 +197,7 @@ const head = `/* CashFaroh Learning · หลักสูตร 8 ขั้น 3
  * ตัวแทน {ชื่อ} {รายได้} {รายจ่าย} {ผ่อน} {เหลือ} {ออม10} {สำรอง3} แทนค่าในแอป (app.js → roomFill · ตัวเลขจาก engine.js)
  * ตัวเลขในตัวอย่างมาจากเอกสารหลักสูตรต้นฉบับ · ส่วนที่ระบุ "ตัวอย่างจำลอง" เป็นสถานการณ์สมมติ ไม่ใช่ผลตอบแทนจริง */
 `;
-const data = { title: 'CashFaroh Learning', source: 'เอกสารหลักสูตร "เนื้อหาในหน้าลงทุนในแต่ละขั้น" (ทีม CashFaroh) · ระดับความเสี่ยงกองทุนรวม 1–8 ตามเกณฑ์ ก.ล.ต.', total: flat.length, levels, final };
+const data = { title: 'ห้องเรียนของฉัน', source: 'เอกสารหลักสูตร "เนื้อหาในหน้าลงทุนในแต่ละขั้น" (ทีม CashFaroh) · ระดับความเสี่ยงกองทุนรวม 1–8 ตามเกณฑ์ ก.ล.ต.', total: flat.length, levels, final };
 const out = head + 'window.CF_ROOM = ' + JSON.stringify(data, null, 1) + ';\n';
 if (process.argv.includes('--check')) {
   const now = fs.readFileSync(path.join(root, OUT), 'utf8');

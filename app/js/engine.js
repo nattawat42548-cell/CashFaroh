@@ -572,13 +572,14 @@
   /** "ลองเทียบกองในขั้นนี้": เลือก 2 กองที่ระดับความเสี่ยงใกล้ขั้น n ที่สุด เฉพาะกองที่ผ่าน Risk Lock
    *  และไม่ติดคำเตือนข้ามขั้น (หรือรับทราบแล้ว: acked) · ได้ไม่ถึง 2 กอง → locked พร้อมเหตุผล */
   function tryComparePair(funds, n, p, acked) {
+    const want = (C.classroom.try_compare || {})[n];
+    const pick = want ? want.map((r) => funds.find((f) => f.risk === r)) : [];
+    if (!want || pick.some((f) => !f)) return { none: true, pair: [], locked: false }; // ขั้นนี้ไม่มีคู่ให้เทียบ
     const ok = (f) => isProductAllowed(f, p) && (!skipWarning(f, p) || !!(acked && acked[f.id]));
-    const near = [...funds].sort((a, b) => Math.abs(a.risk - n) - Math.abs(b.risk - n) || a.risk - b.risk);
-    const pair = near.filter(ok).slice(0, 2);
-    if (pair.length === 2) return { pair: pair.sort((a, b) => a.risk - b.risk), locked: false };
-    const lvl = p.riskLevel || C.default_risk_level, blocked = near.filter((f) => !ok(f)).slice(0, 2 - pair.length);
-    const byLock = blocked.some((f) => !isProductAllowed(f, p));
-    return { pair, locked: true, reason: byLock ? 'risk' : 'skip', riskLevel: lvl, blocked };
+    const blocked = pick.filter((f) => !ok(f));
+    if (!blocked.length) return { pair: pick.sort((a, b) => a.risk - b.risk), locked: false };
+    const lvl = p.riskLevel || C.default_risk_level, byLock = blocked.some((f) => !isProductAllowed(f, p));
+    return { pair: pick.filter(ok), locked: true, reason: byLock ? 'risk' : 'skip', riskLevel: lvl, blocked };
   }
 
   /* ======================= เริ่มเล็ก โตตามฐาน (พีระมิดการลงทุน) =======================

@@ -407,7 +407,7 @@ for (const [k, pd] of [...Object.entries(PER).map(([k, v]) => [k, v.data]), ['sa
 }
 { // v3: ควิซความรู้ 5 ข้อเดิม → แบบทดสอบพร้อมลงทุน 5 ข้อในบทปิดท้ายห้องเรียน (การ์ดใต้บันไดพาไป) · คิดคะแนนเหมือนเดิม
   const g = await appView({ ...PER.sample.data, quizCorrect: null, quizAnswers: {} }, 'discover', { discover: { cat: null } });
-  const card = !!g.doc.querySelector('.final-card [data-room="final"]') && /แบบทดสอบพร้อมลงทุน 5 ข้อ/.test(g.text) && !g.doc.querySelector('[data-lq]'); g.done();
+  const card = !!g.doc.querySelector('.room .room-final-btn[data-room="final"]') && !g.doc.querySelector('.final-card') && !g.doc.querySelector('[data-lq]'); g.done(); // 9 ธ.ค. 2569: เอาการ์ดแบบทดสอบใต้บันไดออก (ซ้ำกับปุ่มบทปิดท้าย) → ปุ่มบทปิดท้ายพาไปแทน
   const v = await appView({ ...PER.sample.data, quizCorrect: null, quizAnswers: {} }, 'discover', { discover: { cat: null }, room: { lv: 'final', ch: null, view: null, unlock: 0, done: {}, quiz: {}, read: {} } }), win = v.f.contentWindow;
   const kq = v.doc.querySelector('#final-test'), n0 = kq ? new Set([...kq.querySelectorAll('[data-lq]')].map((x) => x.dataset.lq)).size : 0;
   for (const q of Dd.lessonQuiz) { const bt0 = v.f.contentDocument.querySelector(`[data-lq="${q.key}"][data-la="${q.answer}"]`); if (bt0) bt0.click(); await new Promise((r) => setTimeout(r, 120)); }
@@ -897,12 +897,15 @@ K42.push({ name: `เงินเหลือ ≤ 0 → ซ่อนย่อห
       if (!r.locked && !r.pair.every((f) => E.isProductAllowed(f, pd) && !E.skipWarning(f, pd))) bad.push(`${k}:${n}`);
       if (r.locked && r.pair.length >= 2) bad.push(`${k}:${n}L`); } }
   const tight = { ...PER.sample.data, riskLevel: 1 }, lk = E.tryComparePair(Dd.funds, 3, tight, {});
-  const v = await appView({ ...PER.sample.data }, 'discover', { room: room42({ lv: 4 }) }); v.doc.querySelector('[data-act="room-try"]').click(); await tick42(200);
-  const sh = v.doc.querySelector('.sheet'), st = JSON.parse(v.f.contentWindow.localStorage.getItem(APPKEY)), want = E.tryComparePair(Dd.funds, 4, { ...PER.sample.data, riskLevel: CFG.default_risk_level }, {}).pair.map((f) => f.id);
+  const v = await appView({ ...PER.sample.data }, 'discover', { room: room42({ lv: 3 }) }); v.doc.querySelector('[data-act="room-try"]').click(); await tick42(200);
+  const sh = v.doc.querySelector('.sheet'), st = JSON.parse(v.f.contentWindow.localStorage.getItem(APPKEY)), want = E.tryComparePair(Dd.funds, 3, { ...PER.sample.data, riskLevel: CFG.default_risk_level }, {}).pair.map((f) => f.id);
   const card = !!v.doc.querySelector('.room-try.try-cmp'); v.done();
+  const TC = CFG.classroom.try_compare, pairOk = [2, 3, 4, 5, 6, 7].every((n) => { const r = E.tryComparePair(Dd.funds, n, { ...PER.C.data, riskLevel: 8 }, {});
+    return TC[n] ? !r.none && r.pair.map((f) => f.risk).join() === TC[n].join() : r.none; });
+  const noBox = []; for (const n of [5, 6, 7]) { const x = await appView(PER.sample.data, 'discover', { room: room42({ lv: n }) }); if (x.doc.querySelector('.try-cmp') || !x.doc.querySelector('.room-try [data-go="sim"]')) noBox.push(n); x.done(); }
   const w = await appView({ ...PER.sample.data, riskLevel: 1 }, 'discover', { room: room42({ lv: 3 }) }), locked = !!w.doc.querySelector('.try-locked') && !w.doc.querySelector('[data-act="room-try"]'); w.done();
-  K42.push({ name: `ลองเทียบกอง ขั้น 2–7 × persona ฐาน/กลาง/ยอด เลือกเฉพาะกองที่ผ่าน Risk Lock และไม่ติดคำเตือนข้ามขั้น (ผิด: ${bad.join(',') || '-'}) · กดแล้วเปิดหน้าเทียบ ${st.discover.compare.join('+')} · รับได้ระดับ 1 → แสดงล็อกพร้อมเหตุผล=${locked}`,
-    ok: !bad.length && card && !!sh && st.discover.compare.join() === want.join() && lk.locked && lk.reason === 'risk' && locked }); }
+  K42.push({ name: `ลองเทียบกอง: คู่ระดับตาม config.classroom.try_compare (${JSON.stringify(CFG.classroom.try_compare)}) ตรง=${pairOk} · ขั้นที่ไม่มีคู่ให้เทียบไม่แสดงกล่องเทียบ (ผิด: ${noBox.join(',') || '-'}) · ขั้น 2–7 × persona ฐาน/กลาง/ยอด เลือกเฉพาะกองที่ผ่าน Risk Lock และไม่ติดคำเตือนข้ามขั้น (ผิด: ${bad.join(',') || '-'}) · กดแล้วเปิดหน้าเทียบ ${st.discover.compare.join('+')} · รับได้ระดับ 1 → แสดงล็อกพร้อมเหตุผล=${locked}`,
+    ok: !bad.length && card && pairOk && !noBox.length && !!sh && st.discover.compare.join() === want.join() && lk.locked && lk.reason === 'risk' && locked }); }
 // ผลเทียบภาษาคน
 { const v = await appView(PER.sample.data, 'discover', { discover: { cat: 'funds', type: 'all', compare: ['f1', 'f2'], cls: { sc: 'up', layer: 'trend', guess: {} } } });
   v.doc.querySelector('[data-act="compare"]').click(); await tick42(); const sh = v.doc.querySelector('.sheet'), t = sh ? sh.innerText : '';
@@ -1011,8 +1014,8 @@ K43.push({ name: `ทุกบทครบ 8 ส่วน: ข้อมูลบ
     ok: simSrc > 0 && simApp >= simSrc && simShown && notes.join() === '3,4,6' && noteShown && RM43.levels[3].note.includes('อยู่ระหว่างตรวจสอบ') }); }
 { const v = await appView(PER.sample.data, 'discover', { room: room43({ unlock: 0 }) }), t = v.doc.querySelector('.screen').innerText;
   const bars = [...v.doc.querySelectorAll('.room-steps .room-step')], hs = bars.map((b) => parseInt(b.style.height)), cnt = bars.every((b, i) => b.getAttribute('aria-label').includes(`${RM43.levels[i].chapters.length} บท`)), go = v.doc.querySelector('.room .btn-green'); v.card = v.doc.querySelector('.card.room').innerText; v.done();
-  K43.push({ name: `หน้ารวม "CashFaroh Learning" (UI บันได 8 แท่งสูงขึ้นตามความเสี่ยง สีไล่ขั้น 1 เขียว → ขั้น 8 แดง · ไม่แสดงเวลาอ่าน): ${bars.length} แท่ง (aria บอกจำนวนบทครบ=${cnt}) + "← เสี่ยงต่ำ / เสี่ยงสูง →" · ยังไม่เริ่ม = ไม่แสดงบรรทัดความคืบหน้า · ปุ่ม "${go && go.innerText.trim()}" ไปบทที่ 1`,
-    ok: /CashFaroh Learning/.test(t) && /หลักสูตรปูพื้นฐานการลงทุนสำหรับมือใหม่/.test(t) && !/\d+\s*นาที/.test(v.card) && bars.every((b, i) => b.classList.contains('lock') || b.classList.contains(`f${i + 1}`)) && bars.some((b) => b.classList.contains('f1')) && /เสี่ยงต่ำ/.test(t) && /เสี่ยงสูง/.test(t) && bars.length === 8 && hs.every((h, i) => !i || h > hs[i - 1]) && cnt && !/เรียนจบแล้ว \d+\/32 บท/.test(t) && !!go && go.innerText.includes(`เริ่มเรียน: ขั้น 1 · ${RM43.levels[0].title}`) && go.dataset.room === '1' && go.dataset.ch === '1' }); }
+  K43.push({ name: `หน้ารวม "ห้องเรียนของฉัน" (UI บันได 8 แท่งสูงขึ้นตามความเสี่ยง สีไล่ขั้น 1 เขียว → ขั้น 8 แดง · ไม่แสดงเวลาอ่าน): ${bars.length} แท่ง (aria บอกจำนวนบทครบ=${cnt}) + "← เสี่ยงต่ำ / เสี่ยงสูง →" · ยังไม่เริ่ม = ไม่แสดงบรรทัดความคืบหน้า · ปุ่ม "${go && go.innerText.trim()}" ไปบทที่ 1`,
+    ok: /ห้องเรียนของฉัน/.test(t) && !/CashFaroh Learning/.test(v.card) && /หลักสูตรปูพื้นฐานการลงทุนสำหรับมือใหม่/.test(t) && !/\d+\s*นาที/.test(v.card) && bars.every((b, i) => b.classList.contains('lock') || b.classList.contains(`f${i + 1}`)) && bars.some((b) => b.classList.contains('f1')) && /เสี่ยงต่ำ/.test(t) && /เสี่ยงสูง/.test(t) && bars.length === 8 && hs.every((h, i) => !i || h > hs[i - 1]) && cnt && !/เรียนจบแล้ว \d+\/32 บท/.test(t) && !!go && go.innerText.includes(`เริ่มเรียน: ขั้น 1 · ${RM43.levels[0].title}`) && go.dataset.room === '1' && go.dataset.ch === '1' }); }
 { const L = RM43.levels[2], v = await appView(PER.sample.data, 'discover', { room: room43({ lv: 3, ld: { '3.1': 1 }, read: { '3.2': true } }) }), t = v.doc.querySelector('.screen').innerText;
   const cards = [...v.doc.querySelectorAll('.room-ch')].map((c) => c.dataset.chcard).join(), st = [...v.doc.querySelectorAll('.room-ch .pill')].map((x) => x.innerText.replace('✓ ', '')).join(','); v.done();
   K43.push({ name: `หน้าขั้น 3: ชื่อ + คำอธิบาย + เป้าหมาย + ระดับความเสี่ยง + ความคืบหน้า "เรียนจบแล้ว 1/4 บท" · บทเรียงลำดับ ${cards} · สถานะ ${st}`,

@@ -349,7 +349,7 @@
         ${steps.map((s, i) => `<div class="j-step ${i < stepIdx ? 'done' : i === stepIdx ? 'now' : ''}" style="width:${100 - i * 11}%"><span class="n">${i < stepIdx ? '✓' : i + 1}</span>${s}${i === 2 && i >= stepIdx ? ` <small class="tiny">(ห้องเรียน ${courseProg().done}/${ROOM.total} บท)</small>` : ''}</div>`).join('')}
       </div>
       <p class="tiny" style="text-align:center;margin:10px 0 0">ไต่ขึ้นทีละขั้น จากฐานสู่ยอดพีระมิด</p>
-      <button class="btn btn-lapis btn-block btn-sm" style="margin-top:10px" data-go="learn">${I.book} บทเรียน 1 นาที ${D.allLessons.length} บท · CashFaroh Learning เรียนจบ ${courseProg().done}/${ROOM.total} บท${p.quizCorrect != null ? ` · แบบทดสอบล่าสุด ${p.quizCorrect}/${C.quiz_total}` : ''}</button>
+      <button class="btn btn-lapis btn-block btn-sm" style="margin-top:10px" data-go="learn">${I.book} บทเรียน 1 นาที ${D.allLessons.length} บท · ห้องเรียนของฉัน เรียนจบ ${courseProg().done}/${ROOM.total} บท${p.quizCorrect != null ? ` · แบบทดสอบล่าสุด ${p.quizCorrect}/${C.quiz_total}` : ''}</button>
     </section>
 
     <section class="card">
@@ -1080,7 +1080,7 @@
   function roomCover(n, ch, big) {
     const read = chRead(n, ch.n);
     return `<div class="room-cover${big ? ' big' : ''}" role="img" aria-label="${unitLabel(n)} บทที่ ${ch.n}: ${esc(ch.cover.l1)} ${esc(ch.cover.l2)} · ${esc(ch.cover.sub)}"><div class="rc-board">
-      <span class="rc-badge">${unitLabel(n)} · บทที่ ${ch.n}</span><span class="rc-brand">📜 CashFaroh Learning</span>
+      <span class="rc-badge">${unitLabel(n)} · บทที่ ${ch.n}</span><span class="rc-brand">📜 ${esc(ROOM.title)}</span>
       <div class="rc-text"><div class="rc-l1">${esc(ch.cover.l1)}</div><div class="rc-l2">${esc(ch.cover.l2)}</div><div class="rc-sub">${esc(ch.cover.sub)}</div></div>
       <span class="rc-icon" aria-hidden="true">${ch.cover.icon}</span>${read ? `<span class="rc-read">✓ ${n === 'final' ? 'อ่านแล้ว' : 'เรียนจบแล้ว'}</span>` : ''}</div></div>`;
   }
@@ -1122,11 +1122,12 @@
     const n = L.n, txt = `<p class="small" style="margin:0 0 10px;line-height:1.6">${roomFill(L.tryIt, V)}</p>`;
     if (n === 1) return `<section class="card room-try"><div class="q-sec">🧪 ลองจริงในแอป</div>${txt}<button class="btn btn-green btn-block" data-go="health">ดูสุขภาพการเงินของฉัน →</button></section>`;
     if (n === 8) return `<section class="card room-try"><div class="q-sec">🧪 ลองจริงในแอป</div>${txt}<button class="btn btn-green btn-block" ${roomGoAttrs('final')}>ไปบทปิดท้าย: วางแผนลงทุนครั้งแรก →</button></section>`;
-    const r = E.tryComparePair(D.funds, n, p, S.skipAck);
-    const sim = n === 5 || n === 6 ? '<button class="btn btn-ghost btn-block" style="margin-top:8px" data-go="sim">📈 ลองในแท็บจำลอง →</button>' : '';
+    const r = E.tryComparePair(D.funds, n, p, S.skipAck), simSteps = [5, 6, 7];
+    if (r.none) return simSteps.includes(n) ? `<section class="card room-try"><div class="q-sec">🧪 ลองจริงในแอป</div>${txt}<button class="btn btn-green btn-block" data-go="sim">📈 ลองในแท็บจำลอง →</button></section>` : ''; // ไม่มีคู่ให้เทียบ → ไม่แสดงกล่องเทียบ
+    const sim = simSteps.includes(n) ? '<button class="btn btn-ghost btn-block" style="margin-top:8px" data-go="sim">📈 ลองในแท็บจำลอง →</button>' : '';
     const body = r.locked
       ? `<div class="callout gold small try-locked">🔒 ยังเทียบในขั้นนี้ไม่ได้ · ${r.reason === 'risk' ? `กองที่ใกล้ขั้นนี้เสี่ยงเกินระดับ ${r.riskLevel} ที่คุณรับได้ (Risk Lock)` : 'กองที่ใกล้ขั้นนี้อยู่ขั้นพีระมิดสูงกว่าที่แนะนำสำหรับคุณ ต้องกดรับทราบความเสี่ยงที่หน้าเทียบกองทุนก่อน'}</div><button class="btn btn-ghost btn-block" data-dcat="funds">ไปหน้าเทียบกองทุน →</button>`
-      : `<div class="tiny" style="margin-bottom:8px">ระบบเลือกให้: <b>${esc(r.pair[0].name)}</b> (ระดับ ${r.pair[0].risk}) กับ <b>${esc(r.pair[1].name)}</b> (ระดับ ${r.pair[1].risk}) · ใกล้ระดับ ${n} ที่สุดในกองที่คุณเลือกได้ · ข้อมูลสมมติ</div><button class="btn btn-green btn-block" data-act="room-try" data-n="${n}">⚖️ เปิดผลเทียบ 2 กองนี้ →</button>`;
+      : `<div class="tiny" style="margin-bottom:8px">ระบบเลือกให้: <b>${esc(r.pair[0].name)}</b> (ระดับ ${r.pair[0].risk}) กับ <b>${esc(r.pair[1].name)}</b> (ระดับ ${r.pair[1].risk}) · ข้อมูลสมมติ</div><button class="btn btn-green btn-block" data-act="room-try" data-n="${n}">⚖️ เปิดผลเทียบ 2 กองนี้ →</button>`;
     return `<section class="card room-try try-cmp"><div class="q-sec">⚖️ ลองเทียบกองในขั้นนี้</div>${txt}${body}${sim}</section>`;
   }
 
@@ -1148,15 +1149,7 @@
       <p class="tiny" style="margin:8px 0 0">🔒 ขั้นที่ล็อก แตะเพื่อปลดล็อกเองได้หลังอ่านคำเตือน · ปลดล็อกเพื่อเรียนรู้เท่านั้น กองทุนที่เสี่ยงเกินระดับยังเลือกไม่ได้ (Risk Lock)</p>
     </section>`;
   }
-  /** การ์ดใต้หน้ารวม: แบบทดสอบพร้อมลงทุน 5 ข้อ (นับเกณฑ์ความรู้) → ไปบทปิดท้าย */
-  function finalTestCard(p) {
-    const done = p.quizCorrect != null, pass = done && p.quizCorrect >= C.quiz_pass;
-    return `<section class="card final-card" aria-label="แบบทดสอบพร้อมลงทุน">
-      <div class="row between" style="gap:8px"><b>📝 แบบทดสอบพร้อมลงทุน ${C.quiz_total} ข้อ</b><span class="pill ${pass ? 'ready' : 'building'}">${pass ? 'ผ่านแล้ว ✓' : done ? `ถูก ${p.quizCorrect}/${C.quiz_total}` : 'ยังไม่ได้ทำ'}</span></div>
-      <p class="tiny" style="margin:6px 0 10px">อยู่ในบทปิดท้าย "วางแผนลงทุนครั้งแรก" · นับคะแนนหมวดความรู้ ต้องถูก ${C.quiz_pass}/${C.quiz_total} ข้อขึ้นไปจึงขึ้น${esc(C.terms.level_short.ready)}ได้</p>
-      <button class="btn btn-lapis btn-block" data-room="final" data-test="1">ไปทำแบบทดสอบในบทปิดท้าย →</button></section>`;
-  }
-  const roomBack = (lbl = '← CashFaroh Learning · หน้ารวมบทเรียน', act = 'room-back') => `<button class="btn btn-ghost btn-sm" style="margin:0 0 12px" data-act="${act}">${lbl}</button>`;
+  const roomBack = (lbl = `← ${ROOM.title} · หน้ารวมบทเรียน`, act = 'room-back') => `<button class="btn btn-ghost btn-sm" style="margin:0 0 12px" data-act="${act}">${lbl}</button>`;
   const riskBar = (n) => `<div class="riskbar" style="margin:0 0 12px">${[1, 2, 3, 4, 5, 6, 7, 8].map((i) => `<i class="${i <= n ? 'f' + i : ''}"></i>`).join('')}</div>`;
   const roomFoot = '<p class="tiny" style="margin-top:10px">* เนื้อหาเพื่อการเรียนรู้ ไม่ใช่คำแนะนำให้ซื้อขายกองทุนหรือหลักทรัพย์ใด · ตัวเลขในตัวอย่างเป็นตัวเลขสมมติ ไม่ใช่ผลตอบแทนจริง · ผลการดำเนินงานในอดีตมิได้เป็นสิ่งยืนยันผลในอนาคต</p>';
   const nextLabel = (n) => { const L = ROOM.levels.find((x) => x.n === n + 1); return L ? `ขั้นถัดไป: ${L.n} · ${esc(L.title)}` : ''; };
@@ -1165,7 +1158,7 @@
   function roomLevel(p, n) {
     const L = ROOM.levels.find((x) => x.n === n); if (!L) { S.room.lv = null; return discover(); }
     const open = roomOpen(p), nextL = ROOM.levels.find((x) => x.n === n + 1), V = E.roomNumbers(p), s = courseProg().steps[n - 1];
-    const head = `${hero({ eyebrow: `CashFaroh Learning · ขั้น ${n}/${ROOM.levels.length}`, title: L.title, sub: L.description })}${roomBack()}${riskBar(n)}`;
+    const head = `${hero({ eyebrow: `${ROOM.title} · ขั้น ${n}/${ROOM.levels.length}`, title: L.title, sub: L.description })}${roomBack()}${riskBar(n)}`;
     if (n > open) return `${head}<div class="callout gold small">🔒 ขั้นนี้ยังล็อกตามระดับความพร้อมของคุณ · อ่านคำเตือนก่อนแล้วปลดล็อกเพื่อเรียนรู้ได้</div><button class="btn btn-gold btn-block" data-room="${n}">อ่านคำเตือนและปลดล็อก</button>`;
     return `${head}
       ${n > E.classroomOpenLevel(p) ? '<div class="callout gold small" style="margin-bottom:12px">🔓 ขั้นนี้คุณปลดล็อกเองหลังรับทราบความเสี่ยง · อ่านเพื่อเรียนรู้ ไม่ใช่คำแนะนำให้ลงทุน</div>' : ''}
@@ -1202,7 +1195,7 @@
     const nx = ch.nextLesson, nextAttrs = nx.id === 'final' ? 'data-room="final"' : nx.stepNumber === n ? `data-rch="${n}:${nx.lessonNumber}"` : `data-room="${nx.stepNumber}" data-ch="${nx.lessonNumber}"`;
     const nextLocked = nx.id !== 'final' && nx.stepNumber > roomOpen(p);
     const nextTxt = nx.id === 'final' ? '🎓 บทปิดท้าย →' : `${nextLocked ? '🔒 ' : ''}บทถัดไป →`;
-    return `${hero({ eyebrow: `CashFaroh Learning · ขั้น ${n} · บทที่ ${ch.n}/${t}`, title: L.title })}<div class="room-reader room-lesson">
+    return `${hero({ eyebrow: `${ROOM.title} · ขั้น ${n} · บทที่ ${ch.n}/${t}`, title: L.title })}<div class="room-reader room-lesson">
       ${roomBack(`← ขั้น ${n} · ทั้งหมด ${t} บท`, 'room-ch-back')}
       ${roomCover(n, ch, true)}
       <section class="card lesson-info">
@@ -1236,7 +1229,7 @@
   /** หน้าอ่านบทปิดท้าย (เหมือนเดิม) · นับว่าอ่านแล้วเมื่อเลื่อนถึงท้ายบท (IntersectionObserver ที่ .room-end) หรือกดบทถัดไป */
   function roomReader(p, n, c) {
     const U = roomUnit(n), ch = U.chapters.find((x) => x.n === c) || U.chapters[0], t = U.chapters.length, V = E.roomNumbers(p), last = ch.n === t, key = `${n}.${ch.n}`;
-    return `${hero({ eyebrow: `CashFaroh Learning · ${unitLabel(n)}`, title: U.title })}<div class="room-reader">
+    return `${hero({ eyebrow: `${ROOM.title} · ${unitLabel(n)}`, title: U.title })}<div class="room-reader">
       ${roomBack(`← ${unitLabel(n)} · ทั้งหมด ${t} บท`, 'room-ch-back')}
       ${roomCover(n, ch, true)}
       <h1 class="rr-title">${roomFill(ch.title, V)}</h1>
@@ -1344,7 +1337,6 @@
       return `${hero({ eyebrow: '03 · SMART INVESTMENT DISCOVERY', title: 'เรียนรู้การลงทุน', sub: 'เรียนตามลำดับในห้องเรียนของฉัน แล้วใช้เครื่องมือเทียบและฝึก' })}
       ${protectNote(E.status(p))}
       ${roomLadder(p)}
-      ${finalTestCard(p)}
       <h2 class="sec-title"><span class="glyph">𓉐</span>เครื่องมือ <span class="tiny">ใช้หลังเรียน · เปิดดูได้ทุกเมื่อ</span></h2>
       <section class="card invest-grid-card" aria-label="เครื่องมือ"><div class="invest-grid">${D.investTopics.map((x) => `<button class="invest-tile" data-dcat="${x.key}"><span class="ic">${x.icon}</span><b>${esc(x.title)}</b><span class="tiny">${esc(x.sub)}</span></button>`).join('')}</div>
         <p class="tiny" style="margin:12px 0 0">📚 ความรู้รายหมวดเดิม (หุ้นไทย ตราสารหนี้ ETF ต่างประเทศ ภาษี คริปโต เปิดบัญชี) ย้ายไปอยู่ใน "อ่านเพิ่ม" ของแต่ละขั้นในห้องเรียนแล้ว</p></section>
@@ -2164,7 +2156,7 @@
     const moved = ROOM.levels.filter((L) => S.room.done[L.n]);
     moved.forEach((L) => L.chapters.forEach((c) => { const k = `${L.n}.${c.n}`; if (!S.room.ld[k]) S.room.ld[k] = S.room.done[L.n]; }));
     S.room.quiz = {}; if (S.room.view === 'quiz') S.room.view = null;
-    if (moved.length) audit({ t: Date.now(), q: `ระบบเปลี่ยนห้องเรียนเป็นหลักสูตร CashFaroh Learning 32 บท · ขั้นที่ผ่านแล้ว (${moved.map((L) => L.n).join(', ')}) นับว่าเรียนจบทุกบท`, intent: 'ย้ายข้อมูลห้องเรียน', kind: 'migrate' });
+    if (moved.length) audit({ t: Date.now(), q: `ระบบเปลี่ยนห้องเรียนเป็นหลักสูตรใหม่ 32 บท · ขั้นที่ผ่านแล้ว (${moved.map((L) => L.n).join(', ')}) นับว่าเรียนจบทุกบท`, intent: 'ย้ายข้อมูลห้องเรียน', kind: 'migrate' });
     S.migr.course4 = Date.now(); save();
   }
   const initial = location.hash.slice(1);
