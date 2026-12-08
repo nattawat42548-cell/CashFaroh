@@ -651,7 +651,7 @@ K38.push({ name: `ข้อมูลแบบประเมิน: ${Dd.questio
   d2.querySelector('[data-qo="liquid:3"]').click(); await wait(250); qInput(win, d2.getElementById('qx-liquid'), '72500'); await wait(100);
   d2.getElementById('qnext').click(); await wait(300);
   d2.querySelector('[data-qo="horizon:3"]').click(); await wait(250);
-  const p3 = d2.body.innerText, ex = /เช่น เงินเกษียณ/.test(p3) && /ยิ่งปล่อยไว้ได้นาน/.test(p3);
+  const p3 = d2.body.innerText, ex = /เช่น เงินเกษียณ/.test(p3) && /ยิ่งเก็บไว้ได้นาน/.test(p3);
   d2.querySelector('[data-qo="expHas:1"]').click(); await wait(250);
   const subN = d2.querySelectorAll('[data-qm^="experienceTypes:"]').length, lockNoType = d2.getElementById('qnext').disabled;
   d2.querySelector('[data-qm="experienceTypes:fund"]').click(); await wait(200);

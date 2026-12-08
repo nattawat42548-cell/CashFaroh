@@ -553,7 +553,7 @@
         ${q.desc ? `<p class="small q-desc">${q.desc}</p>` : ''}
         ${q.why ? `<button class="link tiny q-why-btn" data-qwhy="${q.key}" aria-expanded="false" aria-controls="qw-${q.key}">ทำไมถามข้อนี้?</button><p class="tiny q-why" id="qw-${q.key}" hidden>${esc(q.why)}</p>` : ''}
         ${qBody(q)}
-        ${q.hint ? `<p class="tiny" style="margin-top:8px">💡 ${q.hint}</p>` : ''}
+        ${q.hint ? `<p class="small q-hint" style="margin-top:8px;line-height:1.6">💡 ${q.hint}</p>` : ''}
       </section>`).join('')}
       <div class="grid2">
         <button class="btn btn-ghost" data-act="qprev" ${AS.page === 0 ? 'disabled' : ''}>← ย้อนกลับ</button>
