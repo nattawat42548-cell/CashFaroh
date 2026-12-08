@@ -1445,8 +1445,9 @@
         </svg>
         ${s.crash ? `<div class="crash-story small" style="line-height:1.65">
           ${story.before > 0 ? `<div>📉 <b>ปีที่ ${story.year} ตลาดตก ${crashPctUI}%:</b> เงินลงทุนของ Twin ลดจาก ${b(story.before)} เหลือ ${b(story.after)} (หายไป <b class="neg">${b(story.lost)}</b>)</div>
-          <div>🔁 <b>ถ้าไม่ขายและออมต่อทุกเดือน:</b> ปีที่ ${C.sim.years} จะมีประมาณ <b class="pos">${b(story.endHold)}</b> · เส้นที่ขึ้นใหม่หลังตลาดตกมาจากเงินเดิมที่เหลือ บวกเงินที่ออมเพิ่มทุกเดือน</div>
-          <div>💡 <b>ถ้าตกใจขายตอนตลาดตก:</b> ได้เงินคืน ${b(story.after)} จากที่ใส่ไป ${b(story.contributedAtCrash)}${story.sellLoss > 0 ? ` · ขาดทุนจริงทันที <b class="neg">${b(story.sellLoss)}</b>` : ''} และพลาดช่วงที่ตลาดอาจฟื้น</div>`
+          <div>🅰️ <b>ถ้าขายตอนตลาดตก:</b> ได้เงินคืน ${b(story.after)} จากที่ใส่ไป ${b(story.contributedAtCrash)}${story.sellLoss > 0 ? ` · ขาดทุนที่เกิดขึ้นจริง <b class="neg">${b(story.sellLoss)}</b>` : ''}</div>
+          <div>🅱️ <b>ถ้าถือต่อและออมต่อทุกเดือน:</b> ยังไม่รู้ผล อาจฟื้นหรือลดลงต่อได้ · ถ้าตลาดกลับมาโตปีละ ${s.ret}% ตามที่ตั้ง ปีที่ ${C.sim.years} จะมีประมาณ <b>${b(story.endHold)}</b> (เส้นหลังตลาดตก = เงินที่เหลือ + เงินที่ออมเพิ่มทุกเดือน ไม่ใช่เงินเดิมฟื้นเอง)</div>
+          <div class="tiny">ทั้ง 2 ทางเป็นการตัดสินใจของคุณ ควรตัดสินจากแผนและระยะเวลาที่ต้องใช้เงิน</div>`
           : `<div>📉 ตลาดตก ${crashPctUI}% ในปีที่ ${story.year} แต่ตอนนั้นยังไม่มีเงินลงทุน จึงยังไม่เสียหาย ลองใส่ "ออมเพิ่มต่อเดือน" เพื่อดูผล</div>`}
           <div class="tiny" style="margin-top:4px">ตัวเลขสมมติ · ตลาดจริงอาจฟื้นช้ากว่านี้ หรือลดลงต่อได้ · ส่วนต่าง Twin กับคุณ ${b(twin.end - base.end)}</div></div>`
         : `<div class="small" style="line-height:1.6">ต่างกัน <b class="pos">${b(twin.end - base.end)}</b> จากการออมเพิ่มเพียงเดือนละ ${fmt(s.extra)} บาท</div>
