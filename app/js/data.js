@@ -262,7 +262,7 @@ window.CF_DATA = (function () {
   ];
   /* อนิเมชั่นอธิบายของหมวดเดิม (D.explainers) ย้ายไปแสดงใน "อ่านเพิ่ม" ของขั้นห้องเรียนที่ตรงกับไฟล์ความรู้ (step) · เนื้อหาไม่เปลี่ยน */
   const explainTopics = [
-    { key: 'start', icon: '🪪', title: 'เปิดบัญชี', step: 1 },
+    { key: 'start', icon: '🪪', title: 'เปิดบัญชี', step: 'final' }, // แสดงในบทปิดท้าย ต่อจากแบบทดสอบพร้อมลงทุน
     { key: 'bond', icon: '🧾', title: 'ตราสารหนี้', step: 4 },
     { key: 'thai_stock', icon: '📈', title: 'หุ้นไทย', step: 6 },
     { key: 'foreign', icon: '🌏', title: 'ต่างประเทศ', step: 6 },

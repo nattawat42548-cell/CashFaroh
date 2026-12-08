@@ -869,7 +869,7 @@
     const base = C.explain.clip_dir + key;
     Promise.all([head(base + '.mp4'), head(base + '.vtt')]).then(([mp4, vtt]) => {
       clipState[key] = { mp4, vtt };
-      if (mp4 && route === 'discover' && (S.discover.cat === key || (S.room.lv && D.explainTopics.some((x) => x.key === key && x.step === +S.room.lv)))) keepScroll();
+      if (mp4 && route === 'discover' && (S.discover.cat === key || (S.room.lv && D.explainTopics.some((x) => x.key === key && String(x.step) === String(S.room.lv))))) keepScroll();
     });
   }
   const xState = (key, i) => { const w = S.discover.xw || (S.discover.xw = {}); return w[key + ':' + i] || (w[key + ':' + i] = {}); };
@@ -989,7 +989,7 @@
     const clipBox = clip && S.discover.clip === topic.key ? `<div class="xp-clip"><video controls playsinline preload="metadata" src="${C.explain.clip_dir}${topic.key}.mp4">${cs.vtt ? `<track kind="captions" srclang="th" label="ไทย" src="${C.explain.clip_dir}${topic.key}.vtt" default>` : ''}</video><p class="tiny muted" style="margin:4px 0 0">คลิปจากทีม CashFaroh เพื่อการเรียนรู้ ไม่ใช่คำแนะนำการลงทุน</p></div>` : '';
     if (!x) {
       const done = (S.discover.xdone || {})[topic.key];
-      return `<section class="card xp xp-teaser"><div class="row" style="gap:12px"><div class="xp-play" aria-hidden="true">▶</div><div><b>เรียนแบบเคลื่อนไหว: ${esc(topic.title)}</b><div class="tiny">${X.steps.length} ขั้น · มีให้ลองเลื่อน/แตะเอง · ประมาณ 1–2 นาที${done ? ' · ✓ ดูจบแล้ว' : ''}</div></div></div>
+      return `<section class="card xp xp-teaser"><div class="row" style="gap:12px"><div class="xp-play" aria-hidden="true">▶</div><div><b>เรียนแบบเคลื่อนไหว: ${esc(topic.title)}</b><div class="tiny">${X.steps.length} ขั้น · มีให้ลองเลื่อน/แตะเอง${done ? ' · ✓ ดูจบแล้ว' : ''}</div></div></div>
         <div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap"><button class="btn btn-gold btn-sm" data-xstart="${topic.key}">▶ ${done ? 'ดูอีกครั้ง' : 'เริ่มดู'}</button>${clipBtn}</div>${clipBox}</section>`;
     }
     const i = Math.min(x.i, X.steps.length - 1), s = X.steps[i], last = i === X.steps.length - 1;
@@ -1263,6 +1263,7 @@
       ${readProgress('final')}
       <div class="room-chs">${F.chapters.map((ch) => chapterCard('final', ch, V)).join('')}</div>
       ${finalTest(p)}
+      ${D.explainTopics.filter((x) => x.step === 'final').map(explainCard).join('')}
       <button class="btn btn-green btn-block" data-go="ready">ไปหน้าเปิดบัญชี (ตามความสมัครใจ) →</button>
       <p class="tiny" style="margin-top:10px">* หลักคิดทั่วไปเพื่อการเรียนรู้ แอปไม่บอกว่าควรซื้อกองไหน · ระดับความเสี่ยงที่เหมาะกับคุณมาจาก Suitability Test และ Risk Lock ยังทำงานเสมอ</p>`;
   }

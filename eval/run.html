@@ -592,6 +592,10 @@ for (const t of XT) {
 }
 K36.push({ name: `แสดงได้ทุกขั้น ${Object.values(XP).reduce((a, x) => a + x.steps.length, 0)} ขั้น: มีภาพ/ตัวทดลอง ปุ่มถัดไป/จบ ไม่มี NaN · ไม่มีไฟล์คลิป = ไม่มีปุ่มคลิป (ผิด: ${xpBad.join(', ') || '-'})`, ok: !xpBad.length });
 K36.push({ name: `ปุ่ม "ถาม AI ฟาโรห์เรื่องนี้" ท้ายอนิเมชั่นผ่านด่านขอบเขต ไม่ถูกจับเป็นคำขอชี้ชวน (ไม่ผ่าน: ${askBad.join(', ') || '-'})`, ok: !askBad.length });
+{ const f = await xView(Dd.explainTopics.find((t) => t.key === 'start'), null), d = f.doc, test = d.querySelector('#final-test'), xp = d.querySelector('[data-xstart="start"]');
+  const after = !!(test && xp && (test.compareDocumentPosition(xp) & Node.DOCUMENT_POSITION_FOLLOWING)); f.done();
+  const s1 = await appView(PER.sample.data, 'discover', { room: { lv: 1, ch: null, view: null, unlock: 8, done: {}, quiz: {}, read: {} } }), in1 = !!s1.doc.querySelector('[data-xstart="start"]'); s1.done();
+  K36.push({ name: `อนิเมชั่น "เปิดบัญชี" อยู่ในบทปิดท้าย ต่อจากแบบทดสอบพร้อมลงทุน (อยู่หลังแบบทดสอบ=${after}) · ไม่อยู่ในขั้น 1 แล้ว (ยังอยู่=${in1})`, ok: after && !in1 }); }
 {
   const v = await xView(Dd.explainTopics.find((t) => t.key === 'thai_stock'), { key: 'thai_stock', i: 2 });
   const r = v.doc.querySelector('[data-xw="n"]'); r.value = 250; r.dispatchEvent(new v.f.contentWindow.Event('input', { bubbles: true }));
