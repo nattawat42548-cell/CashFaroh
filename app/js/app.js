@@ -229,7 +229,6 @@
         <div class="small"><b>ควรทำอะไรต่อ</b></div>
         <p class="small" style="margin:2px 0 4px;line-height:1.6">${esc(L.next)}</p>
         <ol class="small" style="margin:0;padding-left:20px;line-height:1.7">${items.map((it) => `<li>${esc(it.title)}</li>`).join('')}</ol>
-        <p class="tiny" style="margin:4px 0 0">วิธีทำแต่ละข้อ (ตัวเลขของคุณ) อยู่ใน "แผน 3 ข้อ" ด้านล่าง</p>
       </div>`;
   }
   function planCard(p) {
@@ -632,7 +631,6 @@
       ${protectNote(st, 'assess')}
       ${irregularTipCard(p)}
       ${whyCard(p)}
-      ${planCard(p)}
       <section class="card"><h2><span class="glyph">𓉴</span>เริ่มเล็ก โตตามฐาน</h2>
         <p class="small" style="margin:0">ขั้นที่แนะนำตอนนี้: <b>${rec.th}</b> (กองทุนความเสี่ยงไม่เกินระดับ ${rec.max_risk}) · ${esc(rec.desc)}</p></section>
       ${p.quizCorrect == null || p.quizCorrect < C.quiz_pass ? `<section class="callout lapis small"><b>📚 ควิซความรู้ 5 ข้อ</b> อยู่ในห้องเรียนของฉัน (แท็บลงทุน) ${p.quizCorrect == null ? 'ยังไม่ได้ทำ' : `ล่าสุดถูก ${p.quizCorrect}/${C.quiz_total}`} · ต้องผ่านจึงจะถึง${esc(C.terms.level.ready)}<br><button class="btn btn-lapis btn-sm" style="margin-top:8px" data-go="learn">ไปหน้าบทเรียน →</button></section>` : ''}

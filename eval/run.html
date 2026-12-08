@@ -248,7 +248,7 @@ for (const [k, v] of Object.entries(PER)) {
   K23.push({ name: `แผน 3 ข้อ persona ${k} (${st}): ${pl.map((x) => x.title).join(' / ')}`, ok: pl.length === 3 && JSON.stringify(pl.map((x) => x.key)) === JSON.stringify(wantKeys[st]) && numsOk && !product.test(txt) && !/NaN|undefined|Infinity/.test(txt) });
 }
 K23.push({ name: `persona ครอบคลุมทั้ง 3 สถานะ (${[...seen].join(', ')})`, ok: seen.size === 3 });
-K23.push({ name: 'แผน 3 ข้อแสดงในหน้าระดับของฉันและหน้าผลประเมิน · หน้าหลักมีช่อง "สิ่งที่ควรทำต่อ" แตะไปหน้านั้น', ok: /planCard\(p\)/.test(fnBody('mylevel')) && /planCard\(p\)/.test(fnBody('assessResult')) && /\['mylevel', '[^']*', 'สิ่งที่ควรทำต่อ'/.test(fnBody('home')) });
+K23.push({ name: 'แผน 3 ข้อแสดงในหน้าระดับของฉัน (เอาออกจากหน้าผลประเมินแล้ว 9 ธ.ค. · ใช้การ์ด "ควรทำอะไรต่อ" แทน) · หน้าหลักมีช่อง "สิ่งที่ควรทำต่อ" แตะไปหน้านั้น', ok: /planCard\(p\)/.test(fnBody('mylevel')) && !/planCard\(p\)/.test(fnBody('assessResult')) && /nextStepCard\(p, st\)/.test(fnBody('assessResult')) && /\['mylevel', '[^']*', 'สิ่งที่ควรทำต่อ'/.test(fnBody('home')) });
 const protectP = Object.values(PER).map((v) => v.data).find((x) => E.status(x).key === 'preparing'), readyP = PER.C.data;
 const elP = E.trinityEligibility(protectP), elR = E.trinityEligibility(readyP), elB = E.trinityEligibility(C.engine[0].p);
 K23.push({ name: `โหมดปกป้องส่งต่อ Trinity ไม่ได้ (เหตุผล: ${elP.reasons.join(' · ')}) · Building ไม่ได้ · Ready ได้`, ok: !elP.ok && elP.protect && elP.reasons.length > 0 && !elB.ok && !elB.protect && elR.ok });
