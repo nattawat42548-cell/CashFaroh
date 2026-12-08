@@ -835,3 +835,47 @@ details.mini-fold[open] > summary::after { content: ' ▴'; }
 .chat-thumb { position: absolute; top: 0; left: 6px; width: 6px; border-radius: 6px; background: var(--gold); opacity: .85; }
 .chat-rail.drag .chat-thumb, .chat-rail:hover .chat-thumb { opacity: 1; left: 5px; width: 8px; }
 .chat-rail.off { display: none; }
+
+/* ===== ห้องเรียนฉบับมือใหม่: การ์ดบท + หน้าปก 16:9 (HTML/CSS ล้วน) ===== */
+.room-order { font-size: 11px; white-space: nowrap; }
+.room-step .rs-prog { position: absolute; top: 4px; font-style: normal; font-size: 10px; font-weight: 700; font-family: var(--num); }
+.room-final-btn { border-color: var(--gold); }
+.room-intro p { margin: 0; line-height: 1.75; }
+.room-prog { margin: 0 0 12px; }
+.room-prog .bar { height: 8px; border-radius: 99px; background: var(--sand-2); overflow: hidden; margin-top: 6px; }
+.room-prog .bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--green-2), var(--green)); border-radius: 99px; }
+.room-ch { padding: 10px 10px 12px; }
+.room-ch .rc-title { margin: 10px 2px 6px; font-size: 16.5px; line-height: 1.45; }
+.room-cover { aspect-ratio: 16 / 9; border-radius: 14px; padding: 5px; background: linear-gradient(135deg, #F7C65A, #C98A1C); box-shadow: 0 4px 14px rgba(150, 90, 10, .22); }
+.room-cover .rc-board { position: relative; height: 100%; border-radius: 10px; overflow: hidden; color: #FFF;
+  background: repeating-linear-gradient(0deg, rgba(255, 255, 255, .045) 0 1px, transparent 1px 22px), linear-gradient(135deg, #1B2F6B, #22408F 55%, #132250); }
+.room-cover .rc-badge { position: absolute; top: 9px; left: 10px; background: var(--gold-2); color: #132250; font-size: 11.5px; font-weight: 700; padding: 2px 9px; border-radius: 99px; }
+.room-cover .rc-brand { position: absolute; top: 10px; right: 10px; font-size: 11px; color: #FFE7A8; opacity: .9; }
+.room-cover .rc-text { position: absolute; left: 14px; right: 26%; top: 50%; transform: translateY(-42%); }
+.room-cover .rc-l1 { font-size: 30px; font-weight: 700; line-height: 1.12; text-shadow: 0 2px 6px rgba(0, 0, 0, .35); }
+.room-cover .rc-l2 { font-size: 26px; font-weight: 700; line-height: 1.15; color: var(--gold-2); text-shadow: 0 2px 6px rgba(0, 0, 0, .3); }
+.room-cover .rc-sub { font-size: 12.5px; color: #FFE7A8; margin-top: 6px; line-height: 1.35; }
+.room-cover .rc-icon { position: absolute; right: 10px; bottom: 6px; font-size: 54px; line-height: 1; filter: drop-shadow(0 3px 6px rgba(0, 0, 0, .35)); }
+.room-cover .rc-read { position: absolute; left: 10px; bottom: 9px; background: var(--green); color: #FFF; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 99px; }
+.room-cover.big .rc-l1 { font-size: 32px; }
+@media (max-width: 360px) { .room-cover .rc-l1 { font-size: 25px; } .room-cover .rc-l2 { font-size: 21px; } .room-cover .rc-icon { font-size: 44px; } }
+.btn-read { background: var(--red); color: #FFF; border: 0; box-shadow: 0 4px 12px rgba(217, 69, 47, .28); }
+.btn-again { background: #FFF; color: var(--green); border: 1.5px solid var(--green); }
+.btn-locked { background: var(--sand-2); color: var(--ink-2); border: 1px dashed var(--sand-3); cursor: not-allowed; }
+.room-more-rest > summary { list-style: none; margin: 4px 0 12px; }
+.room-more-rest > summary::-webkit-details-marker { display: none; }
+.room-more-rest[open] > summary { display: none; }
+.room-try.try-cmp { border: 2px solid var(--green); }
+.room-reader .rr-title { font-size: 22px; line-height: 1.4; margin: 14px 2px 4px; }
+.room-reader .rr-meta { margin: 0 2px 12px; }
+.room-reader .room-end { height: 1px; }
+.rr-nav { display: flex; justify-content: space-between; gap: 10px; margin: 4px 0 8px; }
+.rr-nav .btn { flex: 1; }
+.room-you { display: flex; gap: 8px; background: var(--green-bg); border: 1px solid #BFEBD8; border-radius: 12px; padding: 10px 12px; margin: 0 0 10px; line-height: 1.7; }
+.room-you p { margin: 0; }
+.room-note { color: var(--ink-3); font-style: italic; }
+.room-fallback { margin: 0 0 10px; }
+.final-test .opt, .room-quiz .opt { margin-top: 6px; }
+/* ผลเทียบกองทุนภาษาคน */
+.cmp-talk .cmp-say td { background: var(--lapis-bg); color: var(--ink); font-size: 12.5px; line-height: 1.55; padding: 6px 8px; border-radius: 0 0 8px 8px; }
+.cmp-talk td, .cmp-talk th { overflow-wrap: anywhere; }

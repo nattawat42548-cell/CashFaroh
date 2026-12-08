@@ -211,7 +211,7 @@
       row('knowledge', {
         formula: `ควิซบทเรียน ถูก x/${C.quiz_total} × ${S.knowledge.max}`, todo: p.quizCorrect == null,
         rule: `ยังไม่ทำ = 0 · ถูก ${C.quiz_pass}/${C.quiz_total} ขึ้นไปจึงไม่ติดเงื่อนไขความรู้`,
-        value: p.quizCorrect == null ? 'ยังไม่ได้ทำควิซความรู้ในห้องเรียนของฉัน' : `ถูก ${p.quizCorrect}/${C.quiz_total}`,
+        value: p.quizCorrect == null ? 'ยังไม่ได้ทำแบบทดสอบพร้อมลงทุน (บทปิดท้ายห้องเรียน)' : `ถูก ${p.quizCorrect}/${C.quiz_total}`,
       }),
       row('horizon', {
         formula: 'ระยะเวลาที่เงินก้อนนี้ไม่ต้องนำมาใช้ (แบบประเมินข้อ 7)', todo: !p.horizon,
@@ -374,7 +374,7 @@
       const s = stressTest(p, opts), j = s.jobLoss, c = s.crash;
       return [
         { key: 'learn', title: 'เรียนรู้การลงทุน', go: 'discover',
-          detail: `เรียนในห้องเรียนของฉัน (แท็บลงทุน) และทำควิซความรู้ให้ได้ ${C.quiz_pass}/${C.quiz_total} ข้อ (${p.quizCorrect == null ? 'ยังไม่ได้ทำ' : `ล่าสุดถูก ${p.quizCorrect}/${C.quiz_total}`})` },
+          detail: `เรียนในห้องเรียนของฉัน (แท็บลงทุน) และทำแบบทดสอบพร้อมลงทุนในบทปิดท้ายให้ได้ ${C.quiz_pass}/${C.quiz_total} ข้อ (${p.quizCorrect == null ? 'ยังไม่ได้ทำ' : `ล่าสุดถูก ${p.quizCorrect}/${C.quiz_total}`})` },
         { key: 'simulate', title: 'ลองจำลองการลงทุนก่อนใช้เงินจริง', go: 'sim',
           detail: `จำลองออมเดือนละ ${baht(monthly)} (เงินเหลือของคุณ) ${C.sim.years} ปี ที่ผลตอบแทนสมมติ ${pct(C.sim.annual_return)}/ปี ≈ ${baht(sim.end)} ใน${C.terms.simulator} (ตัวเลขสมมติ ผลจริงอาจต่างไป)` },
         { key: 'risk', title: 'ศึกษาความเสี่ยง', go: 'sim',
@@ -471,7 +471,7 @@
       actions.push({ key: 'dsr', text: `ลดยอดผ่อนต่อเดือนลง ${baht(cut)} (จาก ${baht(m.debt)} เหลือ ${baht(m.debt - cut)}) ให้ DSR ไม่เกิน ${pct(C.max_dti)}${plus(gain({ ...p, debt: m.debt - cut }), 'ภาระหนี้')}`, cut });
     }
     if (ids.has('unpaid_card')) actions.push({ key: 'card', text: `จ่ายบัตรเครดิต/สินเชื่อให้เต็มจำนวนทุกเดือน${plus(gain({ ...p, unpaidCard: false }), 'หนี้บัตร')}` });
-    if (ids.has('quiz')) actions.push({ key: 'knowledge', text: `ทำควิซความรู้ในห้องเรียนของฉัน (แท็บลงทุน) ให้ถูกอย่างน้อย ${C.quiz_pass}/${C.quiz_total} ข้อ${plus(gain({ ...p, quizCorrect: Math.max(C.quiz_pass, +p.quizCorrect || 0) }), 'ความรู้')}` });
+    if (ids.has('quiz')) actions.push({ key: 'knowledge', text: `ทำแบบทดสอบพร้อมลงทุน (บทปิดท้ายห้องเรียน แท็บลงทุน) ให้ถูกอย่างน้อย ${C.quiz_pass}/${C.quiz_total} ข้อ${plus(gain({ ...p, quizCorrect: Math.max(C.quiz_pass, +p.quizCorrect || 0) }), 'ความรู้')}` });
     if (ids.has('horizon_short')) actions.push({ key: 'goal', text: `เงินที่ต้องใช้ภายใน ${C.min_horizon_years} ปี ควรอยู่ในที่ความเสี่ยงต่ำ · การลงทุนเริ่มได้เมื่อมีเงินที่ไม่ต้องใช้อย่างน้อย ${C.min_horizon_years} ปี (ตอบแบบประเมินข้อ 7 ใหม่เมื่อเป้าหมายเปลี่ยน)` });
     if (ids.has('mostly_short')) actions.push({ key: 'adequacy', text: `จัดงบให้รายได้พอใช้เกือบทุกเดือน แล้วตอบแบบประเมินข้อ 5 ใหม่${plus(gain({ ...p, adequacy: 'some_short' }), 'ความเพียงพอของรายได้')}` });
     scoreLever(B.ready_min);
@@ -489,7 +489,7 @@
       debt: 'โทรถามเงื่อนไขรีไฟแนนซ์หนี้ก้อนที่ดอกสูงสุด',
       emergency: `แยกบัญชีเงินสำรองฉุกเฉิน แล้วตั้งโอนเข้า${payday}`,
       saving: `ตั้งเป้าออมอย่างน้อย ${pct(C.min_saving_rate)} ของรายได้ แล้วจดว่าสัปดาห์นี้ออมได้เท่าไร`,
-      learn: 'ทำควิซความรู้ 5 ข้อในห้องเรียนของฉัน (แท็บลงทุน)',
+      learn: 'ทำแบบทดสอบพร้อมลงทุน 5 ข้อ (บทปิดท้ายห้องเรียน แท็บลงทุน)',
       'short-goal': 'แยกบัญชีเงินเป้าหมายระยะสั้นออกจากเงินใช้จ่าย',
       suitability: `ทำ${C.terms.suitability}`,
       discover: 'เปรียบเทียบกองทุน 2 กองในเมนูลงทุน → กองทุนรวม',
@@ -523,6 +523,40 @@
   function quizScore(answers, quiz) {
     if (!answers || quiz.some((q) => answers[q.key] == null)) return null;
     return quiz.filter((q) => answers[q.key] === q.answer).length;
+  }
+
+  /* ======================= ห้องเรียนของฉัน (ฉบับมือใหม่) =======================
+   * roomNumbers: ตัวเลขแทนค่าในเนื้อหา {รายได้} {รายจ่าย} {ผ่อน} {เหลือ} {ออม10} {สำรอง3}
+   *   ยังไม่มีรายได้ → ใช้ตัวอย่างใน config.classroom.example ทั้งชุด (example: true) · แอปแค่จัดรูปแบบ ไม่คำนวณเอง */
+  function roomNumbers(p) {
+    const ex = C.classroom.example, has = money(p && p.income) > 0;
+    const src = has ? metrics(p) : { income: ex.income, expenses: ex.expenses, debt: ex.debt };
+    const income = src.income, expenses = src.expenses, debt = src.debt;
+    return { example: !has, income, expenses, debt, leftover: income - expenses - debt,
+      save10: income * C.min_saving_rate, reserve3: C.emergency_months_min_gate * (expenses + debt) };
+  }
+  /** ควิซท้ายขั้น 3 ข้อ: นับข้อที่ถูก · ผ่านเมื่อถูก ≥ config.classroom.level_pass (ตอบไม่ครบ → done: false) */
+  function roomQuizResult(answers, quiz) {
+    const a = answers || {}, answered = quiz.filter((_, i) => a[i] != null).length;
+    const correct = quiz.filter((q, i) => a[i] === q.answer).length;
+    return { answered, correct, done: answered === quiz.length, pass: answered === quiz.length && correct >= C.classroom.level_pass };
+  }
+  /** หน้าเทียบกอง: ค่าธรรมเนียมต่างกัน → เงินอาจต่างกันเท่าไร (ตัวอย่างใน config.compare) */
+  function feeGap10y(feeA, feeB) {
+    const K = C.compare, diff = Math.abs(feeA - feeB), r = K.fee_example_return, y = K.fee_example_years;
+    return { diffPct: diff, amount: K.fee_example_amount, years: y, ret: r,
+      gap: K.fee_example_amount * (Math.pow(1 + r, y) - Math.pow(1 + r - diff / 100, y)) };
+  }
+  /** "ลองเทียบกองในขั้นนี้": เลือก 2 กองที่ระดับความเสี่ยงใกล้ขั้น n ที่สุด เฉพาะกองที่ผ่าน Risk Lock
+   *  และไม่ติดคำเตือนข้ามขั้น (หรือรับทราบแล้ว: acked) · ได้ไม่ถึง 2 กอง → locked พร้อมเหตุผล */
+  function tryComparePair(funds, n, p, acked) {
+    const ok = (f) => isProductAllowed(f, p) && (!skipWarning(f, p) || !!(acked && acked[f.id]));
+    const near = [...funds].sort((a, b) => Math.abs(a.risk - n) - Math.abs(b.risk - n) || a.risk - b.risk);
+    const pair = near.filter(ok).slice(0, 2);
+    if (pair.length === 2) return { pair: pair.sort((a, b) => a.risk - b.risk), locked: false };
+    const lvl = p.riskLevel || C.default_risk_level, blocked = near.filter((f) => !ok(f)).slice(0, 2 - pair.length);
+    const byLock = blocked.some((f) => !isProductAllowed(f, p));
+    return { pair, locked: true, reason: byLock ? 'risk' : 'skip', riskLevel: lvl, blocked };
   }
 
   /* ======================= เริ่มเล็ก โตตามฐาน (พีระมิดการลงทุน) =======================
@@ -701,7 +735,7 @@
   /**
    * โปรไฟล์ความพร้อม (ใบจบการศึกษา + ข้อมูลที่ส่งให้ Trinity เมื่อผู้ใช้ยินยอม)
    * ใช้ข้อมูลเท่าที่จำเป็น (PDPA): ส่งเป็น "อัตราส่วน/สถานะ" ไม่ส่งจำนวนเงินบาทของรายได้ ค่าใช้จ่าย หนี้ เงินออม
-   * lessonsPassed: รายชื่อบทเรียนที่ตอบควิซท้ายบทถูก (คำนวณจากคำตอบใน app)
+   * lessonsPassed: รายชื่อขั้นในห้องเรียนของฉันที่ผ่านควิซท้ายขั้น (คำนวณจากคำตอบใน app · ไม่มีชื่อเล่น)
    */
   function readinessProfile(p, lessonsPassed) {
     const m = metrics(p), st = status(p), tier = recommendedTier(p);
@@ -711,7 +745,7 @@
       { key: 'saving_rate', label: C.terms.saving, value: pct(m.saving_rate) },
       { key: 'dsr', label: 'ภาระผ่อนหนี้ต่อรายได้ (DSR)', value: pct(m.dsr) },
       { key: 'emergency', label: 'เงินสำรองฉุกเฉิน', value: `${m.emergency_months.toFixed(1)} เดือนของรายจ่าย + ผ่อนหนี้` },
-      { key: 'quiz', label: 'ควิซความรู้', value: p.quizCorrect == null ? 'ยังไม่ได้ทำ' : `ถูก ${p.quizCorrect}/${C.quiz_total}` },
+      { key: 'quiz', label: 'แบบทดสอบพร้อมลงทุน', value: p.quizCorrect == null ? 'ยังไม่ได้ทำ' : `ถูก ${p.quizCorrect}/${C.quiz_total}` },
       { key: 'lessons', label: 'บทเรียนที่ผ่าน', value: lessonsPassed && lessonsPassed.length ? lessonsPassed.join(', ') : 'ยังไม่มี' },
       { key: 'tier', label: 'ขั้นพีระมิดที่แนะนำ', value: `ขั้น${tier.th} (ความเสี่ยงไม่เกินระดับ ${tier.max_risk})` },
       { key: 'suitability', label: 'ระดับความเสี่ยงที่รับได้ (Suitability)', value: p.suitabilityDone ? `ระดับ ${p.riskLevel}` : 'ยังไม่ได้ทำ' },
@@ -785,5 +819,5 @@
   function pct(x) { return (Math.round(x * 1000) / 10).toString().replace(/\.0$/, '') + '%'; }
   function baht(x) { return (Math.round(x) || 0).toLocaleString('en-US') + ' บาท'; }
 
-  window.CF_ENGINE = { metrics, levelRules, levelGap, ruleLabel, ADEQUACY_LABEL, DRAWDOWN_LABEL, panicCompare, explainStatus, statusPlan, trinityEligibility, stressTest, lessonNumbers, lessonLevel, reserveMin, irregularTip, readinessProfile, criteria, score, status, plan, weeklyTasks, simulate, isProductAllowed, emergencyRule, quizScore, tierOf, recommendedTier, classroomOpenLevel, skipWarning, HORIZON_YEARS, pct, baht, HORIZON_LABEL, technicalLevels, simulatedChart, movingAverage, trendLine, partsIn, explainCalc };
+  window.CF_ENGINE = { metrics, levelRules, levelGap, ruleLabel, ADEQUACY_LABEL, DRAWDOWN_LABEL, panicCompare, explainStatus, statusPlan, trinityEligibility, stressTest, lessonNumbers, lessonLevel, reserveMin, irregularTip, readinessProfile, criteria, score, status, plan, weeklyTasks, simulate, isProductAllowed, emergencyRule, quizScore, tierOf, recommendedTier, classroomOpenLevel, skipWarning, HORIZON_YEARS, pct, baht, HORIZON_LABEL, technicalLevels, simulatedChart, movingAverage, trendLine, partsIn, explainCalc, roomNumbers, roomQuizResult, feeGap10y, tryComparePair };
 })();

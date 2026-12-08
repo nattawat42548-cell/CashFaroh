@@ -18,7 +18,11 @@
     sim: { extra: 500, crash: false, crashPct: 20, incomeDrop: false, dropPct: 20, ret: 5 },
     discover: { cat: null, type: 'all', compare: [], cls: { sc: 'up', layer: 'trend', guess: {} }, xp: null, xdone: {}, xw: {}, clip: null },
     readyConsent: false, trinityShare: null, skipAck: {},
-    room: { lv: null, unlock: 0, done: {}, quiz: {} }, // ห้องเรียนของฉัน: ขั้นที่เปิดอ่าน · ขั้นที่ปลดล็อกเอง · ขั้นที่ผ่านควิซ · คำตอบควิซ
+    // ห้องเรียนของฉัน: lv = ขั้นที่เปิด (1–8 | 'final') · ch = บทที่กำลังอ่าน · view = 'quiz' (หน้าควิซท้ายขั้น)
+    // unlock = ขั้นที่ปลดล็อกเอง · done = ขั้นที่ผ่านควิซ · quiz = คำตอบควิซท้ายขั้น { ขั้น: { ลำดับข้อ: ก/ข/ค } } · read = บทที่อ่านแล้ว { "ขั้น.บท": true }
+    room: { lv: null, ch: null, view: null, unlock: 0, done: {}, quiz: {}, read: {} },
+    nickname: '', nickSkip: false, // ชื่อเล่นในห้องเรียน (ไม่บังคับ) · เก็บในเครื่องเท่านั้น ไม่ส่งให้ AI หรือทรีนีตี้
+    migr: {}, // ธงย้ายข้อมูลครั้งเดียว
     ai: { url: '', token: '', provider: 'search', shareFacts: false },
   });
   let S;
@@ -31,6 +35,11 @@
   ['alerts', 'alertsDismissed', 'marketSeen', 'notify'].forEach((k) => delete S[k]);
   S.skipAck = S.skipAck || {};
   S.room = Object.assign(defaults().room, S.room || {});
+  S.room.read = S.room.read || {};
+  // ควิซท้ายขั้นเดิม 1 ข้อ (ค่าเป็นตัวอักษร) → ฉบับใหม่ 3 ข้อ · ขั้นที่ผ่านแล้วยังผ่าน และนับว่าอ่านครบ (ไม่ต้องอ่านซ้ำ)
+  Object.keys(S.room.quiz || {}).forEach((n) => { if (!S.room.quiz[n] || typeof S.room.quiz[n] !== 'object') delete S.room.quiz[n]; });
+  S.nickname = typeof S.nickname === 'string' ? S.nickname.slice(0, C.classroom.nickname_max) : '';
+  S.migr = S.migr || {};
   const save = () => localStorage.setItem(KEY, JSON.stringify({ ...S, chat: S.chat.filter((c) => !c.typing) }));
   const P = () => S.profile;
 
@@ -277,7 +286,7 @@
     const grid = [
       ['assess', '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></svg>', 'ประเมินใหม่', due == null ? `${D.questions.length} ข้อ · ประมาณ ${assessMinutes()} นาที` : (due === 0 ? 'ถึงเวลาประเมินใหม่แล้ว' : `ครั้งถัดไปอีก ${due} วัน`), 'ig-gold'],
       ['mylevel', '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4h6v3H9z"/><path d="M8.5 12l2 2 4-4"/><path d="M8.5 17h7"/></svg>', 'สิ่งที่ควรทำต่อ', `${plan.length} ข้อสำหรับคุณ`, 'ig-orange'],
-      ['discover', I.book, 'บทเรียน', 'ห้องเรียน + ควิซความรู้', 'ig-green'],
+      ['discover', I.book, 'บทเรียน', 'ห้องเรียน + แบบทดสอบ', 'ig-green'],
       ['ready', '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4"/><path d="M12 13v4M8.5 20h7M10 17h4"/></svg>', 'เปิดบัญชี', 'ขั้นตอนก่อนลงทุนจริง', 'ig-lapis'],
     ];
     return `${hero({ title: `<span class="home-headline">${C.home_headline_lines.map((t) => `<span class="hl-line">${esc(t)}</span>`).join('')}</span>`, art: true, cls: 'home-hero' })}
@@ -335,10 +344,10 @@
     <h2 class="sec-title"><span class="glyph">𓉴</span>เส้นทางของคุณ (My Wealth Journey)</h2>
     <section class="card">
       <div class="journey">
-        ${steps.map((s, i) => `<div class="j-step ${i < stepIdx ? 'done' : i === stepIdx ? 'now' : ''}" style="width:${100 - i * 11}%"><span class="n">${i < stepIdx ? '✓' : i + 1}</span>${s}${i === 2 && i >= stepIdx ? ` <small class="tiny">(บทเรียน ${lessonsPassed(p).length}/${D.lessons.length})</small>` : ''}</div>`).join('')}
+        ${steps.map((s, i) => `<div class="j-step ${i < stepIdx ? 'done' : i === stepIdx ? 'now' : ''}" style="width:${100 - i * 11}%"><span class="n">${i < stepIdx ? '✓' : i + 1}</span>${s}${i === 2 && i >= stepIdx ? ` <small class="tiny">(ห้องเรียน ${lessonsPassed().length}/${ROOM.levels.length} ขั้น)</small>` : ''}</div>`).join('')}
       </div>
       <p class="tiny" style="text-align:center;margin:10px 0 0">ไต่ขึ้นทีละขั้น จากฐานสู่ยอดพีระมิด</p>
-      <button class="btn btn-lapis btn-block btn-sm" style="margin-top:10px" data-go="learn">${I.book} บทเรียน 1 นาที ${D.allLessons.length} บท · ผ่านเกณฑ์ ${lessonsPassed(p).length}/${D.lessons.length} บท${p.quizCorrect != null ? ` · ผลควิซล่าสุด ${p.quizCorrect}/${C.quiz_total}` : ''}</button>
+      <button class="btn btn-lapis btn-block btn-sm" style="margin-top:10px" data-go="learn">${I.book} บทเรียน 1 นาที ${D.allLessons.length} บท · ห้องเรียนผ่าน ${lessonsPassed().length}/${ROOM.levels.length} ขั้น${p.quizCorrect != null ? ` · แบบทดสอบล่าสุด ${p.quizCorrect}/${C.quiz_total}` : ''}</button>
     </section>
 
     <section class="card">
@@ -633,7 +642,7 @@
       ${whyCard(p)}
       <section class="card"><h2><span class="glyph">𓉴</span>เริ่มเล็ก โตตามฐาน</h2>
         <p class="small" style="margin:0">ขั้นที่แนะนำตอนนี้: <b>${rec.th}</b> (กองทุนความเสี่ยงไม่เกินระดับ ${rec.max_risk}) · ${esc(rec.desc)}</p></section>
-      ${p.quizCorrect == null || p.quizCorrect < C.quiz_pass ? `<section class="callout lapis small"><b>📚 ควิซความรู้ 5 ข้อ</b> อยู่ในห้องเรียนของฉัน (แท็บลงทุน) ${p.quizCorrect == null ? 'ยังไม่ได้ทำ' : `ล่าสุดถูก ${p.quizCorrect}/${C.quiz_total}`} · ต้องผ่านจึงจะถึง${esc(C.terms.level.ready)}<br><button class="btn btn-lapis btn-sm" style="margin-top:8px" data-go="learn">ไปหน้าบทเรียน →</button></section>` : ''}
+      ${p.quizCorrect == null || p.quizCorrect < C.quiz_pass ? `<section class="callout lapis small"><b>📝 แบบทดสอบพร้อมลงทุน ${C.quiz_total} ข้อ</b> อยู่ในบทปิดท้ายห้องเรียน (แท็บลงทุน) ${p.quizCorrect == null ? 'ยังไม่ได้ทำ' : `ล่าสุดถูก ${p.quizCorrect}/${C.quiz_total}`} · ต้องผ่านจึงจะถึง${esc(C.terms.level.ready)}<br><button class="btn btn-lapis btn-sm" style="margin-top:8px" data-room="final" data-test="1">ไปบทปิดท้าย →</button></section>` : ''}
       ${p.horizon === 'lt1' ? '<div class="callout gold small">💡 เป้าหมายของคุณต้องใช้เงินภายใน 1 ปี แนะนำให้ "ออม" ในที่ความเสี่ยงต่ำและถอนได้ทันทีแทนการลงทุน</div>' : ''}
       <div class="grid2" style="margin-top:12px">
         <button class="btn btn-ghost" data-go="health">ดูรายละเอียด</button>
@@ -641,9 +650,9 @@
       </div>`;
   }
 
-  /* =================== LEARN: บทเรียน 8 บท แบ่งตามระดับพีระมิด + ควิซความรู้ 5 ข้อ ===================
+  /* =================== LEARN: บทเรียน 8 บท แบ่งตามระดับพีระมิด (ควิซย้ายไปห้องเรียนแล้ว) ===================
    * แนะนำ ไม่ห้าม: ทุกกลุ่มเปิดอ่านได้ · กลุ่มที่ตรงสถานะ (E.lessonLevel) ติดป้ายและแสดงก่อน
-   * เกณฑ์ความรู้ใช้ควิซของ 5 บทเดิม (D.lessonQuiz) เท่านั้น · บทระดับฐาน L6–L8 มีควิซแบบฝึก เก็บแยกใน practiceAnswers */
+   * เกณฑ์ความรู้ใช้แบบทดสอบพร้อมลงทุน (D.lessonQuiz r1–r5 ในบทปิดท้ายห้องเรียน) · ควิซท้ายบท q12–q16 และ p6–p8 เป็นแบบฝึก (D.practiceQuiz) ไม่แสดงในหน้านี้ */
   function learn() {
     const p = P(), qa = p.quizAnswers || {}, pa = p.practiceAnswers || {}, quiz = D.lessonQuiz;
     const done = E.quizScore(qa, quiz);
@@ -669,7 +678,7 @@
         <div class="group-meta tiny">${list.length} บท${rec ? ' · <span class="pill ready rec-badge">แนะนำสำหรับระดับคุณ</span>' : ''}</div>
         ${list.map(lessonCard).join('')}</div>`; }).join('');
     return `${hero({ eyebrow: 'บทเรียน · LEARN', title: 'บทเรียน 1 นาที', sub: `${D.allLessons.length} บท แบ่งตามระดับพีระมิด ใช้ตัวเลขของคุณเป็นตัวอย่าง · เปิดอ่านได้ทุกบท`, back: 'home' })}
-      <section class="callout lapis small learn-quiz-moved" aria-label="ควิซความรู้"><b>📚 ควิซความรู้ ${C.quiz_total} ข้อ (นับเกณฑ์ความรู้ ผ่าน ${C.quiz_pass}/${C.quiz_total})</b> อยู่ที่แท็บลงทุน › ห้องเรียนของฉัน ${p.quizCorrect == null ? '· ยังไม่ได้ทำ' : `· ล่าสุดถูก ${p.quizCorrect}/${C.quiz_total}`}<div style="margin-top:8px"><button class="btn btn-lapis btn-sm" data-go="discover">ไปทำควิซในห้องเรียน →</button></div></section>
+      <section class="callout lapis small learn-quiz-moved" aria-label="แบบทดสอบพร้อมลงทุน"><b>📝 แบบทดสอบพร้อมลงทุน ${C.quiz_total} ข้อ (นับเกณฑ์ความรู้ ผ่าน ${C.quiz_pass}/${C.quiz_total})</b> อยู่ที่แท็บลงทุน › ห้องเรียนของฉัน › บทปิดท้าย ${p.quizCorrect == null ? '· ยังไม่ได้ทำ' : `· ล่าสุดถูก ${p.quizCorrect}/${C.quiz_total}`}<div style="margin-top:8px"><button class="btn btn-lapis btn-sm" data-room="final" data-test="1">ไปทำแบบทดสอบในห้องเรียน →</button></div></section>
       ${groups}
       <section class="card"><h2><span class="glyph">𓏛</span>ศัพท์ที่ควรรู้</h2>
         <div class="chips">${['risk', 'diversify', 'nav', 'equity', 'bond', 'inflation', 'fee', 'dca', 'emergency', 'dti', 'factsheet', 'suitability'].map((k) => `<button class="jargon-chip" data-jargon="${k}">${D.jargon[k].word}</button>`).join('')}</div></section>
@@ -858,7 +867,7 @@
     const base = C.explain.clip_dir + key;
     Promise.all([head(base + '.mp4'), head(base + '.vtt')]).then(([mp4, vtt]) => {
       clipState[key] = { mp4, vtt };
-      if (mp4 && route === 'discover' && S.discover.cat === key) keepScroll();
+      if (mp4 && route === 'discover' && (S.discover.cat === key || (S.room.lv && D.explainTopics.some((x) => x.key === key && x.step === +S.room.lv)))) keepScroll();
     });
   }
   const xState = (key, i) => { const w = S.discover.xw || (S.discover.xw = {}); return w[key + ':' + i] || (w[key + ':' + i] = {}); };
@@ -993,84 +1002,250 @@
       ${clipBtn ? `<div style="margin-top:8px">${clipBtn}</div>${clipBox}` : ''}
     </section>`;
   }
-  /* =================== ห้องเรียนของฉัน (หน้าลงทุน) ===================
-   * 8 ขั้นตามระดับความเสี่ยงกองทุนรวม 1–8 ของ ก.ล.ต. (เนื้อหา: js/classroom.js)
-   * เปิดให้อัตโนมัติถึง E.classroomOpenLevel(p) ตามระดับความพร้อม (ค่าใน config.classroom)
-   * ขั้นที่สูงกว่า ผู้ใช้ปลดล็อกเองได้หลังตอบรับคำเตือน → Audit Log · ปลดล็อกเพื่อเรียนรู้เท่านั้น ไม่แตะ Risk Lock / Trinity */
+  /* =================== ห้องเรียนของฉัน (หน้าลงทุน) · ฉบับมือใหม่ ===================
+   * เนื้อหา: js/classroom.js (สร้างจาก docs/CLASSROOM_CONTENT_v2.md ด้วย scripts/build-classroom.mjs) · 8 ขั้น 33 บท + บทปิดท้าย 4 บท
+   * เปิดให้อัตโนมัติถึง E.classroomOpenLevel(p) ตามระดับความพร้อม (ค่าใน config.classroom) · บทปิดท้ายเปิดเสมอ (แนะนำ ไม่ห้าม)
+   * ขั้นที่สูงกว่า ผู้ใช้ปลดล็อกเองได้หลังตอบรับคำเตือน → Audit Log · ปลดล็อกเพื่อเรียนรู้เท่านั้น ไม่แตะ Risk Lock / Trinity
+   * หน้าขั้น → การ์ดบท (หน้าปก) → หน้าอ่านทีละบท → ควิซท้ายขั้น 3 ข้อ (เปิดเมื่ออ่านครบ · ถูก ≥ config.classroom.level_pass = ผ่าน) */
   const ROOM = window.CF_ROOM;
   const roomOpen = (p) => Math.max(E.classroomOpenLevel(p), S.room.unlock || 0);
-  /** markdown แบบย่อของเนื้อหาห้องเรียน: ### หัวข้อ · - / 1. รายการ · ตาราง | · **ตัวหนา** (escape ก่อนเสมอ) */
-  function roomMd(md) {
-    const inl = (t) => esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
+  let roomHintHidden = false; // ข้อความ "ยังไม่ได้เรียนขั้น 1" ในหน้าเทียบกองทุน: ซ่อนเฉพาะรอบนี้ ไม่บันทึก
+
+  /** แทนค่าตัวแทนในเนื้อหาห้องเรียน (ฟังก์ชันเดียว) · escape ข้อความทั้งหมดก่อนเสมอ รวมชื่อเล่น
+   *  {ชื่อ} = ชื่อเล่น (ไม่มี → "คุณ") · ตัวเลขจาก E.roomNumbers (engine) · แอปแค่จัดรูปแบบด้วย fmt */
+  const ROOM_NUM = { 'รายได้': 'income', 'รายจ่าย': 'expenses', 'ผ่อน': 'debt', 'เหลือ': 'leftover', 'ออม10': 'save10', 'สำรอง3': 'reserve3' };
+  const NUM_PH = /\{(รายได้|รายจ่าย|ผ่อน|เหลือ|ออม10|สำรอง3)\}/;
+  const nickName = () => (S.nickname || '').trim() || 'คุณ';
+  function roomFill(text, V) {
+    const v = V || E.roomNumbers(P());
+    return esc(text).replace(/\{(ชื่อ|รายได้|รายจ่าย|ผ่อน|เหลือ|ออม10|สำรอง3)\}/g, (_, k) => (k === 'ชื่อ' ? esc(nickName()) : fmt(v[ROOM_NUM[k]])));
+  }
+  /** markdown แบบย่อของเนื้อหาห้องเรียน: ### หัวข้อ · - / 1. รายการ · ตาราง | · **ตัวหนา** · *เอียง* · > ประโยคสำรอง
+   *  เงินเหลือ ≤ 0 → ซ่อนย่อหน้าที่มี {เหลือ} และแสดงประโยคสำรอง (> …) แทน · ย่อหน้าที่มีตัวเลขของผู้ใช้ → กล่อง 💡 สีเขียว */
+  function roomMd(md, V) {
+    const v = V || E.roomNumbers(P()), neg = v.leftover <= 0;
+    const inl = (t) => roomFill(t, v).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\*([^*\n]+?)\*/g, '<i>$1</i>');
     return md.split(/\n{2,}/).map((b) => {
       const lines = b.split('\n');
-      if (/^###\s/.test(lines[0])) return `<h3 class="room-h">${inl(lines[0].replace(/^###\s+/, ''))}</h3>` + (lines.length > 1 ? roomMd(lines.slice(1).join('\n')) : '');
+      if (/^>\s/.test(lines[0])) return neg ? `<div class="callout gold small room-fallback">${inl(lines.map((l) => l.replace(/^>\s?/, '')).join(' '))}</div>` : '';
+      if (neg && b.includes('{เหลือ}')) return '';
+      if (/^###\s/.test(lines[0])) return `<h3 class="room-h">${inl(lines[0].replace(/^###\s+/, ''))}</h3>` + (lines.length > 1 ? roomMd(lines.slice(1).join('\n'), v) : '');
       if (lines.every((l) => /^\s*\|/.test(l))) {
         const rows = lines.filter((l) => !/^\s*\|\s*:?-/.test(l)).map((l) => l.trim().replace(/^\||\|$/g, '').split('|').map((c) => c.trim()));
-        return `<table class="mini room-t"><tr>${rows[0].map((c) => `<th>${inl(c)}</th>`).join('')}</tr>${rows.slice(1).map((r) => `<tr>${r.map((c) => `<td>${inl(c)}</td>`).join('')}</tr>`).join('')}</table>`;
+        return `<div class="tbl"><table class="mini room-t"><tr>${rows[0].map((c) => `<th>${inl(c)}</th>`).join('')}</tr>${rows.slice(1).map((r) => `<tr>${r.map((c) => `<td>${inl(c)}</td>`).join('')}</tr>`).join('')}</table></div>`;
       }
       if (lines.every((l) => /^\s*(-|\d+\.)\s/.test(l))) {
         const tag = /^\d+\./.test(lines[0]) ? 'ol' : 'ul';
         return `<${tag} class="small room-l">${lines.map((l) => `<li${/^\s{2,}/.test(l) ? ' class="sub"' : ''}>${inl(l.replace(/^\s*(-|\d+\.)\s+/, ''))}</li>`).join('')}</${tag}>`;
       }
+      if (lines.length === 1 && /^\*[^*].*[^*]\*$/.test(lines[0])) return `<p class="tiny room-note">${inl(lines[0].slice(1, -1))}</p>`;
+      if (NUM_PH.test(b)) return `<div class="room-you small"><span aria-hidden="true">💡</span><p>${inl(lines.join(' '))}</p></div>`;
       return `<p class="small room-p">${inl(lines.join(' '))}</p>`;
     }).join('');
   }
-  /** บันได 8 ขั้น: เขียว = เปิดแล้ว · เทา+กุญแจ = ล็อก (แตะเพื่อปลดล็อกเอง) · ✓ = ผ่านควิซขั้นนั้น */
-  /** ควิซความรู้ 5 ข้อ (นับเกณฑ์ความรู้ · ย้ายจากหน้าบทเรียนมาไว้ใต้ห้องเรียนของฉัน) · คิดคะแนนด้วย E.quizScore เหมือนเดิม */
-  function knowledgeQuiz(p) {
-    const qa = p.quizAnswers || {}, quiz = D.lessonQuiz, answered = quiz.filter((q) => qa[q.key] != null).length;
-    const sub = p.quizCorrect == null ? `ตอบแล้ว ${answered}/${C.quiz_total} · แตะเพื่อทำ` : `ล่าสุดถูก ${p.quizCorrect}/${C.quiz_total}${p.quizCorrect >= C.quiz_pass ? ' · ผ่านแล้ว ✓' : ' · แตะเพื่อทำใหม่'}`;
-    return fold('quiz', '📝', `ควิซความรู้ ${C.quiz_total} ข้อ`, sub, `<div class="knowledge-quiz" id="knowledge-quiz" aria-label="ควิซความรู้">
-      <p class="small" style="margin:0">นับเป็นคะแนนหมวดความรู้ · ต้องถูก ${C.quiz_pass}/${C.quiz_total} ข้อขึ้นไปจึงขึ้น${esc(C.terms.level_short.ready)}ได้ · ${p.quizCorrect == null ? `ตอบแล้ว ${answered}/${C.quiz_total}` : `ล่าสุดถูก ${p.quizCorrect}/${C.quiz_total}${p.quizCorrect >= C.quiz_pass ? ' ✓ ผ่านแล้ว' : ''}`}</p>
-      ${quiz.map((q, n) => { const a = qa[q.key]; return `<div class="q-sec" style="margin-top:14px">ข้อ ${n + 1}</div><div class="q-title" style="font-size:16px">${q.q}</div>
-        ${q.options.map(([kk, l]) => `<button class="opt ${a == null ? '' : kk === q.answer ? 'ok' : kk === a ? 'bad' : ''}" data-lq="${q.key}" data-la="${kk}" ${a != null ? 'disabled' : ''}><span class="rd"></span>${l}</button>`).join('')}
-        ${a != null ? `<div class="callout ${a === q.answer ? 'green' : 'lapis'} small">${a === q.answer ? '✓ ถูกต้อง' : '✕ ยังไม่ถูก'} · ${q.explain}${q.jargon ? ` <button class="link" data-jargon="${q.jargon}">📖 Jargon Buster</button>` : ''}</div>` : ''}`; }).join('')}
-      ${answered ? '<button class="btn btn-ghost btn-block" style="margin-top:12px" data-act="quiz-reset">ทำควิซใหม่</button>' : ''}
-    </div>`);
+  const roomUnit = (n) => (n === 'final' ? ROOM.final : ROOM.levels.find((x) => x.n === +n));
+  const unitLabel = (n) => (n === 'final' ? 'บทปิดท้าย' : `ขั้น ${n}`);
+  /** อ่านแล้ว: S.room.read["ขั้น.บท"] · ขั้นที่ผ่านควิซแล้ว (รวมผู้ใช้เดิม) นับว่าอ่านครบทุกบท ไม่ต้องอ่านซ้ำ */
+  const chRead = (n, c) => !!S.room.read[`${n}.${c}`] || (n !== 'final' && !!S.room.done[n]);
+  const readCount = (n) => roomUnit(n).chapters.filter((ch) => chRead(n, ch.n)).length;
+  const firstUnread = (n) => { const U = roomUnit(n), c = U.chapters.find((ch) => !chRead(n, ch.n)); return c ? c.n : null; };
+  const readMin = (ch) => (ch.md.length > C.classroom.read_minutes_long_chars ? 2 : 1);
+  /** ปุ่มพาไปเรียนต่อ: บทแรกที่ยังไม่อ่าน · อ่านครบแล้วแต่ยังไม่ผ่าน → หน้าควิซท้ายขั้น */
+  const roomGoAttrs = (n) => { const c = firstUnread(n); return c ? `data-room="${n}" data-ch="${c}"` : (n === 'final' ? 'data-room="final" data-test="1"' : `data-room="${n}" data-view="quiz"`); };
+
+  /** หน้าปกบท 16:9 (HTML/CSS ล้วน): กรอบทอง + กระดานลาพิส + ป้ายขั้น/บท + ไอคอน */
+  function roomCover(n, ch, big) {
+    const read = chRead(n, ch.n);
+    return `<div class="room-cover${big ? ' big' : ''}" role="img" aria-label="${unitLabel(n)} บทที่ ${ch.n}: ${esc(ch.cover.l1)} ${esc(ch.cover.l2)} · ${esc(ch.cover.sub)}"><div class="rc-board">
+      <span class="rc-badge">${unitLabel(n)} · บทที่ ${ch.n}</span><span class="rc-brand">📜 ห้องเรียนฟาโรห์</span>
+      <div class="rc-text"><div class="rc-l1">${esc(ch.cover.l1)}</div><div class="rc-l2">${esc(ch.cover.l2)}</div><div class="rc-sub">${esc(ch.cover.sub)}</div></div>
+      <span class="rc-icon" aria-hidden="true">${ch.cover.icon}</span>${read ? '<span class="rc-read">✓ อ่านแล้ว</span>' : ''}</div></div>`;
+  }
+  function chapterCard(n, ch, V) {
+    const read = chRead(n, ch.n);
+    return `<article class="card room-ch${read ? ' is-read' : ''}" data-chcard="${n}.${ch.n}">${roomCover(n, ch)}
+      <h3 class="rc-title">${roomFill(ch.title, V)}</h3>
+      <div class="row between"><span class="tiny">⏱ อ่าน ${readMin(ch)} นาที</span>
+        <button class="btn btn-sm ${read ? 'btn-again' : 'btn-read'}" data-room="${n}" data-ch="${ch.n}">${read ? 'อ่านอีกครั้ง' : 'อ่านเลย'}</button></div></article>`;
+  }
+  function readProgress(n) {
+    const k = readCount(n), t = roomUnit(n).chapters.length;
+    return `<div class="room-prog" role="progressbar" aria-valuemin="0" aria-valuemax="${t}" aria-valuenow="${k}" aria-label="อ่านแล้ว ${k} จาก ${t} บท">
+      <div class="row between tiny"><b>อ่านแล้ว ${k}/${t} บท</b>${k === t ? '<span class="pos">✓ ครบแล้ว</span>' : ''}</div><div class="bar"><i style="width:${Math.round((k / t) * 100)}%"></i></div></div>`;
+  }
+  /** อ่านเพิ่ม: การ์ดสรุปจากคลังความรู้ (D.kbSummaries มีแหล่งอ้างอิง) · เกิน 4 เรื่อง → 3 การ์ดแรก + "ดูเพิ่มอีก X เรื่อง" */
+  function roomMore(L) {
+    if (!L.more.length) return '';
+    const P3 = C.classroom.more_preview, long = L.more.length > P3 + 1;
+    const warn = '<section class="callout protect small room-highrisk">⚠️ เรื่องต่อจากนี้ความเสี่ยงสูงมาก แสดงเพื่อความรู้เท่านั้น ไม่ใช่คำแนะนำให้ลงทุน · ควรมีเงินสำรองครบและเข้าใจความเสี่ยงก่อน</section>';
+    const hr = D.explainTopics.find((x) => x.key === 'highrisk'); // คริปโต/อนุพันธ์: อยู่หลังกล่องเตือนเสมอ
+    const cards = (list) => list.map((k) => (L.n === 8 && k === '27' ? warn + explainCard(hr) : '') + kbTopicCard(k)).join('');
+    const head = long ? L.more.slice(0, P3) : L.more, rest = long ? L.more.slice(P3) : [];
+    const xps = D.explainTopics.filter((x) => x.step === L.n && x !== hr).map(explainCard).join(''); // อนิเมชั่นอธิบายของหมวดเดิม
+    return `<h2 class="sec-title"><span class="glyph">𓏛</span>อ่านเพิ่ม <span class="tiny">จากคลังความรู้ · มีแหล่งอ้างอิง</span></h2>
+      <div class="room-more">${xps}${cards(head)}${rest.length ? `<details class="room-more-rest"><summary class="btn btn-ghost btn-block">ดูเพิ่มอีก ${rest.length} เรื่อง</summary>${cards(rest)}</details>` : ''}</div>`;
+  }
+  /** ลองจริงในแอป: ขั้น 1 → สุขภาพการเงิน · ขั้น 8 → บทปิดท้าย · ขั้น 2–7 → เทียบ 2 กองที่ระบบเลือก (Risk Lock + คำเตือนข้ามขั้น) · ขั้น 5–6 มีปุ่มแท็บจำลองเพิ่ม */
+  function roomTry(p, L, V) {
+    const n = L.n, txt = `<p class="small" style="margin:0 0 10px;line-height:1.6">${roomFill(L.tryIt, V)}</p>`;
+    if (n === 1) return `<section class="card room-try"><div class="q-sec">🧪 ลองจริงในแอป</div>${txt}<button class="btn btn-green btn-block" data-go="health">ดูสุขภาพการเงินของฉัน →</button></section>`;
+    if (n === 8) return `<section class="card room-try"><div class="q-sec">🧪 ลองจริงในแอป</div>${txt}<button class="btn btn-green btn-block" ${roomGoAttrs('final')}>ไปบทปิดท้าย: วางแผนลงทุนครั้งแรก →</button></section>`;
+    const r = E.tryComparePair(D.funds, n, p, S.skipAck);
+    const sim = n === 5 || n === 6 ? '<button class="btn btn-ghost btn-block" style="margin-top:8px" data-go="sim">📈 ลองในแท็บจำลอง →</button>' : '';
+    const body = r.locked
+      ? `<div class="callout gold small try-locked">🔒 ยังเทียบในขั้นนี้ไม่ได้ · ${r.reason === 'risk' ? `กองที่ใกล้ขั้นนี้เสี่ยงเกินระดับ ${r.riskLevel} ที่คุณรับได้ (Risk Lock)` : 'กองที่ใกล้ขั้นนี้อยู่ขั้นพีระมิดสูงกว่าที่แนะนำสำหรับคุณ ต้องกดรับทราบความเสี่ยงที่หน้าเทียบกองทุนก่อน'}</div><button class="btn btn-ghost btn-block" data-dcat="funds">ไปหน้าเทียบกองทุน →</button>`
+      : `<div class="tiny" style="margin-bottom:8px">ระบบเลือกให้: <b>${esc(r.pair[0].name)}</b> (ระดับ ${r.pair[0].risk}) กับ <b>${esc(r.pair[1].name)}</b> (ระดับ ${r.pair[1].risk}) · ใกล้ระดับ ${n} ที่สุดในกองที่คุณเลือกได้ · ข้อมูลสมมติ</div><button class="btn btn-green btn-block" data-act="room-try" data-n="${n}">⚖️ เปิดผลเทียบ 2 กองนี้ →</button>`;
+    return `<section class="card room-try try-cmp"><div class="q-sec">⚖️ ลองเทียบกองในขั้นนี้</div>${txt}${body}${sim}</section>`;
   }
 
+  /** บันได 8 ขั้น: เขียว = เปิดแล้ว · เทา+กุญแจ = ล็อก (แตะเพื่อปลดล็อกเอง) · ✓ = ผ่านควิซขั้นนั้น · x/y = อ่านไปบางบท */
   function roomLadder(p) {
     const open = roomOpen(p), base = E.classroomOpenLevel(p), st = E.status(p);
     const next = ROOM.levels.find((L) => L.n <= open && !S.room.done[L.n]);
+    const started = next && (readCount(next.n) > 0 || ROOM.levels.some((L) => S.room.done[L.n]));
     return `<section class="card room" aria-label="ห้องเรียนของฉัน">
-      <h2><span class="glyph">𓂀</span>ห้องเรียนของฉัน</h2>
-      <p class="small" style="margin:0 0 10px">เรียนไล่จากความเสี่ยงต่ำไปสูง 8 ขั้น ตามระดับความเสี่ยงกองทุนรวมของ ก.ล.ต. · ${esc(C.terms.level_short[st.key])}ของคุณเปิดให้ถึงขั้น ${base}${S.room.unlock > base ? ` · คุณปลดล็อกเองถึงขั้น ${S.room.unlock}` : ''}</p>
-      <div class="room-steps" role="list">${ROOM.levels.map((L) => { const ok = L.n <= open, dn = S.room.done[L.n];
-        return `<button role="listitem" class="room-step ${ok ? 'open' : 'lock'}${dn ? ' done' : ''}" style="height:${40 + L.n * 9}px" data-room="${L.n}" aria-label="ขั้น ${L.n} ${esc(L.title)}${ok ? (dn ? ' ผ่านแล้ว' : '') : ' ล็อกอยู่ แตะเพื่อปลดล็อก'}">${ok ? (dn ? '<i>✓</i>' : '') : I.lock}<b>${L.n}</b></button>`; }).join('')}</div>
+      <div class="row between" style="gap:8px"><h2 style="margin:0"><span class="glyph">𓂀</span>ห้องเรียนของฉัน</h2><span class="pill building room-order">เรียนตามลำดับ</span></div>
+      <p class="small" style="margin:8px 0 10px">เรียนไล่จากความเสี่ยงต่ำไปสูง 8 ขั้น ตามระดับความเสี่ยงกองทุนรวมของ ก.ล.ต. · ${esc(C.terms.level_short[st.key])}ของคุณเปิดให้ถึงขั้น ${base}${S.room.unlock > base ? ` · คุณปลดล็อกเองถึงขั้น ${S.room.unlock}` : ''}</p>
+      <div class="room-steps" role="list">${ROOM.levels.map((L) => { const ok = L.n <= open, dn = S.room.done[L.n], k = readCount(L.n), t = L.chapters.length;
+        return `<button role="listitem" class="room-step ${ok ? 'open' : 'lock'}${dn ? ' done' : ''}" style="height:${40 + L.n * 9}px" data-room="${L.n}" aria-label="ขั้น ${L.n} ${esc(L.title)}${ok ? (dn ? ' ผ่านแล้ว' : k ? ` อ่านแล้ว ${k} จาก ${t} บท` : '') : ' ล็อกอยู่ แตะเพื่อปลดล็อก'}">${ok ? (dn ? '<i>✓</i>' : k ? `<em class="rs-prog">${k}/${t}</em>` : '') : I.lock}<b>${L.n}</b></button>`; }).join('')}</div>
       <div class="room-legend tiny"><span>← เสี่ยงต่ำ</span><span>เสี่ยงสูง →</span></div>
-      ${next ? `<button class="btn btn-green btn-block" style="margin-top:12px" data-room="${next.n}">${S.room.done[1] ? 'เรียนต่อ' : 'เริ่มเรียน'}: ขั้น ${next.n} · ${esc(next.title)} →</button>` : '<p class="tiny" style="margin:10px 0 0">เรียนครบทุกขั้นที่เปิดแล้ว ✓</p>'}
+      ${next ? `<button class="btn btn-green btn-block" style="margin-top:12px" ${roomGoAttrs(next.n)}>${started ? 'เรียนต่อ' : 'เริ่มเรียน'}: ขั้น ${next.n} · ${esc(next.title)} →</button>` : '<p class="tiny" style="margin:10px 0 0">เรียนครบทุกขั้นที่เปิดแล้ว ✓</p>'}
+      <button class="btn btn-ghost btn-block room-final-btn" style="margin-top:8px" data-room="final">🎓 บทปิดท้าย: วางแผนลงทุนครั้งแรก</button>
       <p class="tiny" style="margin:8px 0 0">🔒 ขั้นที่ล็อก แตะเพื่อปลดล็อกเองได้หลังอ่านคำเตือน · ปลดล็อกเพื่อเรียนรู้เท่านั้น กองทุนที่เสี่ยงเกินระดับยังเลือกไม่ได้ (Risk Lock)</p>
     </section>`;
   }
+  /** การ์ดใต้บันได: แบบทดสอบพร้อมลงทุน 5 ข้อ (นับเกณฑ์ความรู้) → ไปบทปิดท้าย */
+  function finalTestCard(p) {
+    const done = p.quizCorrect != null, pass = done && p.quizCorrect >= C.quiz_pass;
+    return `<section class="card final-card" aria-label="แบบทดสอบพร้อมลงทุน">
+      <div class="row between" style="gap:8px"><b>📝 แบบทดสอบพร้อมลงทุน ${C.quiz_total} ข้อ</b><span class="pill ${pass ? 'ready' : 'building'}">${pass ? 'ผ่านแล้ว ✓' : done ? `ถูก ${p.quizCorrect}/${C.quiz_total}` : 'ยังไม่ได้ทำ'}</span></div>
+      <p class="tiny" style="margin:6px 0 10px">อยู่ในบทปิดท้าย "วางแผนลงทุนครั้งแรก" · นับคะแนนหมวดความรู้ ต้องถูก ${C.quiz_pass}/${C.quiz_total} ข้อขึ้นไปจึงขึ้น${esc(C.terms.level_short.ready)}ได้</p>
+      <button class="btn btn-lapis btn-block" data-room="final" data-test="1">ไปทำแบบทดสอบในบทปิดท้าย →</button></section>`;
+  }
+  const roomBack = (lbl = '← ห้องเรียนของฉัน', act = 'room-back') => `<button class="btn btn-ghost btn-sm" style="margin:0 0 12px" data-act="${act}">${lbl}</button>`;
+  const riskBar = (n) => `<div class="riskbar" style="margin:0 0 12px">${[1, 2, 3, 4, 5, 6, 7, 8].map((i) => `<i class="${i <= n ? 'f' + i : ''}"></i>`).join('')}</div>`;
+  const roomFoot = '<p class="tiny" style="margin-top:10px">* เนื้อหาเพื่อการเรียนรู้ ไม่ใช่คำแนะนำให้ซื้อขายกองทุนหรือหลักทรัพย์ใด · ตัวเลข 10,000 บาทและ "ถ้าลด X%" เป็นตัวเลขสมมติ</p>';
+
+  /** หน้าขั้น: บทนำ "เรื่องของ{ชื่อ}" → ความคืบหน้า → การ์ดบท → อ่านเพิ่ม → ลองจริง → ควิซท้ายขั้น */
   function roomLevel(p, n) {
     const L = ROOM.levels.find((x) => x.n === n); if (!L) { S.room.lv = null; return discover(); }
-    const q = L.quiz, a = S.room.quiz[n], open = roomOpen(p), nextL = ROOM.levels.find((x) => x.n === n + 1);
-    return `${hero({ eyebrow: `ห้องเรียนของฉัน · ขั้น ${n}/8 · กองทุนความเสี่ยงระดับ ${n}`, title: L.title })}
-      <button class="btn btn-ghost btn-sm" style="margin:0 0 12px" data-act="room-back">← ห้องเรียนของฉัน</button>
-      <div class="riskbar" style="margin:0 0 12px">${[1, 2, 3, 4, 5, 6, 7, 8].map((i) => `<i class="${i <= n ? 'f' + i : ''}"></i>`).join('')}</div>
+    const open = roomOpen(p), nextL = ROOM.levels.find((x) => x.n === n + 1), V = E.roomNumbers(p);
+    const head = `${hero({ eyebrow: `ห้องเรียนของฉัน · ขั้น ${n}/8 · กองทุนความเสี่ยงระดับ ${n}`, title: L.title })}${roomBack()}${riskBar(n)}`;
+    if (n > open) return `${head}<div class="callout gold small">🔒 ขั้นนี้ยังล็อกตามระดับความพร้อมของคุณ · อ่านคำเตือนก่อนแล้วปลดล็อกเพื่อเรียนรู้ได้</div><button class="btn btn-gold btn-block" data-room="${n}">อ่านคำเตือนและปลดล็อก</button>`;
+    const k = readCount(n), t = L.chapters.length;
+    const quizBtn = k < t
+      ? `<button class="btn btn-block btn-locked room-quiz-btn" disabled aria-disabled="true">🔒 อ่านให้ครบ ${k}/${t} บทก่อน แล้วทำควิซได้</button>`
+      : `<button class="btn btn-gold btn-block room-quiz-btn" data-act="room-quiz" data-n="${n}">${S.room.done[n] ? '✓ ผ่านแล้ว · ทำควิซท้ายขั้นอีกครั้ง' : `📝 ทำควิซท้ายขั้น (${L.quiz.length} ข้อ) →`}</button>`;
+    return `${head}
       ${n > E.classroomOpenLevel(p) ? '<div class="callout gold small" style="margin-bottom:12px">🔓 ขั้นนี้คุณปลดล็อกเองหลังรับทราบความเสี่ยง · อ่านเพื่อเรียนรู้ ไม่ใช่คำแนะนำให้ลงทุน</div>' : ''}
-      <article class="card room-body">${roomMd(L.md)}</article>
-      <section class="card"><div class="q-sec">ควิซท้ายขั้น</div><div class="q-title" style="font-size:16px">${esc(q.q)}</div>
-        ${q.options.map(([k, l]) => `<button class="opt ${a == null ? '' : k === q.answer ? 'ok' : k === a ? 'bad' : ''}" data-rq="${n}:${k}" ${a != null ? 'disabled' : ''}><span class="rd"></span>${esc(k)}) ${esc(l)}</button>`).join('')}
-        ${a == null ? '' : a === q.answer ? '<div class="callout green small">✓ ถูกต้อง · ผ่านขั้นนี้แล้ว</div>' : `<div class="callout lapis small">✕ ยังไม่ถูก คำตอบคือข้อ ${esc(q.answer)} · ลองอ่านหัวข้อ "สรุปจำง่าย" อีกครั้ง</div><button class="btn btn-ghost btn-sm" data-act="room-retry" data-n="${n}">ตอบใหม่</button>`}
-      </section>
-      <details class="card tiny lesson-src"><summary>📚 แหล่งอ้างอิง</summary><p style="margin:6px 0 0">${esc(ROOM.source)} · ฐานความรู้ CashFaroh เรื่องที่ ${L.kb.map(esc).join(', ')} · ตัวเลขในตัวอย่างเป็นตัวเลขสมมติเพื่อการเรียนรู้</p></details>
-      ${nextL ? `<button class="btn ${nextL.n <= open ? 'btn-green' : 'btn-ghost'} btn-block" data-room="${nextL.n}">${nextL.n <= open ? '' : '🔒 '}ขั้นถัดไป: ${nextL.n} · ${esc(nextL.title)} →</button>` : '<div class="callout green small">🎓 จบทั้ง 8 ขั้นแล้ว · ก่อนลงทุนจริงต้องทำแบบประเมินความเหมาะสม (Suitability Test) กับผู้ให้บริการที่มีใบอนุญาต</div>'}
-      <p class="tiny" style="margin-top:10px">* เนื้อหาเพื่อการเรียนรู้ ไม่ใช่คำแนะนำให้ซื้อขายกองทุนหรือหลักทรัพย์ใด</p>`;
+      <section class="card room-intro">${roomMd(L.intro, V)}</section>
+      ${readProgress(n)}
+      <div class="room-chs">${L.chapters.map((ch) => chapterCard(n, ch, V)).join('')}</div>
+      ${roomMore(L)}
+      ${roomTry(p, L, V)}
+      <section class="card room-quiz-card"><div class="q-sec">📝 ควิซท้ายขั้น · ${L.quiz.length} ข้อ ถูก ${C.classroom.level_pass} ข้อขึ้นไปจึงผ่าน</div>${quizBtn}</section>
+      <details class="card tiny lesson-src"><summary>📚 แหล่งอ้างอิง</summary><p style="margin:6px 0 0">${esc(ROOM.source)}${L.more.length ? ` · ฐานความรู้ CashFaroh เรื่องที่ ${L.more.map(esc).join(', ')}` : ''} · ตัวเลขในตัวอย่างเป็นตัวเลขสมมติเพื่อการเรียนรู้</p></details>
+      ${nextL ? `<button class="btn ${nextL.n <= open ? 'btn-green' : 'btn-ghost'} btn-block" data-room="${nextL.n}">${nextL.n <= open ? '' : '🔒 '}ขั้นถัดไป: ${nextL.n} · ${esc(nextL.title)} →</button>` : `<button class="btn btn-green btn-block" data-room="final">🎓 ไปบทปิดท้าย: วางแผนลงทุนครั้งแรก →</button>`}
+      ${roomFoot}`;
   }
+  /** หน้าอ่านทีละบท · นับว่าอ่านแล้วเมื่อเลื่อนถึงท้ายบท (IntersectionObserver ที่ .room-end) หรือกดบทถัดไป */
+  function roomReader(p, n, c) {
+    const U = roomUnit(n), ch = U.chapters.find((x) => x.n === c) || U.chapters[0], t = U.chapters.length, V = E.roomNumbers(p), last = ch.n === t, key = `${n}.${ch.n}`;
+    return `${hero({ eyebrow: `ห้องเรียนของฉัน · ${unitLabel(n)}${n === 'final' ? '' : ' · กองทุนความเสี่ยงระดับ ' + n}`, title: U.title })}<div class="room-reader">
+      ${roomBack(`← ${unitLabel(n)} · ทั้งหมด ${t} บท`, 'room-ch-back')}
+      ${roomCover(n, ch, true)}
+      <h1 class="rr-title">${roomFill(ch.title, V)}</h1>
+      <div class="tiny rr-meta">${unitLabel(n)} · บทที่ ${ch.n} จาก ${t} · อ่าน ${readMin(ch)} นาที</div>
+      <article class="card room-body">${roomMd(ch.md, V)}</article>
+      <div class="room-end" data-read="${key}" aria-hidden="true"></div>
+      <div class="rr-nav">${ch.n > 1 ? `<button class="btn btn-ghost" data-rch="${n}:${ch.n - 1}">← บทก่อนหน้า</button>` : '<span></span>'}
+        ${last ? `<button class="btn btn-gold" data-act="room-ch-done" data-n="${n}" data-mark="${key}">${n === 'final' ? 'ไปทำแบบทดสอบ →' : 'ไปทำควิซท้ายขั้น →'}</button>` : `<button class="btn btn-gold" data-rch="${n}:${ch.n + 1}" data-mark="${key}">บทถัดไป →</button>`}</div>
+      ${roomFoot}
+    </div>`;
+  }
+  /** หน้าควิซท้ายขั้น: ทบทวนก่อนทำ (สรุปจำง่าย) → 3 ข้อ · เปิดเมื่ออ่านครบทุกบท · ขั้นที่ผ่านแล้วทำซ้ำได้เสมอ */
+  function roomQuizPage(p, n) {
+    const L = ROOM.levels.find((x) => x.n === n), V = E.roomNumbers(p), k = readCount(n), t = L.chapters.length;
+    const ans = S.room.quiz[n] || {}, res = E.roomQuizResult(ans, L.quiz), nextL = ROOM.levels.find((x) => x.n === n + 1);
+    const head = `${hero({ eyebrow: `ห้องเรียนของฉัน · ขั้น ${n} · ควิซท้ายขั้น`, title: L.title })}${roomBack(`← ขั้น ${n} · ทั้งหมด ${t} บท`, 'room-quiz-back')}`;
+    if (k < t) return `${head}<div class="callout gold small">🔒 อ่านให้ครบ ${k}/${t} บทก่อน แล้วทำควิซได้</div><button class="btn btn-green btn-block" ${roomGoAttrs(n)}>อ่านบทที่ยังไม่ได้อ่าน →</button>`;
+    return `${head}
+      <section class="card room-review"><div class="q-sec">📋 ทบทวนก่อนทำ</div>${roomMd(L.summary, V)}</section>
+      <section class="card room-quiz"><div class="q-sec">ควิซท้ายขั้น · ถูก ${C.classroom.level_pass} ใน ${L.quiz.length} ข้อขึ้นไปจึงผ่าน</div>
+        ${L.quiz.map((q, i) => { const a = ans[i]; return `<div class="q-title" style="font-size:16px;margin-top:${i ? 16 : 4}px">${i + 1}. ${roomFill(q.q, V)}</div>
+          ${q.options.map(([kk, l]) => `<button class="opt ${a == null ? '' : kk === q.answer ? 'ok' : kk === a ? 'bad' : ''}" data-rq="${n}:${i}:${kk}" ${a != null ? 'disabled' : ''}><span class="rd"></span>${esc(kk)}) ${roomFill(l, V)}</button>`).join('')}
+          ${a != null ? `<div class="tiny ${a === q.answer ? 'pos' : ''}" style="margin-top:4px">${a === q.answer ? '✓ ถูกต้อง' : `✕ ยังไม่ถูก · เฉลยข้อ ${esc(q.answer)}`}</div>` : ''}`; }).join('')}
+        ${res.done ? (res.pass ? `<div class="callout green small" style="margin-top:12px">✓ ถูก ${res.correct}/${L.quiz.length} · ผ่านขั้น ${n} แล้ว</div>` : `<div class="callout lapis small" style="margin-top:12px">ถูก ${res.correct}/${L.quiz.length} · ยังไม่ผ่าน (ต้องถูก ${C.classroom.level_pass} ข้อ) · ลองอ่าน "ทบทวนก่อนทำ" แล้วทำใหม่</div>`) : ''}
+        ${res.answered ? `<button class="btn btn-ghost btn-sm" style="margin-top:10px" data-act="room-retry" data-n="${n}">ทำควิซใหม่</button>` : ''}
+      </section>
+      ${S.room.done[n] ? (nextL ? `<button class="btn ${nextL.n <= roomOpen(p) ? 'btn-green' : 'btn-ghost'} btn-block" data-room="${nextL.n}">${nextL.n <= roomOpen(p) ? '' : '🔒 '}ขั้นถัดไป: ${nextL.n} · ${esc(nextL.title)} →</button>` : '<button class="btn btn-green btn-block" data-room="final">🎓 ไปบทปิดท้าย: วางแผนลงทุนครั้งแรก →</button>') : ''}`;
+  }
+  /** แบบทดสอบพร้อมลงทุน 5 ข้อ (บทปิดท้าย) · นับเกณฑ์ความรู้ด้วย E.quizScore → quizCorrect เหมือนเดิม · เปิดทำได้ทันที */
+  function finalTest(p) {
+    const qa = p.quizAnswers || {}, quiz = D.lessonQuiz, answered = quiz.filter((q) => qa[q.key] != null).length, k = readCount('final'), t = ROOM.final.chapters.length;
+    return `<section class="card final-test" id="final-test" aria-label="แบบทดสอบพร้อมลงทุน">
+      <div class="q-sec">📝 แบบทดสอบ "พร้อมลงทุนแล้วหรือยัง" · ${C.quiz_total} ข้อ</div>
+      ${k < t ? `<div class="callout gold small final-hint">💡 แนะนำให้อ่าน ${t} บทก่อน (อ่านแล้ว ${k}/${t}) · พร้อมแล้วทำได้เลย</div>` : ''}
+      <p class="small" style="margin:6px 0 0">นับเป็นคะแนนหมวดความรู้ · ต้องถูก ${C.quiz_pass}/${C.quiz_total} ข้อขึ้นไปจึงขึ้น${esc(C.terms.level_short.ready)}ได้ · ${p.quizCorrect == null ? `ตอบแล้ว ${answered}/${C.quiz_total}` : `ล่าสุดถูก ${p.quizCorrect}/${C.quiz_total}${p.quizCorrect >= C.quiz_pass ? ' ✓ ผ่านแล้ว' : ''}`}</p>
+      ${quiz.map((q, i) => { const a = qa[q.key]; return `<div class="q-sec" style="margin-top:14px">ข้อ ${i + 1}</div><div class="q-title" style="font-size:16px">${esc(q.q)}</div>
+        ${q.options.map(([kk, l]) => `<button class="opt ${a == null ? '' : kk === q.answer ? 'ok' : kk === a ? 'bad' : ''}" data-lq="${q.key}" data-la="${kk}" ${a != null ? 'disabled' : ''}><span class="rd"></span>${esc(kk)}) ${esc(l)}</button>`).join('')}
+        ${a != null ? `<div class="callout ${a === q.answer ? 'green' : 'lapis'} small">${a === q.answer ? '✓ ถูกต้อง' : `✕ ยังไม่ถูก (เฉลยข้อ ${esc(q.answer)})`} · ${esc(q.explain)}${q.jargon ? ` <button class="link" data-jargon="${q.jargon}">📖 Jargon Buster</button>` : ''}</div>` : ''}`; }).join('')}
+      ${answered ? '<button class="btn btn-ghost btn-block" style="margin-top:12px" data-act="quiz-reset">ทำแบบทดสอบใหม่</button>' : ''}
+    </section>`;
+  }
+  /** บทปิดท้าย "วางแผนลงทุนครั้งแรก": เปิดเสมอ ไม่ล็อกตามระดับ · ปุ่มล่างสุดไปหน้าเปิดบัญชี (เงื่อนไขเดิม) */
+  function roomFinal(p) {
+    const F = ROOM.final, V = E.roomNumbers(p), open = roomOpen(p), passed = ROOM.levels.filter((L) => L.n <= open && S.room.done[L.n]).length;
+    return `${hero({ eyebrow: 'ห้องเรียนของฉัน · บทปิดท้าย', title: F.title })}${roomBack()}
+      <div class="callout lapis small final-top">📘 แนะนำให้เรียนขั้นที่เปิดให้คุณจนจบก่อน (ผ่านแล้ว ${passed}/${open} ขั้น) · บทนี้เปิดอ่านได้เสมอ</div>
+      <section class="card room-intro">${roomMd(F.intro, V)}</section>
+      ${readProgress('final')}
+      <div class="room-chs">${F.chapters.map((ch) => chapterCard('final', ch, V)).join('')}</div>
+      ${finalTest(p)}
+      <button class="btn btn-green btn-block" data-go="ready">ไปหน้าเปิดบัญชี (ตามความสมัครใจ) →</button>
+      <p class="tiny" style="margin-top:10px">* หลักคิดทั่วไปเพื่อการเรียนรู้ แอปไม่บอกว่าควรซื้อกองไหน · ระดับความเสี่ยงที่เหมาะกับคุณมาจาก Suitability Test และ Risk Lock ยังทำงานเสมอ</p>`;
+  }
+  /** ไปยังห้องเรียน (ขั้น/บท/ควิซ/บทปิดท้าย) · เริ่มบนสุดทุกครั้ง */
+  function roomGo({ n, ch = null, view = null, test = false }) {
+    S.discover.cat = null; S.room.lv = n; S.room.ch = ch; S.room.view = view; save();
+    if (route !== 'discover') go('discover'); else roomNav();
+    if (test) scrollToId('final-test');
+  }
+  function roomNav() { renderedRoute = null; render(); setScrollNow(0); }
+  function scrollToId(id) {
+    const el = document.getElementById(id), sc = document.querySelector('.screen');
+    if (el && sc) setScrollNow(el.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop - 12);
+  }
+  /** หน้าอ่านบท: เลื่อนถึงท้ายบท → นับว่าอ่านแล้ว (บันทึกเงียบๆ ไม่วาดหน้าใหม่) */
+  function watchChapterEnd() {
+    const end = $app.querySelector('.room-end'), sc = $app.querySelector('.screen');
+    if (!end || !sc || !('IntersectionObserver' in window)) return;
+    const io = new IntersectionObserver((es) => {
+      if (!es.some((x) => x.isIntersecting)) return;
+      io.disconnect(); if (!S.room.read[end.dataset.read]) { S.room.read[end.dataset.read] = true; save(); }
+    }, { root: sc });
+    io.observe(end);
+  }
+
   /** หลังทำแบบประเมิน: ควรทำอะไรต่อ 1 ข้อหลัก + ปุ่มพาไปหน้านั้นทันที */
   function nextStepCard(p, st) {
     const open = roomOpen(p), next = ROOM.levels.find((L) => L.n <= open && !S.room.done[L.n]);
+    const quizMissing = p.quizCorrect == null || p.quizCorrect < C.quiz_pass;
+    const onlyQuiz = st.key === 'building' && quizMissing && st.score >= C.status_bands.ready_min && st.rules.cap.length === 1 && st.rules.cap[0].id === 'quiz';
+    const testCard = ['ทำแบบทดสอบพร้อมลงทุน 5 ข้อ (บทปิดท้าย)', `แบบทดสอบในบทปิดท้าย "วางแผนลงทุนครั้งแรก" นับคะแนนหมวดความรู้ ต้องถูก ${C.quiz_pass}/${C.quiz_total} ข้อ`, '<button class="btn btn-green btn-block" data-room="final" data-test="1">ไปบทปิดท้ายและแบบทดสอบ →</button>'];
     let title, why, btn;
     if (st.key === 'preparing' && st.debtHelp) {
       title = 'จัดการหนี้ก่อนเรื่องอื่น'; why = 'หนี้คือสิ่งที่ทำให้คุณยังอยู่ระดับฐาน ช่องทางช่วยเหลือและแผนลดหนี้ด้วยตัวเลขของคุณอยู่ในหน้าสุขภาพการเงิน';
       btn = '<button class="btn btn-gold btn-block" data-go="health">ไปดูแผนจัดการหนี้ →</button>';
+    } else if (onlyQuiz) {
+      [title, why, btn] = testCard;
     } else if (next) {
       title = `เรียนห้องเรียนขั้น ${next.n}: ${next.title}`;
       why = st.key === 'preparing' ? 'ปูพื้นฐานการเงินก่อน เช่น เงินสำรองและการออม ระหว่างที่คุณค่อยๆ ปรับตัวเลขให้ขึ้นระดับ'
         : `${C.terms.level_short[st.key]}ของคุณเปิดห้องเรียนให้ถึงขั้น ${E.classroomOpenLevel(p)} เรียนทีละขั้นจากความเสี่ยงต่ำไปสูง`;
-      btn = `<button class="btn btn-green btn-block" data-room="${next.n}">ไปห้องเรียนของฉัน →</button>`;
+      btn = `<button class="btn btn-green btn-block" ${roomGoAttrs(next.n)}>ไปห้องเรียนของฉัน →</button>`;
+    } else if (quizMissing) {
+      [title, why, btn] = testCard;
     } else if (st.key === 'ready') {
       title = 'ดูขั้นตอนเปิดบัญชี (ตามความสมัครใจ)'; why = 'คุณเรียนครบขั้นที่เปิดแล้ว และอยู่ระดับยอด';
       btn = '<button class="btn btn-green btn-block" data-go="ready">ไปหน้าใบจบและเปิดบัญชี →</button>';
@@ -1086,28 +1261,36 @@
     const list = D.funds.filter((f) => t === 'all' || f.type === t);
     const cmp = S.discover.compare;
     const topic = D.investTopics.find((x) => x.key === S.discover.cat);
-    if (!topic && S.room.lv) return roomLevel(p, S.room.lv);
+    if (!topic && S.room.lv != null) {
+      if (S.room.lv === 'final') return S.room.ch ? roomReader(p, 'final', S.room.ch) : roomFinal(p);
+      const n = +S.room.lv;
+      if (n > roomOpen(p)) return roomLevel(p, n); // ล็อกอยู่ (เช่น ประเมินใหม่แล้วระดับลด) → หน้าขั้นแบบล็อก ไม่แสดงบท/อ่านเพิ่ม
+      if (S.room.ch) return roomReader(p, n, S.room.ch);
+      if (S.room.view === 'quiz') return roomQuizPage(p, n);
+      return roomLevel(p, n);
+    }
     const footer = `<p class="tiny">* ข้อมูลในหน้านี้ใช้เพื่อการเรียนรู้ ไม่มีราคาตลาดจริงและไม่แนะนำหลักทรัพย์รายตัว · กองทุนเป็นข้อมูลสมมติ ไม่ใช่ผลิตภัณฑ์หรือขั้นต่ำของ Trinity · ${esc(C.min_invest_text)} · ผลการดำเนินงานในอดีตมิได้เป็นสิ่งยืนยันผลในอนาคต</p>
       ${E.status(p).key === 'ready'
         ? '<section class="callout green" style="margin-top:10px"><b>คุณถึง Investing Ready แล้ว</b><br><span class="small">ถ้าสนใจ ดูขั้นตอนเปิดบัญชีกับ Trinity Securities ได้ (ตามความสมัครใจ ไม่มีกำหนดเวลา)</span>' + readyNote('margin:6px 0 0') + '<button class="btn btn-green btn-sm" style="margin-top:8px" data-go="ready">ดูขั้นตอนเปิดบัญชี →</button></section>'
         : `<section class="callout gold small" style="margin-top:10px">🔒 ปุ่มเปิดบัญชีจะปรากฏเมื่อคุณถึง <b>Investing Ready</b> · ตอนนี้โฟกัสที่ ${esc(E.plan(p).steps[0] ? E.plan(p).steps[0].title : 'แผนของคุณ')} ก่อน${readyNote('margin:6px 0 0')}</section>`}`;
     if (!topic) {
-      return `${hero({ eyebrow: '03 · SMART INVESTMENT DISCOVERY', title: 'เรียนรู้การลงทุน', sub: 'เลือกหมวดที่อยากรู้ แตะแล้วเห็นเฉพาะเรื่องนั้น' })}
+      return `${hero({ eyebrow: '03 · SMART INVESTMENT DISCOVERY', title: 'เรียนรู้การลงทุน', sub: 'เรียนตามลำดับในห้องเรียนของฉัน แล้วใช้เครื่องมือเทียบและฝึก' })}
       ${protectNote(E.status(p))}
       ${roomLadder(p)}
-      ${knowledgeQuiz(p)}
-      <h2 class="sec-title"><span class="glyph">𓉐</span>เรียนรู้ตามหมวด</h2>
-      <section class="card invest-grid-card" aria-label="หมวดการลงทุน"><div class="invest-grid">${D.investTopics.map((x) => `<button class="invest-tile" data-dcat="${x.key}"><span class="ic">${x.icon}</span><b>${esc(x.title)}</b><span class="tiny">${esc(x.sub)}</span></button>`).join('')}</div></section>
+      ${finalTestCard(p)}
+      <h2 class="sec-title"><span class="glyph">𓉐</span>เครื่องมือ <span class="tiny">ใช้หลังเรียน · เปิดดูได้ทุกเมื่อ</span></h2>
+      <section class="card invest-grid-card" aria-label="เครื่องมือ"><div class="invest-grid">${D.investTopics.map((x) => `<button class="invest-tile" data-dcat="${x.key}"><span class="ic">${x.icon}</span><b>${esc(x.title)}</b><span class="tiny">${esc(x.sub)}</span></button>`).join('')}</div>
+        <p class="tiny" style="margin:12px 0 0">📚 ความรู้รายหมวดเดิม (หุ้นไทย ตราสารหนี้ ETF ต่างประเทศ ภาษี คริปโต เปิดบัญชี) ย้ายไปอยู่ใน "อ่านเพิ่ม" ของแต่ละขั้นในห้องเรียนแล้ว</p></section>
       <h2 class="sec-title"><span class="glyph">𓉴</span>เริ่มเล็ก โตตามฐาน</h2>
       <section class="card">${pyramidGuide(p)}</section>
-      <h2 class="sec-title"><span class="glyph">𓏛</span>Jargon Buster <span class="tiny">แตะคำที่ไม่เข้าใจ</span></h2>
-      ${jargonChips(JARGON_ALL)}
       ${footer}`;
     }
     const kbCards = topic.kb.map(kbTopicCard).join('');
     let body = '';
     if (topic.key === 'funds') {
-      body = `<section class="card">
+      body = `${!S.room.done[1] && !roomHintHidden ? `<section class="callout gold small room-hint">📘 ยังไม่ได้เรียนห้องเรียนขั้น 1 · ใช้เวลาประมาณ 5 นาที เรียนพื้นฐานก่อนจะอ่านผลเทียบเข้าใจขึ้นมาก (เทียบต่อเลยก็ได้)
+        <div class="row" style="gap:8px;margin-top:8px;flex-wrap:wrap"><button class="btn btn-green btn-sm" ${roomGoAttrs(1)}>ไปเรียนขั้น 1</button><button class="btn btn-ghost btn-sm" data-act="room-hint-hide">เทียบต่อเลย</button></div></section>` : ''}
+      <section class="card">
         <div class="risk-banner"><span class="lvl">${lvl}</span><div><b>ความเสี่ยงที่คุณรับได้: ระดับ ${lvl}</b><div class="tiny">${p.suitabilityDone ? 'จากแบบประเมิน Suitability' : 'ค่าสาธิต · จะแม่นยำเมื่อทำ Suitability Test'}</div>
         <div class="riskbar" style="margin-top:6px">${[1, 2, 3, 4, 5, 6, 7, 8].map((i) => `<i class="${i <= lvl ? 'f' + i : ''}"></i>`).join('')}</div></div></div>
       </section>
@@ -1118,11 +1301,11 @@
       <h2 class="sec-title"><span class="glyph">𓏛</span>ความรู้เรื่องกองทุนรวม</h2>${kbCards}`;
     } else if (topic.key === 'chart') {
       body = chartClass();
-    } else {
-      body = (topic.key === 'highrisk' ? '<section class="callout protect small" style="margin-bottom:12px">⚠️ หมวดนี้ความเสี่ยงสูงมาก แสดงเพื่อความรู้เท่านั้น ไม่ใช่คำแนะนำให้ลงทุน · ควรมีเงินสำรองครบและเข้าใจความเสี่ยงก่อน</section>' : '') + kbCards;
+    } else if (topic.key === 'jargon') {
+      body = `<section class="card"><p class="small" style="margin:0 0 6px">แตะคำที่ไม่เข้าใจ เพื่อดูความหมายแบบพูดง่ายๆ ตัวอย่าง และแหล่งอ้างอิง</p>${jargonChips(JARGON_ALL)}</section>`;
     }
-    return `${hero({ eyebrow: '03 · ลงทุน · ' + topic.title.toUpperCase(), title: `${topic.icon} ${topic.title}`, sub: topic.sub })}
-      <button class="btn btn-ghost btn-sm" style="margin:0 0 12px" data-dcat="">← หมวดทั้งหมด</button>
+    return `${hero({ eyebrow: '03 · ลงทุน · เครื่องมือ', title: `${topic.icon} ${topic.title}`, sub: topic.sub })}
+      <button class="btn btn-ghost btn-sm" style="margin:0 0 12px" data-dcat="">← กลับหน้าลงทุน</button>
       ${protectNote(E.status(p))}
       ${explainCard(topic)}
       ${body}
@@ -1316,16 +1499,16 @@
       <p class="tiny" style="text-align:center;margin-top:12px">⚠️ การลงทุนมีความเสี่ยง ผู้ลงทุนควรทำความเข้าใจลักษณะสินค้า เงื่อนไขผลตอบแทน และความเสี่ยงก่อนตัดสินใจลงทุน</p>`;
   }
 
-  /** บทเรียนที่ผ่าน = ตอบควิซท้ายบทถูก */
-  function lessonsPassed(p) {
-    const qa = p.quizAnswers || {};
-    return D.lessons.filter((L) => { const q = D.lessonQuiz.find((x) => x.key === L.quizKey); return q && qa[q.key] === q.answer; }).map((L) => L.title);
+  /** บทเรียนที่ผ่าน = ขั้นในห้องเรียนของฉันที่ผ่านควิซท้ายขั้น (ชื่อขั้นเท่านั้น ไม่มีชื่อเล่นหรือจำนวนเงิน)
+   *  เดิมนับจากควิซท้ายบท q12–q16 ซึ่งย้ายเป็นแบบฝึกแล้ว */
+  function lessonsPassed() {
+    return ROOM.levels.filter((L) => S.room.done[L.n]).map((L) => `ห้องเรียนขั้น ${L.n} · ${L.title}`);
   }
   const fieldRows = (fields) => fields.map((f) => `<tr><td>${esc(f.label)}</td><td><b>${esc(f.value)}</b></td></tr>`).join('');
 
   /** ใบจบการศึกษา: แสดงเมื่อผู้ใช้ถึง Investing Ready (จบพีระมิดครบ) · ตัวเลขจาก E.readinessProfile */
   function certificate(p) {
-    const passed = lessonsPassed(p), rp = E.readinessProfile(p, passed);
+    const passed = lessonsPassed(), rp = E.readinessProfile(p, passed);
     if (!rp.ready) return '';
     const date = new Date().toLocaleDateString('th-TH', { day: 'numeric', month: 'long', year: 'numeric' });
     return `<section class="card cert lift egypt" aria-label="ใบจบการศึกษา">
@@ -1345,7 +1528,7 @@
   /** ส่งโปรไฟล์ความพร้อมให้ Trinity: ยินยอมแยก ไม่ติ๊กไว้ล่วงหน้า บอกชัดว่าส่งอะไร และถอนได้ */
   let trinityTick = false; // ไม่เก็บถาวร: เปิดหน้าใหม่ช่องยินยอมจะว่างเสมอ
   function trinityShareCard(p) {
-    const rp = E.readinessProfile(p, lessonsPassed(p)), sh = S.trinityShare, el = E.trinityEligibility(p);
+    const rp = E.readinessProfile(p, lessonsPassed()), sh = S.trinityShare, el = E.trinityEligibility(p);
     if (!el.ok) return trinityBlocked(el); // hard rule: ส่งได้เฉพาะ Investing Ready (รับทราบความเสี่ยงข้ามขั้นไม่ปลดล็อก)
     if (sh) {
       return `<section class="card"><h2>📤 ส่งโปรไฟล์ความพร้อมให้ Trinity</h2>
@@ -1416,6 +1599,11 @@
           ${a.url ? '<button class="link" type="button" data-act="ai-off">ปิดการค้นข้อมูลออนไลน์</button>' : ''}
         </form>
       </section>
+      <section class="card nick-set"><h2>📜 ชื่อเล่นในห้องเรียน</h2>
+        <form data-form="nick-edit"><div class="field"><label for="nick-set">ชื่อเล่น (ไม่บังคับ · ไม่เกิน ${C.classroom.nickname_max} ตัวอักษร)</label><input class="input" id="nick-set" name="nick" maxlength="${C.classroom.nickname_max}" value="${esc(S.nickname)}" placeholder="เว้นว่าง = ใช้คำว่า คุณ" autocomplete="off" style="font-size:15px;font-family:var(--font)"></div>
+          <p class="tiny" style="margin:-4px 0 10px">🔒 เก็บในเครื่องนี้เท่านั้น ไม่ส่งให้ AI หรือทรีนีตี้ · ลบด้วยปุ่มลบข้อมูลทั้งหมดได้</p>
+          <button class="btn btn-gold" type="submit">บันทึกชื่อเล่น</button></form>
+      </section>
       <section class="card"><h2>👤 สลับข้อมูลตัวอย่าง (สาธิต)</h2>
         <p class="tiny">ใช้สาธิตว่าแผนของ AI เปลี่ยนไปตามผู้ใช้แต่ละแบบ (Adaptive)</p>
         ${Object.entries(D.personas).map(([k, v]) => `<button class="opt" data-persona="${k}"><span class="rd"></span>${v.label}</button>`).join('')}
@@ -1424,6 +1612,7 @@
         <div class="tbl"><table class="mini">
           <tr><th>ข้อมูล · ใช้ทำอะไร</th><th>เก็บที่ไหน · ใครเข้าถึงได้</th><th>นานเท่าไร · ลบอย่างไร</th></tr>
           <tr><td>รายได้ ค่าใช้จ่าย หนี้ เงินสำรอง คำตอบแบบประเมิน (รวมอาชีพที่พิมพ์เอง ถ้ามี และข้อ "รายได้เพียงพอใน 12 เดือนที่ผ่านมา") ตัวเลขจริงที่คุณเลือกกรอกเอง (รายได้ ผ่อนหนี้ เงินสำรอง · ไม่บังคับ) ควิซ · คำนวณสุขภาพการเงินและคะแนน 6 หมวด · <b>ไม่ส่งให้ AI</b></td><td><b>ในเครื่องคุณเท่านั้น</b> (localStorage ของเบราว์เซอร์) · เฉพาะคนที่ใช้เครื่อง/เบราว์เซอร์นี้ ทีม CashFaroh มองไม่เห็น</td><td>จนกว่าคุณจะลบ · ปุ่ม "ถอนความยินยอม + ลบทั้งหมด" ด้านล่าง หรือล้างข้อมูลเบราว์เซอร์</td></tr>
+          <tr><td>ชื่อเล่น (ไม่บังคับ เก็บในเครื่อง) · ใช้เรียกคุณในเนื้อหาห้องเรียน · <b>ไม่ส่งให้ AI หรือทรีนีตี้</b></td><td><b>ในเครื่องคุณเท่านั้น</b></td><td>แก้หรือลบได้ในหน้านี้ · หรือปุ่มลบทั้งหมด</td></tr>
           <tr><td>ประวัติแชตกับ AI · แสดงบทสนทนาต่อเนื่อง</td><td>ในเครื่องคุณ</td><td>เก็บ 30 ข้อความล่าสุด · ลบด้วยปุ่มล้างแชต หรือปุ่มลบทั้งหมด</td></tr>
           <tr><td>บันทึกการทำงานของ AI (Audit Log) · ตรวจสอบย้อนหลังว่า AI ตอบอะไร</td><td>ในเครื่องคุณ</td><td>ลบอัตโนมัติเมื่อครบ ${AUDIT_DAYS} วัน · หรือปุ่มลบทั้งหมด</td></tr>
           <tr><td>คำถามที่พิมพ์ถาม AI ฟาโรห์ (เฉพาะคำถามที่ต้องค้นฐานความรู้)</td><td>ส่งผ่าน HTTPS ไปเซิร์ฟเวอร์ของทีม (Vercel) แล้วต่อไป <b>Cloudflare Workers AI</b> · ทีมผู้ดูแลเซิร์ฟเวอร์เห็นข้อความคำถาม 200 ตัวอักษรแรกใน log ของระบบ</td><td>เซิร์ฟเวอร์ไม่ได้เก็บลงฐานข้อมูล · log ของระบบเก็บตามระยะของ Vercel · ฝั่ง AI <b>เป็นไปตามเงื่อนไขของผู้ให้บริการ</b> (<a href="https://developers.cloudflare.com/workers-ai/platform/data-usage/" target="_blank" rel="noopener noreferrer">นโยบายข้อมูลของ Cloudflare Workers AI</a>)</td></tr>
@@ -1437,7 +1626,7 @@
         </ul></div>
         <div class="callout ${S.trinityShare ? 'gold' : 'lapis'} small" style="margin-top:8px">📤 ส่งโปรไฟล์ความพร้อมให้ Trinity: ${S.trinityShare ? `<b>ยินยอมแล้ว</b> (${new Date(S.trinityShare.t).toLocaleDateString('th-TH')}) <button class="link" data-act="trinity-withdraw">ถอนความยินยอม</button>` : '<b>ยังไม่ได้ยินยอม</b>'}</div>
         <ul class="small" style="padding-left:18px;line-height:1.7;margin:8px 0 0">
-          <li>ไม่มีบัญชีผู้ใช้ ไม่เก็บชื่อ เบอร์ หรือเลขบัตรประชาชนในแอป (ใช้ข้อมูลเท่าที่จำเป็น)</li>
+          <li>ไม่มีบัญชีผู้ใช้ ไม่เก็บชื่อจริง เบอร์ หรือเลขบัตรประชาชนในแอป (ใช้ข้อมูลเท่าที่จำเป็น) · ชื่อเล่นในห้องเรียนเป็นตัวเลือก เก็บในเครื่องเท่านั้น</li>
           <li>โปรไฟล์ความพร้อมจะส่งให้ Trinity Securities ก็ต่อเมื่อคุณติ๊กยินยอมแยกในหน้าเปิดบัญชีเท่านั้น (ช่องไม่ติ๊กไว้ล่วงหน้า) และถอนได้ทุกเมื่อ</li>
           <li>ระบบจริง: เข้ารหัส AES-256 ขณะจัดเก็บ, TLS 1.3 ขณะส่ง, กำหนดสิทธิ์เข้าถึง</li>
         </ul>
@@ -1512,13 +1701,28 @@
         <button class="btn btn-gold btn-block" data-act="room-unlock" data-n="${L.n}">ยอมรับความเสี่ยง และปลดล็อกเพื่อเรียนรู้</button>
         <button class="btn btn-ghost btn-block" style="margin-top:8px" data-act="close">ยังก่อน เรียนขั้นที่เปิดอยู่</button>`;
     } else if (s.type === 'compare') {
-      const [a, c] = S.discover.compare.map((id) => D.funds.find((f) => f.id === id));
-      const r = (l, fa, fc, better) => `<tr><td>${l}</td><td class="${better === 'a' ? 'pos' : ''}">${fa}</td><td class="${better === 'c' ? 'pos' : ''}">${fc}</td></tr>`;
-      inner = `<h3>เปรียบเทียบกองทุน</h3><table class="mini"><tr><th></th><th>${a.name}</th><th>${c.name}</th></tr>
-        ${r('ประเภท', a.typeTh, c.typeTh)}${r('ความเสี่ยง', a.risk, c.risk, a.risk < c.risk ? 'a' : c.risk < a.risk ? 'c' : '')}
-        ${r('ค่าธรรมเนียม', a.fee.toFixed(2) + '%', c.fee.toFixed(2) + '%', a.fee < c.fee ? 'a' : c.fee < a.fee ? 'c' : '')}
-        ${r('ผลตอบแทน 5 ปี*', a.ret5y + '%', c.ret5y + '%')}${r('ซื้อขั้นต่ำ', fmt(a.min), fmt(c.min))}${r('เหมาะกับ', a.fit, c.fit)}</table>
-        <div class="callout lapis small"><b>${pharaoh(18)} AI ฟาโรห์ช่วยอ่าน:</b> ค่าธรรมเนียมต่างกัน ${Math.abs(a.fee - c.fee).toFixed(2)}% ต่อปี ถ้าลงทุน 100,000 บาท 10 ปี อาจต่างกันประมาณ ${b(100000 * (Math.pow(1.05, 10) - Math.pow(1.05 - Math.abs(a.fee - c.fee) / 100, 10)))} (สมมติผลตอบแทนก่อนหักค่าธรรมเนียม 5%/ปี) · ไม่ใช่การแนะนำให้ซื้อกองใดกองหนึ่ง</div>`;
+      // ผลเทียบแบบภาษาคน: 💬 ใต้แต่ละแถวสร้างจากโค้ด (ข้อความใน D.compareTalk · ตัวเลขค่าธรรมเนียมจาก E.feeGap10y) · ไม่สรุปว่ากองไหนดีกว่า
+      const [a, c] = S.discover.compare.map((id) => D.funds.find((f) => f.id === id)), T = D.compareTalk;
+      const fill = (t, o) => t.replace(/\{(\w+)\}/g, (_, k) => o[k]);
+      const r = (l, fa, fc) => `<tr><td>${l}</td><td>${fa}</td><td>${fc}</td></tr>`;
+      const say = (t) => `<tr class="cmp-say"><td colspan="3">💬 ${esc(t)}</td></tr>`;
+      const hiR = a.risk === c.risk ? null : a.risk > c.risk ? a : c, loR = hiR === a ? c : a;
+      const g = E.feeGap10y(a.fee, c.fee), hiF = a.fee === c.fee ? null : a.fee > c.fee ? a : c;
+      inner = `<h3>เปรียบเทียบกองทุน</h3><div class="callout lapis small cmp-order">${esc(T.order)}</div>
+        <table class="mini cmp-talk"><tr><th></th><th>${esc(a.name)}</th><th>${esc(c.name)}</th></tr>
+        ${r('ประเภท', esc(a.typeTh), esc(c.typeTh))}
+        ${r('ความเสี่ยง', a.risk, c.risk)}${say(hiR ? fill(T.risk_diff, { hi: hiR.name, rh: hiR.risk, rl: loR.risk }) : fill(T.risk_same, { r: a.risk }))}
+        ${r('ค่าธรรมเนียม', a.fee.toFixed(2) + '%', c.fee.toFixed(2) + '%')}${say(hiF ? fill(T.fee_diff, { hi: hiF.name, d: g.diffPct.toFixed(2), amt: fmt(g.amount), y: g.years, gap: fmt(g.gap), ret: +(g.ret * 100).toFixed(2) }) : fill(T.fee_same, { f: a.fee.toFixed(2) }))}
+        ${r('ผลตอบแทน 5 ปี*', a.ret5y + '%', c.ret5y + '%')}${say(T.ret)}
+        ${r('ซื้อขั้นต่ำ', fmt(a.min), fmt(c.min))}${say(a.min === c.min ? fill(T.min_same, { m: fmt(a.min) }) : fill(T.min_diff, { a: fmt(a.min), c: fmt(c.min) }))}
+        ${r('เหมาะกับ', esc(a.fit), esc(c.fit))}${say(T.fit)}</table>
+        <p class="tiny cmp-foot">${esc(T.footer)} · *ผลการดำเนินงานในอดีตมิได้เป็นสิ่งยืนยันผลการดำเนินงานในอนาคต</p>`;
+    } else if (s.type === 'nick') {
+      inner = `<span class="pill building">📜 ห้องเรียนฟาโรห์</span><h3 style="margin-top:8px">ก่อนเริ่มเรียน ให้ฟาโรห์เรียกคุณว่าอะไรดี?</h3>
+        <form data-form="nick" class="nick-form"><div class="field"><label for="nick-in">ชื่อเล่น</label><input class="input" id="nick-in" name="nick" maxlength="${C.classroom.nickname_max}" placeholder="เช่น บอส" autocomplete="off" style="font-size:16px;font-family:var(--font)"></div>
+          <p class="tiny" style="margin:-4px 0 12px">🔒 ชื่อเล่นเก็บในเครื่องนี้เท่านั้น ไม่ส่งให้ AI หรือทรีนีตี้</p>
+          <button class="btn btn-gold btn-block" type="submit">เริ่มเรียน</button></form>
+        <button class="link nick-skip" style="display:block;margin:12px auto 0" data-act="nick-skip">ข้ามไปก่อน (ใช้คำว่า คุณ)</button>`;
     } else if (s.type === 'suit') {
       inner = `<h3>Suitability Test</h3><div class="callout gold small">ในระบบจริง แบบประเมินนี้ใช้ <b>แบบมาตรฐานของ ก.ล.ต.</b> ผ่าน Trinity Securities (อายุ ภาระการเงิน ประสบการณ์ ระยะเวลาลงทุน การรับมือเมื่อขาดทุน 10–20%) แอปไม่แต่งคำถามเอง</div>
         <p class="small">เวอร์ชันสาธิต: เลือกผลลัพธ์ระดับความเสี่ยงที่ได้รับ</p>
@@ -1549,6 +1753,7 @@
     renderedRoute = route;
     if (y) setScrollNow(y);
     if (route === 'coach') chatRail();
+    watchChapterEnd();
     if (location.hash.slice(1) !== route) history.replaceState(null, '', '#' + route);
   }
 
@@ -1587,7 +1792,7 @@
   /* =================== Events =================== */
   $app.addEventListener('toggle', (e) => { const d = e.target; if (d.dataset && d.dataset.fold) FOLD[d.dataset.fold] = d.open; }, true);
   $app.addEventListener('click', (e) => {
-    const t = e.target.closest('[data-qwhy],[data-go],[data-act],[data-ask],[data-why],[data-jargon],[data-fund],[data-qo],[data-qm],[data-ftype],[data-extra],[data-ret],[data-persona],[data-suit],[data-lq],[data-pq],[data-lesson],[data-dcat],[data-room],[data-rq],[data-cls],[data-layer],[data-cguess],[data-xstart],[data-xgo],[data-xfin],[data-xclose],[data-xclip],[data-xpick],[data-xscam]');
+    const t = e.target.closest('[data-qwhy],[data-go],[data-act],[data-ask],[data-why],[data-jargon],[data-fund],[data-qo],[data-qm],[data-ftype],[data-extra],[data-ret],[data-persona],[data-suit],[data-lq],[data-pq],[data-lesson],[data-dcat],[data-room],[data-rq],[data-rch],[data-cls],[data-layer],[data-cguess],[data-xstart],[data-xgo],[data-xfin],[data-xclose],[data-xclip],[data-xpick],[data-xscam]');
     if (!t) return;
     const d = t.dataset;
     // อนิเมชั่นอธิบายในหน้าลงทุน
@@ -1626,7 +1831,7 @@
       return;
     }
     if (d.act === 'close-bg' && e.target !== t) return;
-    if (d.go) { sheetState.open = null; if (d.go === 'assess') startAssess(); if (d.go === 'discover') S.discover.cat = d.gocat || null; return go(d.go); }
+    if (d.go) { sheetState.open = null; if (d.go === 'assess') startAssess(); if (d.go === 'discover') { S.discover.cat = d.gocat || null; if (d.gocat) S.room.lv = null; } return go(d.go); }
     if (d.ask) { sheetState.open = null; return askCoach(d.ask); }
     if (d.why) { const i = +d.why; openWhy.has(i) ? openWhy.delete(i) : openWhy.add(i); return render(); }
     if (d.jargon) return openSheet({ type: 'jargon', key: d.jargon });
@@ -1643,15 +1848,24 @@
     }
     if (d.pq) { const p = P(); p.practiceAnswers = { ...(p.practiceAnswers || {}), [d.pq]: d.la }; save(); return keepScroll(); } // แบบฝึก: ไม่แตะ quizAnswers/quizCorrect
     if (d.lesson) { sheetState.open = null; go('learn'); const el = document.getElementById('lesson-' + d.lesson), sc = document.querySelector('.screen'); if (el && sc) setScrollNow(el.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop - 12); return; }
-    if (d.room !== undefined) { // ห้องเรียนของฉัน: ขั้นที่เปิดแล้ว → อ่าน · ขั้นที่ล็อก → หน้าเตือนก่อนปลดล็อกเอง
-      const n = +d.room; sheetState.open = null;
-      if (n > roomOpen(P())) return openSheet({ type: 'room', n });
-      S.discover.cat = null; S.room.lv = n; save();
-      if (route !== 'discover') return go('discover');
-      renderedRoute = null; render(); const sc = document.querySelector('.screen'); if (sc) setScrollNow(0); return;
+    if (d.room !== undefined) { // ห้องเรียนของฉัน: ขั้นที่เปิดแล้ว → อ่าน · ขั้นที่ล็อก → หน้าเตือนก่อนปลดล็อกเอง · บทปิดท้ายเปิดเสมอ
+      const n = d.room === 'final' ? 'final' : +d.room; sheetState.open = null;
+      if (n !== 'final' && n > roomOpen(P())) return openSheet({ type: 'room', n });
+      const dest = { n, ch: d.ch ? +d.ch : null, view: d.view || null, test: !!d.test };
+      if (!S.nickname && !S.nickSkip) return openSheet({ type: 'nick', dest }); // ขอชื่อเล่นครั้งแรกที่เข้าห้องเรียน
+      return roomGo(dest);
     }
-    if (d.rq) { const [n, k] = d.rq.split(':'), L = ROOM.levels[+n - 1]; S.room.quiz[n] = k; if (k === L.quiz.answer) S.room.done[n] = Date.now(); save(); return keepScroll(); }
-    if (d.dcat !== undefined) { S.room.lv = null; S.discover.cat = d.dcat || null; save(); renderedRoute = null; render(); const sc = document.querySelector('.screen'); if (sc) setScrollNow(0); return; } // เปลี่ยนหมวด → เริ่มบนสุด
+    if (d.rch) { // เปลี่ยนบท · ปุ่ม "บทถัดไป" นับบทปัจจุบันว่าอ่านแล้ว
+      if (d.mark) S.room.read[d.mark] = true;
+      const [n, c] = d.rch.split(':'); S.room.lv = n === 'final' ? 'final' : +n; S.room.ch = +c; S.room.view = null; save(); return roomNav();
+    }
+    if (d.rq) { // ควิซท้ายขั้น: "ขั้น:ลำดับข้อ:คำตอบ" · ถูก ≥ config.classroom.level_pass → ผ่านขั้น
+      const [n, i, k] = d.rq.split(':'), L = ROOM.levels[+n - 1];
+      const a = S.room.quiz[n] = { ...(S.room.quiz[n] || {}), [i]: k }, res = E.roomQuizResult(a, L.quiz);
+      if (res.done) { if (res.pass && !S.room.done[n]) S.room.done[n] = Date.now(); toast(res.pass ? `ถูก ${res.correct}/${L.quiz.length} · ผ่านขั้น ${n} แล้ว 🎉` : `ถูก ${res.correct}/${L.quiz.length} · ยังไม่ผ่าน ลองทบทวนแล้วทำใหม่`); }
+      save(); return keepScroll();
+    }
+    if (d.dcat !== undefined) { S.room.lv = null; S.room.ch = null; S.room.view = null; if (d.dcat === 'funds') roomHintHidden = false; S.discover.cat = d.dcat || null; save(); renderedRoute = null; render(); const sc = document.querySelector('.screen'); if (sc) setScrollNow(0); return; } // เปลี่ยนหมวด → เริ่มบนสุด
     if (d.ftype) { S.discover.type = d.ftype; save(); return render(); }
     if (d.extra) { S.sim.extra = +d.extra; save(); return keepScroll(); }
     if (d.ret) { S.sim.ret = +d.ret; save(); return keepScroll(); }
@@ -1682,11 +1896,25 @@
         S.room.unlock = Math.max(S.room.unlock || 0, n);
         audit({ t: Date.now(), q: `รับทราบความเสี่ยง: ปลดล็อกห้องเรียนขั้น ${base + 1}–${n} (กองทุนความเสี่ยงระดับ ${n}) เพื่อเรียนรู้`, intent: 'รับทราบความเสี่ยง (ห้องเรียน)',
           status: E.status(p).key, open: base, unlock: n });
-        sheetState.open = null; S.discover.cat = null; S.room.lv = n; save(); toast(`ปลดล็อกขั้น ${n} เพื่อเรียนรู้แล้ว`);
+        sheetState.open = null; S.discover.cat = null; S.room.lv = n; S.room.ch = null; S.room.view = null; save(); toast(`ปลดล็อกขั้น ${n} เพื่อเรียนรู้แล้ว`);
         if (route !== 'discover') return go('discover');
         renderedRoute = null; render(); const sc = document.querySelector('.screen'); if (sc) setScrollNow(0); return;
       }
-      case 'room-back': { S.room.lv = null; save(); renderedRoute = null; render(); const sc = document.querySelector('.screen'); if (sc) setScrollNow(0); return; }
+      case 'room-back': S.room.lv = null; S.room.ch = null; S.room.view = null; save(); return roomNav();
+      case 'room-ch-back': case 'room-quiz-back': S.room.ch = null; S.room.view = null; save(); return roomNav();
+      case 'room-quiz': S.room.lv = +d.n; S.room.ch = null; S.room.view = 'quiz'; save(); return roomNav();
+      case 'room-ch-done': { // บทสุดท้าย: นับว่าอ่านแล้ว → ไปควิซท้ายขั้น (บทปิดท้าย → แบบทดสอบ)
+        S.room.read[d.mark] = true; S.room.ch = null; S.room.view = d.n === 'final' ? null : 'quiz'; save(); roomNav();
+        if (d.n === 'final') scrollToId('final-test');
+        return;
+      }
+      case 'room-try': { // ลองเทียบกองในขั้นนี้: ระบบเลือก 2 กองที่ผ่าน Risk Lock + ไม่ติดคำเตือนข้ามขั้น แล้วเปิดหน้าเทียบ
+        const r = E.tryComparePair(D.funds, +d.n, P(), S.skipAck);
+        if (r.locked) return keepScroll();
+        S.discover.compare = r.pair.map((f) => f.id); save(); return openSheet({ type: 'compare' });
+      }
+      case 'room-hint-hide': roomHintHidden = true; return keepScroll(); // ซ่อนเฉพาะรอบนี้ ไม่บันทึก
+      case 'nick-skip': { const dest = sheetState.open && sheetState.open.dest; S.nickSkip = true; sheetState.open = null; save(); return dest ? roomGo(dest) : render(); }
       case 'room-retry': delete S.room.quiz[d.n]; save(); return keepScroll();
       case 'quiz-reset': P().quizAnswers = {}; P().practiceAnswers = {}; save(); return render();
       case 'skip-ack': {
@@ -1720,7 +1948,7 @@
           audit({ t: Date.now(), q: 'พยายามส่งโปรไฟล์ให้ Trinity แต่ระบบไม่อนุญาต: ' + el.reasons.join(' · '), intent: 'ส่งต่อ Trinity ถูกปฏิเสธ', kind: 'consent' });
           save(); toast(el.protect ? 'โหมดปกป้องการเงิน: ส่งต่อ Trinity ไม่ได้' : 'ต้องถึง Investing Ready ก่อน'); return render();
         }
-        const rp = E.readinessProfile(P(), lessonsPassed(P()));
+        const rp = E.readinessProfile(P(), lessonsPassed());
         S.trinityShare = { t: Date.now(), fields: rp.fields, demo: true };
         trinityTick = false;
         audit({ t: Date.now(), q: 'ยินยอมส่งโปรไฟล์ความพร้อมให้ Trinity (หน้าจำลอง ไม่ได้ส่งจริง)', intent: 'PDPA: ให้ความยินยอม', kind: 'consent' });
@@ -1819,6 +2047,13 @@
     e.preventDefault();
     const f = e.target;
     if (f.dataset.form === 'ask') { const q = f.q.value; f.q.value = ''; askCoach(q); }
+    if (f.dataset.form === 'nick' || f.dataset.form === 'nick-edit') { // ชื่อเล่น: ตัดช่องว่าง · ไม่เกิน config · เก็บในเครื่องเท่านั้น
+      const v = String(f.nick.value || '').trim().slice(0, C.classroom.nickname_max), dest = sheetState.open && sheetState.open.dest;
+      S.nickname = v; if (!v && f.dataset.form === 'nick') S.nickSkip = true;
+      sheetState.open = null; save();
+      if (f.dataset.form === 'nick-edit') { toast(v ? `บันทึกแล้ว · ห้องเรียนจะเรียกคุณว่า "${v}"` : 'ลบชื่อเล่นแล้ว · ใช้คำว่า "คุณ"'); return keepScroll(); }
+      return dest ? roomGo(dest) : render();
+    }
     if (f.dataset.form === 'ai') {
       const url = f.url.value.trim();
       if (url && !/^https:\/\/|^http:\/\/localhost/.test(url)) { document.getElementById('ai-status').textContent = '⚠️ ลิงก์ต้องขึ้นต้นด้วย https://'; return; }
@@ -1834,6 +2069,16 @@
   });
 
   /* ---------------- Start ---------------- */
+  // ย้ายข้อมูลครั้งเดียว: ควิซความรู้เดิม (q12–q16) ถูกแทนด้วยแบบทดสอบพร้อมลงทุน (r1–r5 บทปิดท้ายห้องเรียน)
+  // ผู้ใช้ที่เคยตอบ q12–q16 → ล้างคำตอบและผลควิซ (ให้ทำแบบทดสอบใหม่) + บันทึก Audit Log 1 บรรทัด · ข้อมูลตัวอย่าง (persona) ไม่แตะ
+  if (!S.migr.quizR) {
+    const qa = P().quizAnswers || {};
+    if (['q12', 'q13', 'q14', 'q15', 'q16'].some((k) => qa[k] != null)) {
+      P().quizAnswers = {}; P().quizCorrect = null;
+      audit({ t: Date.now(), q: 'ระบบเปลี่ยนควิซความรู้เดิม 5 ข้อเป็นแบบทดสอบพร้อมลงทุน (บทปิดท้ายห้องเรียน) · ล้างคำตอบเดิมให้ทำใหม่', intent: 'ย้ายข้อมูลแบบทดสอบ', kind: 'migrate' });
+    }
+    S.migr.quizR = Date.now(); save();
+  }
   const initial = location.hash.slice(1);
   if (SCREENS[initial]) route = initial;
   if (route === 'assess') startAssess();

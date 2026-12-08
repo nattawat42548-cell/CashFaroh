@@ -72,7 +72,7 @@ globalThis.CF_CONFIG = {
       { id: 'saving_low', field: 'saving_ratio', op: '<', ref: 'min_saving_rate', fmt: 'pct', th: 'ออมได้ต่ำกว่า {t} ของรายได้' },
       { id: 'dsr_over', field: 'dsr', op: '>', ref: 'max_dti', fmt: 'pct', th: 'ผ่อนหนี้เกิน {t} ของรายได้' },
       { id: 'unpaid_card', field: 'unpaidCard', op: '==', value: true, th: 'จ่ายบัตรเครดิตหรือสินเชื่อไม่เต็มจำนวน' },
-      { id: 'quiz', field: 'quiz', op: '<', ref: 'quiz_pass', fmt: 'quiz', th: 'ควิซความรู้ (ห้องเรียนของฉัน) ยังไม่ผ่าน {t}' },
+      { id: 'quiz', field: 'quiz', op: '<', ref: 'quiz_pass', fmt: 'quiz', th: 'แบบทดสอบพร้อมลงทุน (บทปิดท้ายห้องเรียน) ยังไม่ผ่าน {t}' },
       { id: 'horizon_short', field: 'horizon_years', op: '<', ref: 'min_horizon_years', fmt: 'years', th: 'ต้องใช้เงินภายใน {t}' },
       { id: 'mostly_short', field: 'adequacy', op: '==', value: 'mostly_short', th: 'รายได้ส่วนใหญ่ไม่พอใช้จ่าย' },
     ],
@@ -96,7 +96,16 @@ globalThis.CF_CONFIG = {
   classroom: {
     open_by_status: { preparing: 2, building: 4, ready: 6 },
     open_top: 8, // ระดับยอด + เงื่อนไขขั้นยอดของพีระมิด (top_min_horizon_years + top_drawdown_ok)
+    level_pass: 2,      // ควิซท้ายขั้น 3 ข้อ: ถูกเท่านี้ขึ้นไป = ผ่านขั้น (S.room.done)
+    level_quiz_total: 3,
+    // ตัวเลขตัวอย่างเมื่อยังไม่มีข้อมูลผู้ใช้ ({รายได้} {รายจ่าย} {ผ่อน}) · {เหลือ} {ออม10} {สำรอง3} คำนวณต่อใน engine (E.roomNumbers)
+    example: { income: 18000, expenses: 13000, debt: 2000 },
+    more_preview: 3,    // "อ่านเพิ่ม": ขั้นที่มีเกิน 4 เรื่อง แสดง 3 การ์ดแรก + "ดูเพิ่มอีก X เรื่อง"
+    read_minutes_long_chars: 900, // บทที่ยาวเกินนี้ (ตัวอักษร) แสดง "อ่าน 2 นาที" นอกนั้น 1 นาที
+    nickname_max: 20,
   },
+  // หน้าเทียบกองทุน (ภาษาคน): ตัวอย่างผลของค่าธรรมเนียมที่ต่างกัน · สูตรอยู่ใน E.feeGap10y
+  compare: { fee_example_amount: 100000, fee_example_years: 10, fee_example_return: 0.05 },
 
   // แหล่งอ้างอิงของเกณฑ์ (หน้าสุขภาพการเงิน · docs/ASSESSMENT.md) · แนวทางทั่วไป ไม่ใช่กฎหมาย
   // publisher = ชื่อผู้เผยแพร่ตามที่หน้าเว็บระบุ · null = ยังเปิดหน้าตรวจไม่ได้ → แสดง [ต้องยืนยัน] (ห้ามเดา)
@@ -195,7 +204,7 @@ globalThis.CF_CONFIG = {
 
   // บทเรียน 1 นาที · ตัวเลขสมมติที่ใช้ประกอบบทเรียน (ไม่ใช่ข้อมูลจริง)
   lessons: {
-    inflation_example: 0.03,   // เงินเฟ้อสมมติ (ตรงกับควิซ q16 · ทีมยังไม่ได้เติมตัวเลขจริงใน knowledge/07)
+    inflation_example: 0.03,   // เงินเฟ้อสมมติ (ใช้ในบทเรียน L5 · ทีมยังไม่ได้เติมตัวเลขจริงใน knowledge/07)
     deposit_rate_example: 0.01, // ดอกเบี้ยเงินฝากสมมติ
     nav_example: 10,           // NAV สมมติ (บาท/หน่วย)
     diversify_parts: 5,        // แบ่งเงินเป็นกี่ส่วนในตัวอย่างกระจายความเสี่ยง
