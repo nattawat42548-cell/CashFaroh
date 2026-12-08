@@ -1063,7 +1063,6 @@
   const chRead = (n, c) => (n === 'final' ? !!S.room.read[lkey(n, c)] : !!S.room.ld[lkey(n, c)]);
   const readCount = (n) => roomUnit(n).chapters.filter((ch) => chRead(n, ch.n)).length;
   const firstUnread = (n) => { const U = roomUnit(n), c = U.chapters.find((ch) => !chRead(n, ch.n)); return c ? c.n : null; };
-  const readMin = (ch) => ch.estimatedReadingTime;
   const stPill = (st) => `<span class="pill st-${st.key}">${st.key === 'done' ? '✓ ' : ''}${esc(st.label)}</span>`;
   /** ปุ่มพาไปเรียนต่อในขั้นนี้: บทแรกที่ยังไม่จบ · จบครบแล้ว → หน้าขั้น · บทปิดท้าย: บทแรกที่ยังไม่อ่าน → แบบทดสอบ */
   const roomGoAttrs = (n) => { const c = firstUnread(n); return c ? `data-room="${n}" data-ch="${c}"` : (n === 'final' ? 'data-room="final" data-test="1"' : `data-room="${n}"`); };
@@ -1090,12 +1089,12 @@
       const read = chRead(n, ch.n);
       return `<article class="card room-ch${read ? ' is-read' : ''}" data-chcard="${n}.${ch.n}">${roomCover(n, ch)}
         <h3 class="rc-title">${roomFill(ch.title, V)}</h3>
-        <div class="row between"><span class="tiny">⏱ อ่าน ${readMin(ch)} นาที</span>
+        <div class="row between"><span class="tiny">บทปิดท้าย · บทที่ ${ch.n}</span>
           <button class="btn btn-sm ${read ? 'btn-again' : 'btn-read'}" data-room="${n}" data-ch="${ch.n}">${read ? 'อ่านอีกครั้ง' : 'อ่านเลย'}</button></div></article>`;
     }
     const st = E.lessonStatus(lkey(n, ch.n), S.room.ld, S.room.read), btn = { todo: 'เริ่มเรียน', doing: 'เรียนต่อ', done: 'ทบทวน' }[st.key];
     return `<article class="card room-ch${st.key === 'done' ? ' is-read' : ''}" data-chcard="${n}.${ch.n}">${roomCover(n, ch)}
-      <div class="rc-meta tiny">บทที่ ${ch.n} · ⏱ ${readMin(ch)} นาที · ${esc(ch.difficulty)}</div>
+      <div class="rc-meta tiny">บทที่ ${ch.n} · ${esc(ch.difficulty)}</div>
       <h3 class="rc-title">${roomFill(ch.title, V)}</h3>
       <p class="tiny rc-desc">${roomFill(ch.description, V)}</p>
       <div class="row between">${stPill(st)}
@@ -1136,11 +1135,12 @@
   function roomLadder(p) {
     const open = roomOpen(p), base = E.classroomOpenLevel(p), st = E.status(p), pr = courseProg(), go = resumeTarget(p);
     const started = pr.key !== 'todo', goL = go && roomUnit(go.n);
-    return `<section class="card room" aria-label="ห้องเรียนของฉัน">
-      <div class="row between" style="gap:8px"><h2 style="margin:0"><span class="glyph">𓂀</span>ห้องเรียนของฉัน</h2><span class="pill building room-order">เรียนตามลำดับ</span></div>
-      <p class="small" style="margin:8px 0 10px">เรียนไล่จากความเสี่ยงต่ำไปสูง 8 ขั้น ตามระดับความเสี่ยงกองทุนรวมของ ก.ล.ต. · ${esc(C.terms.level_short[st.key])}ของคุณเปิดให้ถึงขั้น ${base}${S.room.unlock > base ? ` · คุณปลดล็อกเองถึงขั้น ${S.room.unlock}` : ''}</p>
+    return `<section class="card room" aria-label="${esc(ROOM.title)}">
+      <div class="row between" style="gap:8px"><h2 style="margin:0"><span class="glyph">𓂀</span>${esc(ROOM.title)}</h2><span class="pill building room-order">เรียนตามลำดับ</span></div>
+      <p class="small" style="margin:8px 0 4px;line-height:1.6">หลักสูตรปูพื้นฐานการลงทุนสำหรับมือใหม่ เรียนไล่จากความเสี่ยงต่ำไปสูงตามระดับความเสี่ยงกองทุนรวม 1–8 · มีแบบทดสอบท้ายบททุกบท</p>
+      <p class="tiny" style="margin:0 0 10px">${esc(C.terms.level_short[st.key])}ของคุณเปิดให้ถึงขั้น ${base}${S.room.unlock > base ? ` · คุณปลดล็อกเองถึงขั้น ${S.room.unlock}` : ''}</p>
       <div class="room-steps" role="list">${ROOM.levels.map((L) => { const ok = L.n <= open, s = pr.steps[L.n - 1], dn = s.key === 'done', k = s.done, t = s.total;
-        return `<button role="listitem" class="room-step ${ok ? 'open' : 'lock'}${dn ? ' done' : ''}" style="height:${40 + L.n * 9}px" data-room="${L.n}" aria-label="ขั้น ${L.n} ${esc(L.title)} ${t} บท${ok ? (dn ? ' เรียนจบแล้ว' : k ? ` เรียนจบ ${k} จาก ${t} บท` : '') : ' ล็อกอยู่ แตะเพื่อปลดล็อก'}">${ok ? (dn ? '<i>✓</i>' : k ? `<em class="rs-prog">${k}/${t}</em>` : '') : I.lock}<b>${L.n}</b></button>`; }).join('')}</div>
+        return `<button role="listitem" class="room-step ${ok ? `open f${L.n}` : 'lock'}${dn ? ' done' : ''}" style="height:${40 + L.n * 9}px" data-room="${L.n}" aria-label="ขั้น ${L.n} ${esc(L.title)} ${t} บท${ok ? (dn ? ' เรียนจบแล้ว' : k ? ` เรียนจบ ${k} จาก ${t} บท` : '') : ' ล็อกอยู่ แตะเพื่อปลดล็อก'}">${ok ? (dn ? '<i>✓</i>' : k ? `<em class="rs-prog">${k}/${t}</em>` : '') : I.lock}<b>${L.n}</b></button>`; }).join('')}</div>
       <div class="room-legend tiny"><span>← เสี่ยงต่ำ</span><span>เสี่ยงสูง →</span></div>
       ${started ? `<p class="tiny" style="margin:8px 0 0">เรียนจบแล้ว ${pr.done}/${pr.total} บท · ${pr.pct}%</p>` : ''}
       ${goL ? `<button class="btn btn-green btn-block" style="margin-top:12px" data-room="${go.n}" data-ch="${go.c}">${started ? 'เรียนต่อ' : 'เริ่มเรียน'}: ขั้น ${go.n} · ${esc(goL.title)} →</button>` : '<p class="tiny" style="margin:10px 0 0">เรียนครบทุกขั้นที่เปิดแล้ว ✓</p>'}
@@ -1167,12 +1167,11 @@
     const open = roomOpen(p), nextL = ROOM.levels.find((x) => x.n === n + 1), V = E.roomNumbers(p), s = courseProg().steps[n - 1];
     const head = `${hero({ eyebrow: `CashFaroh Learning · ขั้น ${n}/${ROOM.levels.length}`, title: L.title, sub: L.description })}${roomBack()}${riskBar(n)}`;
     if (n > open) return `${head}<div class="callout gold small">🔒 ขั้นนี้ยังล็อกตามระดับความพร้อมของคุณ · อ่านคำเตือนก่อนแล้วปลดล็อกเพื่อเรียนรู้ได้</div><button class="btn btn-gold btn-block" data-room="${n}">อ่านคำเตือนและปลดล็อก</button>`;
-    const mins = L.chapters.reduce((a, c) => a + readMin(c), 0);
     return `${head}
       ${n > E.classroomOpenLevel(p) ? '<div class="callout gold small" style="margin-bottom:12px">🔓 ขั้นนี้คุณปลดล็อกเองหลังรับทราบความเสี่ยง · อ่านเพื่อเรียนรู้ ไม่ใช่คำแนะนำให้ลงทุน</div>' : ''}
       <section class="card room-intro step-about">
         <div class="row between" style="gap:8px;align-items:flex-start"><b>ขั้น ${n} · ${esc(L.title)}</b>${stPill(s)}</div>
-        <div class="lh-chips tiny"><span>📚 ${L.chapters.length} บท</span><span>⏱ ประมาณ ${mins} นาที</span><span>📶 ${esc(L.difficulty)}</span><span>🎚️ ความเสี่ยง: ${esc(L.risk)}</span></div>
+        <div class="lh-chips tiny"><span>📚 ${L.chapters.length} บท</span><span>📶 ${esc(L.difficulty)}</span><span>🎚️ ความเสี่ยง: ${esc(L.risk)}</span></div>
         <div class="q-sec" style="margin-top:10px">🎯 เป้าหมายการเรียนรู้</div><p class="small" style="margin:2px 0 0;line-height:1.7">${roomFill(L.goal, V)}</p>
         ${L.note ? `<div class="callout gold tiny step-note" style="margin-top:10px">🔎 <b>อยู่ระหว่างตรวจสอบ:</b> ${esc(L.note)}</div>` : ''}
       </section>
@@ -1210,7 +1209,7 @@
         <div class="tiny li-step">ขั้น ${n} · ${esc(L.title)} · บทที่ ${ch.n} จาก ${t}</div>
         <h1 class="rr-title">${roomFill(ch.title, V)}</h1>
         <p class="small" style="margin:0 0 8px;line-height:1.6">${roomFill(ch.description, V)}</p>
-        <div class="lh-chips tiny rr-meta"><span>⏱ อ่านประมาณ ${readMin(ch)} นาที</span><span>📶 ${esc(ch.difficulty)}</span>${stPill(st)}</div>
+        <div class="lh-chips tiny rr-meta"><span>📶 ${esc(ch.difficulty)}</span>${stPill(st)}</div>
         <div class="q-sec" style="margin-top:10px">🎯 จุดประสงค์การเรียนรู้</div>
         <ul class="small room-l li-obj">${ch.learningObjectives.map((o) => `<li>${roomFill(o, V)}</li>`).join('')}</ul>
         <button class="btn btn-ghost btn-sm" data-act="lq-jump">📝 ไปทำแบบทดสอบท้ายบท (${ch.quiz.length} ข้อ)</button>
@@ -1241,7 +1240,7 @@
       ${roomBack(`← ${unitLabel(n)} · ทั้งหมด ${t} บท`, 'room-ch-back')}
       ${roomCover(n, ch, true)}
       <h1 class="rr-title">${roomFill(ch.title, V)}</h1>
-      <div class="tiny rr-meta">${unitLabel(n)} · บทที่ ${ch.n} จาก ${t} · อ่าน ${readMin(ch)} นาที</div>
+      <div class="tiny rr-meta">${unitLabel(n)} · บทที่ ${ch.n} จาก ${t}</div>
       <article class="card room-body">${roomMd(ch.md, V)}</article>
       <div class="room-end" data-read="${key}" aria-hidden="true"></div>
       <div class="rr-nav">${ch.n > 1 ? `<button class="btn btn-ghost" data-rch="${n}:${ch.n - 1}">← บทก่อนหน้า</button>` : '<span></span>'}
@@ -1356,7 +1355,7 @@
     const kbCards = topic.kb.map(kbTopicCard).join('');
     let body = '';
     if (topic.key === 'funds') {
-      body = `${!S.room.done[1] && !roomHintHidden ? `<section class="callout gold small room-hint">📘 ยังไม่ได้เรียนห้องเรียนขั้น 1 · ${ROOM.levels[0].chapters.length} บท ใช้เวลาประมาณ ${ROOM.levels[0].chapters.reduce((a, c) => a + c.estimatedReadingTime, 0)} นาที เรียนพื้นฐานก่อนจะอ่านผลเทียบเข้าใจขึ้นมาก (เทียบต่อเลยก็ได้)
+      body = `${!S.room.done[1] && !roomHintHidden ? `<section class="callout gold small room-hint">📘 ยังไม่ได้เรียนห้องเรียนขั้น 1 · ${ROOM.levels[0].chapters.length} บท เรียนพื้นฐานก่อนจะอ่านผลเทียบเข้าใจขึ้นมาก (เทียบต่อเลยก็ได้)
         <div class="row" style="gap:8px;margin-top:8px;flex-wrap:wrap"><button class="btn btn-green btn-sm" ${roomGoAttrs(1)}>ไปเรียนขั้น 1</button><button class="btn btn-ghost btn-sm" data-act="room-hint-hide">เทียบต่อเลย</button></div></section>` : ''}
       <section class="card">
         <div class="risk-banner"><span class="lvl">${lvl}</span><div><b>ความเสี่ยงที่คุณรับได้: ระดับ ${lvl}</b><div class="tiny">${p.suitabilityDone ? 'จากแบบประเมิน Suitability' : 'ค่าสาธิต · จะแม่นยำเมื่อทำ Suitability Test'}</div>

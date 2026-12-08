@@ -948,3 +948,8 @@ details.mini-fold[open] > summary::after { content: ' ▴'; }
 .lesson-actions { display: flex; flex-direction: column; gap: 10px; }
 .lesson-actions .rr-nav { margin: 0; }
 .lesson-done { text-align: center; font-weight: 600; }
+/* แท่งบันได CashFaroh Learning: สีไล่ตามระดับความเสี่ยง ขั้น 1 เขียว → ขั้น 8 แดง */
+.room-step.open.f1 { --rs: #2FBF8F } .room-step.open.f2 { --rs: #57C77F } .room-step.open.f3 { --rs: #9CCB5A } .room-step.open.f4 { --rs: #D8C437 }
+.room-step.open.f5 { --rs: #F2A91A } .room-step.open.f6 { --rs: #EE7F1E } .room-step.open.f7 { --rs: #E2552A } .room-step.open.f8 { --rs: #C7352B }
+.room-step.open[class*=" f"] { background: linear-gradient(180deg, color-mix(in srgb, var(--rs) 72%, #fff), var(--rs)); color: #2A1B05; box-shadow: 0 4px 10px color-mix(in srgb, var(--rs) 30%, transparent); }
+.room-step.open.f7, .room-step.open.f8 { color: #FFF; }
