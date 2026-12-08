@@ -1175,7 +1175,7 @@
         <div class="row between" style="gap:8px;align-items:flex-start"><b>ขั้น ${n} · ${esc(L.title)}</b>${stPill(s)}</div>
         <div class="lh-chips tiny"><span>📚 ${L.chapters.length} บท</span><span>📶 ${esc(L.difficulty)}</span><span>🎚️ ความเสี่ยง: ${esc(L.risk)}</span></div>
         <div class="q-sec" style="margin-top:10px">🎯 เป้าหมายการเรียนรู้</div><p class="small" style="margin:2px 0 0;line-height:1.7">${roomFill(L.goal, V)}</p>
-        ${L.note ? `<div class="callout gold tiny step-note" style="margin-top:10px">🔎 <b>อยู่ระหว่างตรวจสอบ:</b> ${esc(L.note)}</div>` : ''}
+        ${'' /* L.note = โน้ตตรวจสอบสำหรับทีม (ดู docs/CLASSROOM_CHECKLIST_v4.md) ไม่แสดงให้ผู้ใช้ตั้งแต่ 9 ธ.ค. */}
       </section>
       ${readProgress(n)}
       <h2 class="sec-title"><span class="glyph">𓏞</span>บทเรียนในขั้นนี้ <span class="tiny">เรียงตามลำดับ</span></h2>
