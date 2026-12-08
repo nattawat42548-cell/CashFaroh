@@ -1,9 +1,9 @@
 ﻿/* Service Worker: ทำให้แอปเปิดได้แม้ไม่มีเน็ต (offline) และติดตั้งเป็นแอปได้
  * เมื่อแก้ไฟล์ในแอป ให้เปลี่ยนเลขเวอร์ชันด้านล่าง เพื่อให้มือถือโหลดของใหม่ */
-const CACHE = 'cashfaroh-v97';
+const CACHE = 'cashfaroh-v98';
 const ASSETS = [
   './', './index.html', './manifest.webmanifest', './css/styles.css',
-  './js/config.js', './js/engine.js', './js/data.js', './js/classroom.js', './js/coach.js', './js/app.js',
+  './js/config.js', './js/engine.js', './js/data.js', './js/classroom.js', './js/vocab.js', './js/coach.js', './js/app.js',
   './icons/logo.svg', './icons/icon-192.png', './icons/icon-512.png', './img/sphinx-cut.png',
 ];
 

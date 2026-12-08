@@ -563,6 +563,39 @@
     const k = done && done[key] ? 'done' : opened && opened[key] ? 'doing' : 'todo';
     return { key: k, label: C.classroom.status_text[k] };
   }
+  /* ======================= Flashcard คำศัพท์ (vocab.js) =======================
+   * สถานะความจำต่อคำ: 'r' จำได้ · 'l' กำลังจำ (เปิดการ์ดแล้วแต่ยังไม่ได้เลือกคำตอบ) · 'n' ยังจำไม่ได้ · ไม่มีค่า = ยังไม่เคยเรียน */
+  /** สุ่มลำดับคำ (Fisher–Yates) แล้วสลับไม่ให้คำหมวดเดียวกันอยู่ติดกันเท่าที่ทำได้ · คำละ 1 ครั้งต่อรอบ
+   *  ids = รายการ id · catOf(id) = หมวดของคำ · rnd = ฟังก์ชันสุ่ม 0–1 (ทดสอบส่งตัวสุ่มแบบกำหนดค่าได้) */
+  function vocabShuffle(ids, catOf, rnd = Math.random) {
+    const a = [...new Set(ids)];
+    for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+    const c = (k) => (k >= 0 && k < a.length ? catOf(a[k]) : undefined);
+    // ย้ายคำ x ไปตำแหน่ง k ได้ไหม (ไม่ชนหมวดของเพื่อนบ้านใหม่) · ไม่นับตำแหน่ง skip ที่กำลังสลับ
+    const fits = (x, k, skip) => [k - 1, k + 1].every((q) => q === skip || c(q) === undefined || c(q) !== catOf(x));
+    for (let pass = 0; pass < 3; pass++) {
+      for (let i = 1; i < a.length; i++) {
+        if (c(i) !== c(i - 1)) continue;
+        for (let j = 0; j < a.length; j++) {
+          if (Math.abs(j - i) < 2) continue;
+          if (fits(a[j], i, j) && fits(a[i], j, i)) { [a[i], a[j]] = [a[j], a[i]]; break; }
+        }
+      }
+    }
+    return a;
+  }
+  /** นับสถานะความจำของชุดคำ → { total, r, l, n, seen, pct } · pct = จำได้ ÷ ทั้งหมด × 100 (ปัดเป็นจำนวนเต็ม) */
+  function vocabCounts(ids, st) {
+    const c = { total: ids.length, r: 0, l: 0, n: 0 };
+    ids.forEach((id) => { const k = st[id]; if (k === 'r' || k === 'l' || k === 'n') c[k] += 1; });
+    c.seen = c.r + c.l + c.n; c.pct = c.total ? Math.round((c.r / c.total) * 100) : 0;
+    return c;
+  }
+  /** บันทึกคำตอบ 1 คำ: 'r' จำได้ / 'n' ยังจำไม่ได้ → สถานะใหม่ (ทับของเดิมได้ทุกครั้ง ใช้ร่วมกันทุกโหมด) */
+  function vocabAnswer(st, id, ans) { if (ans !== 'r' && ans !== 'n') return st; return Object.assign({}, st, { [id]: ans }); }
+  /** เปิดการ์ด: ถ้ายังไม่เคยมีสถานะ → 'l' กำลังจำ (คำที่ตอบแล้วไม่ถูกลดสถานะ) */
+  function vocabOpen(st, id) { return st[id] ? st : Object.assign({}, st, { [id]: 'l' }); }
+
   function courseProgress(levels, done, opened) {
     const pc = (a, b) => (b ? Math.round((a / b) * 100) : 0);
     const steps = levels.map((L) => {
@@ -856,5 +889,5 @@
   function pct(x) { return (Math.round(x * 1000) / 10).toString().replace(/\.0$/, '') + '%'; }
   function baht(x) { return (Math.round(x) || 0).toLocaleString('en-US') + ' บาท'; }
 
-  window.CF_ENGINE = { metrics, crashStory, levelRules, levelGap, ruleLabel, ADEQUACY_LABEL, DRAWDOWN_LABEL, panicCompare, explainStatus, statusPlan, trinityEligibility, stressTest, lessonNumbers, lessonLevel, reserveMin, irregularTip, readinessProfile, criteria, score, status, plan, weeklyTasks, simulate, isProductAllowed, emergencyRule, quizScore, tierOf, recommendedTier, classroomOpenLevel, skipWarning, HORIZON_YEARS, pct, baht, HORIZON_LABEL, technicalLevels, simulatedChart, movingAverage, trendLine, partsIn, explainCalc, roomNumbers, roomQuizResult, lessonStatus, courseProgress, feeGap10y, tryComparePair };
+  window.CF_ENGINE = { metrics, crashStory, levelRules, levelGap, ruleLabel, ADEQUACY_LABEL, DRAWDOWN_LABEL, panicCompare, explainStatus, statusPlan, trinityEligibility, stressTest, lessonNumbers, lessonLevel, reserveMin, irregularTip, readinessProfile, criteria, score, status, plan, weeklyTasks, simulate, isProductAllowed, emergencyRule, quizScore, tierOf, recommendedTier, classroomOpenLevel, skipWarning, HORIZON_YEARS, pct, baht, HORIZON_LABEL, technicalLevels, simulatedChart, movingAverage, trendLine, partsIn, explainCalc, roomNumbers, roomQuizResult, lessonStatus, courseProgress, feeGap10y, tryComparePair, vocabShuffle, vocabCounts, vocabAnswer, vocabOpen };
 })();

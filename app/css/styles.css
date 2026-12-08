@@ -953,3 +953,108 @@ details.mini-fold[open] > summary::after { content: ' ▴'; }
 .room-step.open.f5 { --rs: #F2A91A } .room-step.open.f6 { --rs: #EE7F1E } .room-step.open.f7 { --rs: #E2552A } .room-step.open.f8 { --rs: #C7352B }
 .room-step.open[class*=" f"] { background: linear-gradient(180deg, color-mix(in srgb, var(--rs) 72%, #fff), var(--rs)); color: #2A1B05; box-shadow: 0 4px 10px color-mix(in srgb, var(--rs) 30%, transparent); }
 .room-step.open.f7, .room-step.open.f8 { color: #FFF; }
+
+/* =================== Flashcard คำศัพท์การเงิน =================== */
+.fc-stack { display: flex; height: 10px; border-radius: 99px; overflow: hidden; background: var(--sand-2); margin-top: 8px; }
+.fc-stack i { display: block; height: 100%; transition: width .3s; }
+.fc-stack i.r, .dot.r { background: var(--green); }
+.fc-stack i.l, .dot.l { background: var(--gold-2); }
+.fc-stack i.n, .dot.n { background: #F07A8A; }
+.fc-legend { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 8px; }
+.fc-legend span { display: inline-flex; align-items: center; gap: 5px; }
+.dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; }
+.pill.fc-st { background: var(--sand-2); color: var(--ink-2); }
+.pill.fc-st.r { background: var(--green-bg); color: #0B7A55; }
+.pill.fc-st.l { background: #FFF3CC; color: #8A5B00; }
+.pill.fc-st.n { background: #FDE4E8; color: #B42339; }
+.fc-c.r { color: #0B7A55; font-weight: 700; }
+.fc-c.n { color: #B42339; font-weight: 700; }
+.fc-c.l { color: #8A5B00; font-weight: 700; }
+.fc-home h2 { font-size: 1.02rem; }
+.fc-resume { margin-bottom: 4px; color: var(--ink-2); }
+.progress-mini { height: 6px; border-radius: 99px; background: var(--sand-2); overflow: hidden; margin-bottom: 10px; }
+.progress-mini i { display: block; height: 100%; background: var(--green); }
+.fc-resume-btn + .fc-resume-btn { margin-top: 6px; }
+.fc-cats { display: grid; gap: 8px; }
+.fc-catbtn { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; font: inherit; color: var(--ink); background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; cursor: pointer; box-shadow: 0 2px 8px rgba(150, 90, 10, .06); }
+.fc-catbtn:hover { border-color: var(--gold); }
+.fc-catbtn:focus-visible, .fc-card:focus-visible { outline: 3px solid var(--lapis-2); outline-offset: 2px; }
+.fc-cn { flex: none; width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; font-family: var(--num); font-weight: 700; background: var(--lapis-bg); color: var(--lapis); }
+.fc-cm { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.fc-cm .fc-stack { height: 6px; margin-top: 4px; }
+.fc-go { flex: none; font-family: var(--num); font-weight: 700; color: var(--ink-3); font-size: 1.05rem; }
+@media (min-width: 720px) { .fc-cats { grid-template-columns: 1fr 1fr; } }
+
+/* การ์ดพลิก */
+.fc-screen { max-width: 560px; margin: 0 auto; padding-top: 6px; }
+.fc-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+.fc-deck { flex: 1; text-align: center; color: var(--ink-2); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fc-count { color: var(--ink); margin-bottom: 6px; }
+.fc-count .num { font-size: 1.25rem; }
+.fc-progress { height: 8px; border-radius: 99px; background: var(--sand-2); overflow: hidden; margin-bottom: 14px; }
+.fc-progress i { display: block; height: 100%; background: linear-gradient(90deg, var(--green), var(--green-2)); transition: width .3s; }
+.fc-card { perspective: 1400px; margin-bottom: 14px; }
+.fc-inner { display: grid; transition: transform .55s cubic-bezier(.2, .7, .2, 1); transform-style: preserve-3d; }
+.fc-face { grid-area: 1 / 1; background: #fff; border-radius: 22px; box-shadow: var(--shadow-lg); padding: 24px 20px; backface-visibility: hidden; -webkit-backface-visibility: hidden; min-height: 340px; }
+.fc-front { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 10px; border-top: 6px solid var(--gold); }
+.fc-back { transform: rotateY(180deg); border-top: 6px solid var(--lapis-2); }
+.fc-card.flipped .fc-inner { transform: rotateY(180deg); }
+.fc-card.flipped .fc-front { visibility: hidden; transition: visibility 0s .28s; }
+.fc-card:not(.flipped) .fc-back { visibility: hidden; transition: visibility 0s .28s; }
+.fc-en { font-family: var(--num); font-weight: 700; font-size: clamp(1.7rem, 7vw, 2.4rem); line-height: 1.15; color: var(--ink); word-break: break-word; }
+.fc-en.sm { font-size: 1.45rem; }
+.fc-kind { font-family: var(--num); letter-spacing: .18em; font-size: .72rem; font-weight: 700; color: var(--gold-deep); }
+.fc-hint { margin: 10px 0 0; color: var(--ink-2); font-size: .95rem; }
+.fc-yours { font-size: .85rem; color: var(--ink-2); margin-bottom: 8px; }
+.fc-yours:empty { display: none; }
+.fc-th { font-size: 1.2rem; font-weight: 700; color: var(--lapis); margin: 8px 0 6px; }
+.fc-desc { margin: 0 0 10px; line-height: 1.7; }
+.fc-ex, .fc-formula, .fc-note { border-radius: 12px; padding: 10px 12px; margin: 8px 0; font-size: .92rem; }
+.fc-ex p, .fc-formula p, .fc-note p { margin: 4px 0 0; line-height: 1.65; }
+.fc-ex { background: var(--green-bg); }
+.fc-ex b:first-child { color: #0B7A55; }
+.fc-formula { background: var(--lapis-bg); }
+.fc-formula b:first-child { color: var(--lapis); }
+.fc-note { background: #FFF3CC; }
+.fc-note b:first-child { color: #8A5B00; }
+.fc-point { margin: 4px 0; line-height: 1.65; font-size: .93rem; }
+.fc-cat { margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--line); color: var(--ink-2); }
+.fc-actions .grid2 { gap: 10px; }
+.fc-no, .fc-yes { min-height: 52px; font-size: 1.02rem; font-weight: 700; border: 0; border-radius: 14px; cursor: pointer; }
+.fc-no { background: #FDE4E8; color: #B42339; box-shadow: inset 0 0 0 2px #F5B3BE; }
+.fc-yes { background: var(--green); color: #fff; }
+.fc-no:hover { background: #FBD3DA; }
+.fc-yes:hover { filter: brightness(1.06); }
+.fc-paused, .fc-allgood { text-align: center; }
+.fc-pz { font-size: 2.6rem; line-height: 1; margin-bottom: 6px; }
+.fc-allgood { background: var(--green-bg); border-color: #A8E3C9; }
+.fc-allgood b { color: #0B7A55; font-size: 1.05rem; }
+
+/* สรุปผล / สถิติ */
+.fc-sum { background: #fff; }
+.fc-sum-total { display: flex; align-items: baseline; gap: 8px; margin-bottom: 10px; }
+.fc-sum-total .num { font-size: 2rem; }
+.fc-sum-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.fc-sum-grid.four { grid-template-columns: repeat(4, 1fr); }
+.fc-sum-grid > div { border-radius: 12px; padding: 10px 6px; text-align: center; background: var(--sand); display: flex; flex-direction: column; gap: 2px; }
+.fc-sum-grid > div .num { font-size: 1.35rem; }
+.fc-sum-grid > div span { font-size: .78rem; color: var(--ink-2); }
+.fc-sum-grid .r { background: var(--green-bg); } .fc-sum-grid .r .num { color: #0B7A55; }
+.fc-sum-grid .n { background: #FDE4E8; } .fc-sum-grid .n .num { color: #B42339; }
+.fc-sum-grid .l { background: #FFF3CC; } .fc-sum-grid .l .num { color: #8A5B00; }
+.fc-list { display: grid; gap: 10px; }
+.fc-item { background: #fff; border-left: 5px solid #F07A8A; }
+.fc-row { background: #fff; padding: 0; }
+.fc-row summary { display: flex; align-items: center; gap: 10px; padding: 12px 14px; cursor: pointer; list-style: none; }
+.fc-row summary::-webkit-details-marker { display: none; }
+.fc-row[open] summary { border-bottom: 1px solid var(--line); }
+.fc-row > :not(summary) { margin-left: 14px; margin-right: 14px; }
+.fc-row > :last-child { margin-bottom: 14px; }
+.fc-rn { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.fc-hist { list-style: none; margin: 0; padding: 0; }
+.fc-hist li { display: flex; justify-content: space-between; gap: 10px; padding: 7px 0; border-bottom: 1px dashed var(--line); font-size: .9rem; }
+.fc-hist li:last-child { border-bottom: 0; }
+@media (prefers-reduced-motion: reduce) {
+  .fc-inner, .fc-stack i, .fc-progress i { transition: none; }
+  .fc-card.flipped .fc-front, .fc-card:not(.flipped) .fc-back { transition: none; }
+}

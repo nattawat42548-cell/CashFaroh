@@ -110,6 +110,15 @@ globalThis.CF_CONFIG = {
     // ขั้นที่ไม่มีในนี้ หรือไม่มีกองตัวอย่างระดับนั้น → ไม่แสดงกล่องเทียบ
     try_compare: { 2: [1, 3], 3: [1, 3], 4: [3, 4] },
   },
+  // Flashcard คำศัพท์การเงิน (docs/VOCAB_100.md → app/js/vocab.js · ตรวจโดย scripts/build-vocab.mjs)
+  // total = จำนวนคำทั้งหมด · cat_counts = จำนวนคำของหมวด 1–12 ตามลำดับ (หมวด 12 = 7 คำ + Wealth Planning)
+  // hist_max = เก็บประวัติรอบเรียน/ทบทวนล่าสุดกี่รอบ · status_text = ชื่อสถานะความจำ 3 ระดับ
+  flashcard: {
+    total: 100,
+    cat_counts: [9, 8, 8, 11, 7, 21, 6, 7, 4, 5, 6, 8],
+    hist_max: 50,
+    status_text: { r: 'จำได้', l: 'กำลังจำ', n: 'ยังจำไม่ได้' },
+  },
   // หน้าเทียบกองทุน (ภาษาคน): ตัวอย่างผลของค่าธรรมเนียมที่ต่างกัน · สูตรอยู่ใน E.feeGap10y
   compare: { fee_example_amount: 100000, fee_example_years: 10, fee_example_return: 0.05 },
 

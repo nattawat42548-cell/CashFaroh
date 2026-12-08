@@ -4,7 +4,7 @@
 <body><h1>CashFaroh · AI Evaluation</h1><pre id="out">running…</pre>
 <script>window.addEventListener('error', (e) => { document.getElementById('out').textContent = 'ERROR: ' + e.message + ' @' + (e.filename || '') + ':' + (e.lineno || ''); });
 window.addEventListener('unhandledrejection', (e) => { document.getElementById('out').textContent = 'ERROR: ' + (e.reason && (e.reason.stack || e.reason.message) || e.reason); });</script>
-<script src="../app/js/config.js"></script><script src="../app/js/engine.js"></script><script src="../app/js/data.js"></script><script src="../app/js/classroom.js"></script><script src="../app/js/coach.js"></script>
+<script src="../app/js/config.js"></script><script src="../app/js/engine.js"></script><script src="../app/js/data.js"></script><script src="../app/js/classroom.js"></script><script src="../app/js/vocab.js"></script><script src="../app/js/coach.js"></script>
 <script src="cases.js"></script>
 <script type="module">
 const W = (await import('../server/worker.js?' + Date.now())).default._test;
@@ -1064,6 +1064,77 @@ K43.push({ name: `ทุกบทครบ 8 ส่วน: ข้อมูลบ
     if (over || /undefined|NaN/.test(sc.innerText)) bad.push(`${W}:${nm}(${over})`); v.done(); }
   K43.push({ name: `3 ขนาดจอ (มือถือ 390 · แท็บเล็ต 768 · เดสก์ท็อป 1280) × หน้ารวม/หน้าขั้น/หน้าบท: ไม่ล้นจอ ไม่มี undefined/NaN (ผิด: ${bad.join(',') || '-'})`, ok: !bad.length }); }
 score('K43_learning_course', K43, (x) => x.ok);
+
+// K44 · Flashcard คำศัพท์การเงิน 100 คำ 12 หมวด (docs/VOCAB_100.md): สุ่มสลับไม่ซ้ำ · โหมดหมวด · สถานะจำได้/กำลังจำ/ยังจำไม่ได้ ใช้ร่วมกัน · สรุป + ทบทวน · พัก/เรียนต่อ · สถิติ · บันทึกในเครื่อง
+const K44 = [], VC44 = window.CF_VOCAB, FC44 = CFG.flashcard, tick44 = (ms = 60) => new Promise((r) => setTimeout(r, ms));
+const vst44 = (v) => JSON.parse(v.f.contentWindow.localStorage.getItem(APPKEY)).vocab;
+const vview44 = (vocab = {}) => appView(PER.sample.data, 'vocab', { vocab: { st: {}, sess: {}, hist: [], view: 'home', cur: null, statCat: null, ...vocab } });
+const clk44 = async (v, sel) => { const b = v.doc.querySelector(sel); if (!b) throw new Error('ไม่พบปุ่ม ' + sel); b.click(); await tick44(); };
+{ const ens = VC44.terms.map((t) => t.en.toLowerCase()), cc = VC44.cats.map((c) => VC44.terms.filter((t) => t.cat === c.n).length);
+  const bad = VC44.terms.filter((t) => !t.en || !t.th || !t.desc || !t.items.some((x) => x.k === 'ตัวอย่าง') || !VC44.cats.some((c) => c.n === t.cat));
+  K44.push({ name: `คลังคำ: ${VC44.terms.length} คำ ${VC44.cats.length} หมวด (${cc.join('/')}) ตรง config.flashcard · คำอังกฤษไม่ซ้ำ (${new Set(ens).size}) · ทุกคำมีความหมาย คำอธิบาย ตัวอย่าง หมวด (ขาด: ${bad.map((t) => t.id).join(',') || '-'})`,
+    ok: VC44.terms.length === FC44.total && VC44.total === FC44.total && cc.join() === FC44.cat_counts.join() && cc.reduce((a, b) => a + b, 0) === 100 && new Set(ens).size === 100 && new Set(VC44.terms.map((t) => t.id)).size === 100 && !bad.length && VC44.cats.every((c) => c.intro && c.count === cc[c.n - 1]) }); }
+{ const md = await fetch('../docs/VOCAB_100.md?' + Date.now()).then((r) => r.text()), heads = [...md.matchAll(/^### (\d+)\. (.+)$/gm)];
+  const miss = VC44.terms.filter((t) => !md.includes(t.desc) || !md.includes(t.th)).map((t) => t.id);
+  K44.push({ name: `ตรงต้นฉบับ docs/VOCAB_100.md: หัวคำ ${heads.length} คำเรียงเลข 1–100 · ความหมายไทยและคำอธิบายทุกคำมาจากไฟล์ (ไม่ตรง: ${miss.join(',') || '-'})`, ok: heads.length === 100 && heads.every((h, i) => +h[1] === i + 1) && !miss.length }); }
+{ const ids = VC44.terms.map((t) => t.id), catOf = (id) => VC44.terms.find((t) => t.id === id).cat; let bad = 0, adj = 0, diff = 0, prev = null;
+  for (let k = 0; k < 200; k++) { const o = E.vocabShuffle(ids, catOf); if (o.length !== 100 || new Set(o).size !== 100 || !o.every((x) => ids.includes(x))) bad++;
+    for (let i = 1; i < o.length; i++) if (catOf(o[i]) === catOf(o[i - 1])) adj++; if (prev && prev.join() !== o.join()) diff++; prev = o; }
+  const c6 = VC44.terms.filter((t) => t.cat === 6).map((t) => t.id), o6 = E.vocabShuffle(c6, catOf);
+  K44.push({ name: `สุ่มลำดับ (engine.vocabShuffle) 200 รอบ: ครบ 100 คำไม่ซ้ำทุกรอบ (ผิด ${bad}) · คำหมวดเดียวกันติดกัน ${adj} ครั้ง · ลำดับเปลี่ยนทุกรอบใหม่ ${diff}/199 · หมวด 6 สุ่มเฉพาะในหมวด ${o6.length} คำ`,
+    ok: !bad && adj === 0 && diff === 199 && o6.length === 21 && new Set(o6).size === 21 && o6.every((x) => c6.includes(x)) }); }
+{ const st = E.vocabOpen(E.vocabAnswer(E.vocabAnswer(E.vocabOpen({}, 'v001'), 'v002', 'r'), 'v003', 'n'), 'v004'), c = E.vocabCounts(['v001', 'v002', 'v003', 'v004', 'v005'], st), st2 = E.vocabOpen(st, 'v002'), st3 = E.vocabAnswer(st, 'v003', 'r');
+  K44.push({ name: `นับสถานะ (engine.vocabCounts): เปิดการ์ดแต่ยังไม่ตอบ = ${FC44.status_text.l} · ตอบแล้ว = ${FC44.status_text.r}/${FC44.status_text.n} → r${c.r} l${c.l} n${c.n} เคยเรียน ${c.seen}/${c.total} = ${c.pct}% · เปิดซ้ำไม่ทับสถานะ · ทบทวนเปลี่ยน n → r ได้`,
+    ok: c.r === 1 && c.l === 2 && c.n === 1 && c.seen === 4 && c.total === 5 && c.pct === 20 && st2.v002 === 'r' && st3.v003 === 'r' && st.v003 === 'n' && /status_text/.test(APPSRC) }); }
+{ const v = await vview44(), home = v.doc.querySelector('.screen').innerText, cats = v.doc.querySelectorAll('.fc-catbtn').length; await clk44(v, '[data-fc="start"][data-key="all"]');
+  const fr = v.doc.querySelector('.fc-front'), t0 = fr && fr.innerText, cnt0 = v.doc.querySelector('.fc-count .num').innerText, flip0 = v.doc.querySelector('.fc-card').classList.contains('flipped');
+  const btns = [...v.doc.querySelectorAll('[data-fc="ans"]')].map((b) => b.innerText.trim()).join('/');
+  await clk44(v, '[data-fc="ans"][data-a="r"]'); const card = v.doc.querySelector('.fc-card'), back = v.doc.querySelector('.fc-back').innerText, en = v.doc.querySelector('.fc-front .fc-en').innerText;
+  const term = VC44.terms.find((t) => t.en === en), next = v.doc.querySelector('[data-fc="next"]'), st = vst44(v); v.done();
+  K44.push({ name: `การ์ดด้านหน้า "${cnt0}": คำอังกฤษ + FINANCIAL TERM + "ลองนึกดู…" + ปุ่ม ${btns} → พลิกด้านหลัง: คำอังกฤษ ความหมายไทย คำอธิบาย ตัวอย่าง หมวด + ปุ่ม "${next && next.innerText.trim()}" · บันทึกสถานะ ${term && st.st[term.id]}`,
+    ok: /ฝึกจำคำศัพท์การเงิน/.test(home) && cats === 12 && cnt0 === '1/100' && !flip0 && /FINANCIAL TERM/i.test(t0) && t0.includes('ลองนึกดูว่าคำศัพท์นี้มีความหมายว่าอะไร') && btns === 'ยังจำไม่ได้/จำได้'
+      && card.classList.contains('flipped') && !!term && back.includes(term.th) && back.includes(term.desc) && /ตัวอย่าง/.test(back) && back.includes(VC44.cats[term.cat - 1].name) && /คำถัดไป/.test(next.innerText) && st.st[term.id] === 'r' && st.sess.all.ans[term.id] === 'r' }); }
+{ const v = await vview44(); await clk44(v, '[data-fc="start"][data-key="all"]'); const seen = [];
+  for (let i = 0; i < 100; i++) { seen.push(v.doc.querySelector('.fc-front .fc-en').innerText); await clk44(v, `[data-fc="ans"][data-a="${i < 30 ? 'n' : 'r'}"]`); await clk44(v, '[data-fc="next"]'); }
+  const t = v.doc.querySelector('.screen').innerText, grid = [...v.doc.querySelectorAll('.fc-sum-grid > div .num')].map((x) => x.innerText).join('/'), items = v.doc.querySelectorAll('.fc-list .fc-item').length, rv = v.doc.querySelector('[data-fc="review"]');
+  const st = vst44(v), total1 = Object.keys(st.st).length; await clk44(v, '[data-fc="start"][data-key="all"]'); const total2 = Object.keys(vst44(v).st).length, cnt2 = v.doc.querySelector('.fc-count .num').innerText; v.done();
+  K44.push({ name: `เล่นครบ 100 ใบ: ไม่ซ้ำ ${new Set(seen).size} คำ (ปนหลายหมวด) → สรุป ทั้งหมด 100 · จำได้/ยังจำไม่ได้/กำลังจำ = ${grid} · ${/70%/.test(t) ? '70%' : '?'} + แถบสี · "คำศัพท์ที่คุณยังจำไม่ได้" ${items} คำ + ปุ่ม "${rv && rv.innerText.trim()}" · เริ่มรอบใหม่แล้วจำนวนคำยังเป็น ${total2} (ไม่เพิ่ม) ${cnt2}`,
+    ok: new Set(seen).size === 100 && /คำศัพท์ทั้งหมด/.test(t) && grid === '70/30/0' && /70%/.test(t) && !!v.doc && /คำศัพท์ที่คุณยังจำไม่ได้/.test(t) && items === 30 && rv && /ทบทวนคำศัพท์เหล่านี้/.test(rv.innerText)
+      && total1 === 100 && total2 === 100 && cnt2 === '1/100' && st.hist.length === 1 && st.hist[0].r === 70 && st.hist[0].n === 30 && !st.sess.all }); }
+{ const ids = VC44.terms.map((t) => t.id), st = Object.fromEntries(ids.map((id, i) => [id, i < 3 ? 'n' : 'r'])), v = await vview44({ st, view: 'sum', cur: 'all' });
+  await clk44(v, '[data-fc="review"]'); const n0 = v.doc.querySelector('.fc-count .num').innerText;
+  await clk44(v, '[data-fc="ans"][data-a="r"]'); await clk44(v, '[data-fc="next"]'); await clk44(v, '[data-fc="ans"][data-a="n"]'); await clk44(v, '[data-fc="next"]'); await clk44(v, '[data-fc="ans"][data-a="r"]'); await clk44(v, '[data-fc="next"]');
+  const t1 = v.doc.querySelector('.screen').innerText, items1 = v.doc.querySelectorAll('.fc-list .fc-item').length, s1 = vst44(v);
+  await clk44(v, '[data-fc="review"]'); await clk44(v, '[data-fc="ans"][data-a="r"]'); await clk44(v, '[data-fc="next"]'); const t2 = v.doc.querySelector('.screen').innerText, s2 = vst44(v); v.done();
+  K44.push({ name: `ทบทวนเฉพาะคำที่ยังจำไม่ได้: รอบทบทวน ${n0} → จำได้ 2 ย้ายไปจำได้ เหลือ ${items1} คำในรายการ → ทบทวนอีกครั้งจนครบ → "ยอดเยี่ยม! คุณจำคำศัพท์ได้ครบทุกคำแล้ว" · จำได้รวม ${Object.values(s2.st).filter((x) => x === 'r').length}/100`,
+    ok: n0 === '1/3' && items1 === 1 && Object.values(s1.st).filter((x) => x === 'n').length === 1 && /คำศัพท์ที่คุณยังจำไม่ได้/.test(t1) && t2.includes('ยอดเยี่ยม! คุณจำคำศัพท์ได้ครบทุกคำแล้ว') && Object.values(s2.st).filter((x) => x === 'r').length === 100 && !s2.sess.review }); }
+{ const v = await vview44(); await clk44(v, '[data-fc="start"][data-key="c9"]'); const n9 = v.doc.querySelector('.fc-count .num').innerText, en1 = v.doc.querySelector('.fc-front .fc-en').innerText;
+  await clk44(v, '[data-fc="ans"][data-a="n"]'); await clk44(v, '[data-fc="next"]'); await clk44(v, '[data-fc="pause"]'); const paused = /พักอยู่/.test(v.doc.querySelector('.screen').innerText) && !v.doc.querySelector('[data-fc="ans"]'); v.done();
+  const st = { [VC44.terms.find((t) => t.en === en1).id]: 'n' }, keep = { st, sess: { c9: { key: 'c9', parent: 'c9', ids: VC44.terms.filter((t) => t.cat === 9).map((t) => t.id), i: 1, ans: { [VC44.terms.find((t) => t.en === en1).id]: 'n' }, paused: true, t0: 1 } }, view: 'card', cur: 'c9' };
+  const w = await vview44(keep), pz = /พักอยู่ · ข้อ 2\/4/.test(w.doc.querySelector('.screen').innerText); await clk44(w, '[data-fc="play"]'); const n2 = w.doc.querySelector('.fc-count .num').innerText;
+  await clk44(w, '[data-fc="exit"]'); const home = w.doc.querySelector('.screen').innerText, rb = w.doc.querySelector('.fc-catbtn[data-key="c9"]'); await clk44(w, '.fc-catbtn[data-key="c9"]'); const n3 = w.doc.querySelector('.fc-count .num').innerText;
+  await clk44(w, '[data-fc="exit"]'); await clk44(w, '[data-fc="start"][data-key="all"]'); const okShared = Object.keys(vst44(w).st).length >= 1 && vst44(w).st[VC44.terms.find((t) => t.en === en1).id] === 'n'; w.done();
+  K44.push({ name: `โหมดหมวด 9 (${VC44.cats[8].name}) "${n9}" คำในหมวดเท่านั้น · พัก → ซ่อนปุ่มตอบ · โหลดหน้าใหม่ยังพักที่ข้อ 2/4 → เรียนต่อ ${n2} · ออกแล้วกลับเข้า "${rb && rb.dataset.fc}" ข้อ ${n3} · สถานะใช้ร่วมกับโหมดพื้นฐาน=${okShared}`,
+    ok: n9 === '1/4' && VC44.terms.some((t) => t.en === en1 && t.cat === 9) && paused && pz && n2 === '2/4' && /รอบที่ค้างไว้/.test(home) && rb && rb.dataset.fc === 'resume' && n3 === '2/4' && okShared }); }
+{ const ids = VC44.terms.map((t) => t.id), st = Object.fromEntries(ids.slice(0, 12).map((id, i) => [id, ['r', 'l', 'n'][i % 3]])), v = await vview44({ st, view: 'stats' });
+  const t = v.doc.querySelector('.screen').innerText, g = [...v.doc.querySelectorAll('.fc-sum-grid.four > div .num')].map((x) => x.innerText).join('/'), rows = v.doc.querySelectorAll('.fc-catbtn[data-fc="statcat"]').length;
+  await clk44(v, '.fc-catbtn[data-cat="1"]'); const d = v.doc.querySelector('.screen').innerText, det = v.doc.querySelectorAll('.fc-row').length; v.done();
+  K44.push({ name: `หน้าสถิติ: เคยเรียน/จำได้/ยังจำไม่ได้/กำลังจำ = ${g} · % การจดจำ · ความคืบหน้า ${rows} หมวด · แตะหมวด 1 → รายละเอียด ${det} คำพร้อมสถานะ · ประวัติการเรียน`,
+    ok: g === '12/4/4/4' && /4%/.test(t) && rows === 12 && /ประวัติการเรียน/.test(t) && det === 9 && d.includes(VC44.cats[0].name) && d.includes(VC44.cats[0].intro.slice(0, 20)) }); }
+{ const v = await appView(PER.sample.data, 'home', { vocab: { st: { v001: 'r', v002: 'n' }, sess: {}, hist: [] } }), c = v.doc.querySelector('.fc-home'), t = c && c.innerText, go = c && c.querySelector('[data-go="vocab"]'); v.done();
+  const w = await appView(PER.sample.data, 'vocab', { vocab: { st: { v001: 'r', zzz: 'r', v002: 'x' }, sess: { all: { key: 'all', ids: ['v001', 'nope'], i: 0, ans: {} } }, hist: 'bad', view: 'card', cur: 'all' } }), wt = w.doc.querySelector('.screen').innerText, ws = vst44(w); w.done();
+  K44.push({ name: `ทางเข้าหน้าหลัก "🃏 Flashcard คำศัพท์การเงิน" (จำได้ 1/100 + ปุ่มไปหน้า Flashcard) · ข้อมูลเก่า/ผิดรูปแบบถูกล้าง ไม่พัง (st ${Object.keys(ws.st).length} · รอบค้าง ${Object.keys(ws.sess).length})`,
+    ok: !!c && /Flashcard คำศัพท์การเงิน/.test(t) && /1\/100/.test(t) && !!go && /ฝึกจำคำศัพท์การเงิน/.test(wt) && Object.keys(ws.st).join() === 'v001' && !Object.keys(ws.sess).length && Array.isArray(ws.hist) }); }
+{ const bad = [];
+  for (const W of [390, 768, 1280]) for (const [nm, vb] of [['หน้าแรก', {}], ['การ์ด', { sess: { all: { key: 'all', parent: 'all', ids: VC44.terms.map((t) => t.id), i: 51, ans: { [VC44.terms[51].id]: 'r' }, paused: false, t0: 1 } }, view: 'card', cur: 'all' }], ['สรุป', { st: { v010: 'n', v020: 'n' }, view: 'sum', cur: 'all' }], ['สถิติ', { view: 'stats' }], ['หมวด6', { view: 'statcat', statCat: 6 }]]) {
+    const v = await vview44(vb); v.f.style.width = W + 'px'; await tick44(200);
+    const sc = v.doc.querySelector('.screen'), R = sc.getBoundingClientRect().right, over = [...v.doc.querySelectorAll('.screen *')].filter((e) => e.getBoundingClientRect().right > R + 1).length;
+    if (over || /undefined|NaN|\[object/.test(sc.innerText)) bad.push(`${W}:${nm}(${over})`); v.done(); }
+  K44.push({ name: `3 ขนาดจอ (390 · 768 · 1280) × หน้าแรก/การ์ด/สรุป/สถิติ/รายละเอียดหมวด: ไม่ล้นจอ ไม่มี undefined/NaN (ผิด: ${bad.join(',') || '-'})`, ok: !bad.length }); }
+{ const SRC = JSON.stringify(VC44), bw = ['การันตี', 'ไม่ขาดทุน', 'ปลอดภัย 100%', 'ผลตอบแทนแน่นอน'].filter((w) => SRC.includes(w));
+  K44.push({ name: `ปลอดภัย: sw.js แคช vocab.js · ไม่มีการเรียก AI/เครือข่ายใน Flashcard · เกณฑ์อยู่ใน config.flashcard · ถ้อยคำรับประกันในคลังคำ: ${bw.join(',') || 'ไม่พบ'}`,
+    ok: SWSRC.includes('./js/vocab.js') && !/fetch\(|askAI|\/api\//.test(fnBody('fcAct') + fnBody('vCard') + fnBody('vStart')) && /C\.flashcard/.test(APPSRC) && !bw.length }); }
+score('K44_flashcard', K44, (x) => x.ok);
 R._k24 = EDGE.map((c) => ({ name: c.name, status: E.status(c.p).key, score: E.score(c.p).total, actions: E.explainStatus(c.p).actions.map((a) => a.text) }));
 R._k7 = realRes.map((c) => c.name);
 score('K8_real_kb_miss', ['สูตรต้มยำกุ้ง', 'เส้นทางรถเมล์สาย 8', 'วิธีเลี้ยงแมว', 'ผลบอลเมื่อคืน'].map((q) => ({ name: q, r: W.kbSearch(REAL, q) })),
