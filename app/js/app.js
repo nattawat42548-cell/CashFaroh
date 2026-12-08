@@ -1135,20 +1135,15 @@
    *  ขั้นที่ล็อก (สูงกว่าระดับความพร้อม) แตะเพื่ออ่านคำเตือนและปลดล็อกเองได้ */
   function roomLadder(p) {
     const open = roomOpen(p), base = E.classroomOpenLevel(p), st = E.status(p), pr = courseProg(), go = resumeTarget(p);
-    const started = pr.key !== 'todo', goL = go && roomUnit(go.n), goC = goL && goL.chapters.find((c) => c.n === go.c);
-    return `<section class="card room learn-hub" aria-label="CashFaroh Learning">
-      <div class="row between" style="gap:8px"><h2 style="margin:0"><span class="glyph">𓂀</span>${esc(ROOM.title)}</h2><span class="pill building room-order">เรียนตามลำดับ</span></div>
-      <p class="small" style="margin:8px 0 10px;line-height:1.6">หลักสูตรปูพื้นฐานการลงทุนสำหรับมือใหม่ เรียนไล่จากความเสี่ยงต่ำไปสูงตามระดับความเสี่ยงกองทุนรวม 1–8 · บทละ ${Math.min(...ROOM.levels.flatMap((L) => L.chapters.map(readMin)))}–${Math.max(...ROOM.levels.flatMap((L) => L.chapters.map(readMin)))} นาที มีแบบทดสอบท้ายบททุกบท</p>
-      <div class="lh-stats"><div><b>${ROOM.levels.length}</b><span class="tiny">ขั้น</span></div><div><b>${pr.total}</b><span class="tiny">บทเรียน</span></div><div><b>${pr.done}</b><span class="tiny">เรียนจบแล้ว</span></div></div>
-      <div class="room-prog lh-prog" role="progressbar" aria-valuemin="0" aria-valuemax="${pr.total}" aria-valuenow="${pr.done}" aria-label="เรียนจบแล้ว ${pr.done} จาก ${pr.total} บท">
-        <div class="row between tiny"><b>ความคืบหน้า ${pr.done}/${pr.total} บท · ${pr.pct}%</b>${stPill(pr)}</div><div class="bar"><i style="width:${pr.pct}%"></i></div></div>
-      <p class="tiny" style="margin:0 0 8px">${esc(C.terms.level_short[st.key])}ของคุณเปิดให้ถึงขั้น ${base}${S.room.unlock > base ? ` · คุณปลดล็อกเองถึงขั้น ${S.room.unlock}` : ''}</p>
-      <div class="lh-steps" role="list">${ROOM.levels.map((L) => { const ok = L.n <= open, s = pr.steps[L.n - 1];
-        return `<button role="listitem" class="room-step lh-row ${ok ? 'open' : 'lock'}${s.key === 'done' ? ' done' : ''}" data-room="${L.n}" aria-label="ขั้น ${L.n} ${esc(L.title)} ${L.chapters.length} บท${ok ? ` ${s.label} ${s.done} จาก ${s.total} บท` : ' ล็อกอยู่ แตะเพื่อปลดล็อก'}">
-          <span class="lh-num f${L.n}">${s.key === 'done' ? '✓' : L.n}</span>
-          <span class="lh-main"><b>ขั้น ${L.n} · ${esc(L.title)}</b><span class="tiny">${L.chapters.length} บท · ${esc(L.difficulty)} · <em class="rs-prog">${s.done}/${s.total}</em></span>${ok ? `<span class="lh-bar"><i style="width:${s.pct}%"></i></span>` : ''}</span>
-          <span class="lh-st">${ok ? stPill(s) : `<span class="pill lock">${I.lock} ล็อก</span>`}</span></button>`; }).join('')}</div>
-      ${goC ? `<button class="btn btn-green btn-block" style="margin-top:12px" data-room="${go.n}" data-ch="${go.c}">${started ? 'เรียนต่อ' : 'เริ่มเรียน'}: ขั้น ${go.n} บทที่ ${go.c} →</button><p class="tiny lh-next">${roomFill(goC.title)}</p>` : '<p class="tiny" style="margin:10px 0 0">เรียนครบทุกขั้นที่เปิดแล้ว ✓</p>'}
+    const started = pr.key !== 'todo', goL = go && roomUnit(go.n);
+    return `<section class="card room" aria-label="ห้องเรียนของฉัน">
+      <div class="row between" style="gap:8px"><h2 style="margin:0"><span class="glyph">𓂀</span>ห้องเรียนของฉัน</h2><span class="pill building room-order">เรียนตามลำดับ</span></div>
+      <p class="small" style="margin:8px 0 10px">เรียนไล่จากความเสี่ยงต่ำไปสูง 8 ขั้น ตามระดับความเสี่ยงกองทุนรวมของ ก.ล.ต. · ${esc(C.terms.level_short[st.key])}ของคุณเปิดให้ถึงขั้น ${base}${S.room.unlock > base ? ` · คุณปลดล็อกเองถึงขั้น ${S.room.unlock}` : ''}</p>
+      <div class="room-steps" role="list">${ROOM.levels.map((L) => { const ok = L.n <= open, s = pr.steps[L.n - 1], dn = s.key === 'done', k = s.done, t = s.total;
+        return `<button role="listitem" class="room-step ${ok ? 'open' : 'lock'}${dn ? ' done' : ''}" style="height:${40 + L.n * 9}px" data-room="${L.n}" aria-label="ขั้น ${L.n} ${esc(L.title)} ${t} บท${ok ? (dn ? ' เรียนจบแล้ว' : k ? ` เรียนจบ ${k} จาก ${t} บท` : '') : ' ล็อกอยู่ แตะเพื่อปลดล็อก'}">${ok ? (dn ? '<i>✓</i>' : k ? `<em class="rs-prog">${k}/${t}</em>` : '') : I.lock}<b>${L.n}</b></button>`; }).join('')}</div>
+      <div class="room-legend tiny"><span>← เสี่ยงต่ำ</span><span>เสี่ยงสูง →</span></div>
+      ${started ? `<p class="tiny" style="margin:8px 0 0">เรียนจบแล้ว ${pr.done}/${pr.total} บท · ${pr.pct}%</p>` : ''}
+      ${goL ? `<button class="btn btn-green btn-block" style="margin-top:12px" data-room="${go.n}" data-ch="${go.c}">${started ? 'เรียนต่อ' : 'เริ่มเรียน'}: ขั้น ${go.n} · ${esc(goL.title)} →</button>` : '<p class="tiny" style="margin:10px 0 0">เรียนครบทุกขั้นที่เปิดแล้ว ✓</p>'}
       <button class="btn btn-ghost btn-block room-final-btn" style="margin-top:8px" data-room="final">🎓 บทปิดท้าย: วางแผนลงทุนครั้งแรก</button>
       <p class="tiny" style="margin:8px 0 0">🔒 ขั้นที่ล็อก แตะเพื่อปลดล็อกเองได้หลังอ่านคำเตือน · ปลดล็อกเพื่อเรียนรู้เท่านั้น กองทุนที่เสี่ยงเกินระดับยังเลือกไม่ได้ (Risk Lock)</p>
     </section>`;
