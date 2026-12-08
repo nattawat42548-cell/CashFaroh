@@ -753,12 +753,12 @@ K40.push({ name: 'หน้าผลประเมินไม่แสดง�
     v2.done(); }
   K40.push({ name: 'หน้าสุขภาพไม่มี "DTI" และเกจแสดง DSR + เกณฑ์ 40%/50% + เงินสำรองเป็นเดือนของรายจ่าย + ผ่อนหนี้', ok: !/DTI/.test(w.doc.querySelector('.screen').textContent) && /DSR/.test(w.doc.querySelector('.screen').textContent) && /เกิน 40% ขึ้นได้สูงสุดระดับกลาง/.test(w.doc.querySelector('.screen').textContent) && /เกิน 50% อยู่ระดับฐาน/.test(w.doc.querySelector('.screen').textContent) && /เงินสำรองพอใช้กี่เดือน \(รายจ่าย \+ ผ่อนหนี้\)/.test(w.doc.querySelector('.screen').textContent) });
   w.done(); }
-// โหมดปกป้อง: สาเหตุหนี้ → 1213 + คลินิกแก้หนี้ · สาเหตุงบ (ขาดดุล/ไม่มีรายได้) → แผนจัดงบ ไม่มีช่องทางแก้หนี้
+// โหมดปกป้อง: สาเหตุหนี้ → ปุ่มแผนจัดการหนี้ (เอาคลินิก/1213 ออกจากกล่องนี้ 9 ธ.ค.) · สาเหตุงบ (ขาดดุล/ไม่มีรายได้) → แผนจัดงบ ไม่มีช่องทางแก้หนี้
 const deficit = { ...PER.A.data, income: 20000, expenses: 21000, debt: 0, unpaidCard: false, arrears: false, adequacy: 'some_short' };
 for (const [nm, pd, debtCause] of [['หนี้ (persona B ต้องกู้มาใช้)', PER.B.data, true], ['ขาดดุลอย่างเดียว', deficit, false], ['ไม่มีรายได้', { ...deficit, income: 0, expenses: 10000 }, false], ['ค้างชำระ', { ...PER.C.data, arrears: true }, true]]) {
   const w = await appView(pd, 'home'), box = w.doc.querySelector('.callout.protect'), t = box ? box.innerHTML : '';
-  K40.push({ name: `โหมดปกป้อง สาเหตุ${nm}: ${E.status(pd).protectCauses} → ${/tel:1213/.test(t) ? 'ช่องทางแก้หนี้ 1213 + คลินิกแก้หนี้' : /แผนจัดงบของฉัน/.test(t) ? 'แผนจัดงบ' : '-'}`,
-    ok: !!box && E.status(pd).key === 'preparing' && (debtCause ? /tel:1213/.test(t) && /คลินิกแก้หนี้/.test(t) : !/tel:1213/.test(t) && /แผนจัดงบของฉัน/.test(t)) });
+  K40.push({ name: `โหมดปกป้อง สาเหตุ${nm}: ${E.status(pd).protectCauses} → ${/แผนจัดการหนี้ของฉัน/.test(t) ? 'แผนจัดการหนี้ (ไม่มีคลินิก/1213 ในกล่องนี้)' : /แผนจัดงบของฉัน/.test(t) ? 'แผนจัดงบ' : '-'}`,
+    ok: !!box && E.status(pd).key === 'preparing' && !/tel:1213/.test(t) && !/คลินิกแก้หนี้/.test(t) && (debtCause ? /แผนจัดการหนี้ของฉัน/.test(t) : /แผนจัดงบของฉัน/.test(t)) });
   w.done(); }
 // ผู้ใช้ชุดเดิม (ยังไม่ได้ตอบข้อ 5): คะแนนขึ้นทันที (ข้อนี้ 0) · การ์ดชวนตอบบนหน้าแรก+สุขภาพ · ปุ่มเปิดหน้า 3 ของแบบประเมิน
 { const old = { ...PER.C.data }; delete old.adequacy;

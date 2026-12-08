@@ -126,13 +126,19 @@
    * กฎของระบบ: ผู้ใช้สถานะ Preparing จะไม่ถูกชวนลงทุนหรือเปิดบัญชี
    * - ซ่อนปุ่มเปิดบัญชีทุกจุด · หน้าเปิดบัญชีล็อก (ready())
    * - AI แนบคำเตือน "จัดการหนี้ก่อน" เมื่อถามเรื่องหุ้น/ลงทุน (coach.js)
-   * - แนะนำช่องทางช่วยเหลือทางการ: คลินิกแก้หนี้ และ ศคง. ธปท. 1213 */
+   * - สาเหตุหนี้: ปุ่มแผนจัดการหนี้ (ช่องทางคลินิกแก้หนี้ / 1213 ยังอยู่ในหน้าส่งต่อ Trinity ไม่ได้ และบทเรียน L7) */
   function protectNote(st, where = 'discover') {
     if (st.key !== 'preparing') return '';
     return `<section class="callout protect" style="margin-bottom:12px">
       <b>🛡️ โหมดปกป้องการเงินเปิดอยู่</b><br>
       <span class="small">ตอนนี้คุณอยู่<b>${esc(C.terms.level.preparing)}</b> (${esc(st.reasons[0] || '')}) แอปจะ<b>ยังไม่ชวนลงทุนหรือเปิดบัญชี</b>จนกว่าพื้นฐานการเงินจะพร้อม${where === 'discover' ? ' ห้องเรียนกราฟด้านล่างใช้เพื่อการเรียนรู้เท่านั้น' : ''}</span>
-      ${st.debtHelp ? helpLinks() : budgetLinks()}</section>`;
+      ${st.debtHelp ? debtPlanLinks() : budgetLinks()}</section>`;
+  }
+  /** โหมดปกป้องที่สาเหตุมาจากหนี้: ปุ่มแผนจัดการหนี้อย่างเดียว (ทีมให้เอาคลินิกแก้หนี้และ 1213 ออกจากกล่องนี้ 9 ธ.ค.) */
+  function debtPlanLinks() {
+    return `<div class="row" style="flex-wrap:wrap;gap:8px;margin-top:8px">
+        <button class="btn btn-gold btn-sm" data-ask="จัดการหนี้ยังไงดี">📋 แผนจัดการหนี้ของฉัน</button>
+      </div>`;
   }
   /** โหมดปกป้องที่สาเหตุไม่ใช่หนี้ (ไม่มีรายได้ / ขาดดุล / คะแนนต่ำ): แผนจัดงบแทนช่องทางแก้หนี้ */
   function budgetLinks() {
