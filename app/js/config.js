@@ -101,7 +101,10 @@ globalThis.CF_CONFIG = {
     // ตัวเลขตัวอย่างเมื่อยังไม่มีข้อมูลผู้ใช้ ({รายได้} {รายจ่าย} {ผ่อน}) · {เหลือ} {ออม10} {สำรอง3} คำนวณต่อใน engine (E.roomNumbers)
     example: { income: 18000, expenses: 13000, debt: 2000 },
     more_preview: 3,    // "อ่านเพิ่ม": ขั้นที่มีเกิน 4 เรื่อง แสดง 3 การ์ดแรก + "ดูเพิ่มอีก X เรื่อง"
-    read_minutes_long_chars: 900, // บทที่ยาวเกินนี้ (ตัวอักษร) แสดง "อ่าน 2 นาที" นอกนั้น 1 นาที
+    // เวลาอ่านโดยประมาณของแต่ละบท (scripts/build-classroom.mjs คำนวณตอนสร้าง classroom.js): ตัวอักษร ÷ read_chars_per_min ปัดขึ้น จำกัด read_min_min–read_min_max นาที
+    read_chars_per_min: 900, read_min_min: 1, read_min_max: 3,
+    // สถานะบทเรียน/ขั้น (CashFaroh Learning) · E.courseProgress
+    status_text: { todo: 'ยังไม่เริ่ม', doing: 'กำลังเรียน', done: 'เรียนจบแล้ว' },
     nickname_max: 20,
   },
   // หน้าเทียบกองทุน (ภาษาคน): ตัวอย่างผลของค่าธรรมเนียมที่ต่างกัน · สูตรอยู่ใน E.feeGap10y

@@ -813,8 +813,8 @@ for (const [k, v] of Object.entries(PER)) {
 score('K40_six_category_screens', K40, (x) => x.ok);
 // K41 · ห้องเรียนของฉัน (หน้าลงทุน): 8 ขั้นตามระดับความเสี่ยง ก.ล.ต. · เปิดตามระดับ (config.classroom) · ขั้นที่ล็อกปลดเองได้หลังตอบรับคำเตือน → Audit Log
 const K41 = [], RM = window.CF_ROOM;
-K41.push({ name: `เนื้อหา ${RM.levels.length} ขั้น เลข 1–8 ครบ · ทุกขั้นมีบท (รวม ${RM.levels.reduce((a, L) => a + L.chapters.length, 0)} บท) · ควิซทุกข้อเฉลยอยู่ในตัวเลือก · อ่านเพิ่มอ้างไฟล์ knowledge ที่มีจริง`,
-  ok: RM.levels.length === 8 && RM.levels.every((L, i) => L.n === i + 1 && L.chapters.length >= 3 && L.chapters.reduce((a, c) => a + c.md.length, 0) > 300 && L.quiz.every((q) => q.options.some(([k]) => k === q.answer)) && L.more.every((n) => realIdx.docs.some((d) => d.file.startsWith(n + '-')))) });
+K41.push({ name: `เนื้อหา ${RM.levels.length} ขั้น เลข 1–8 ครบ · ทุกขั้นมีบท (รวม ${RM.levels.reduce((a, L) => a + L.chapters.length, 0)} บท) · แบบทดสอบท้ายบททุกข้อเฉลยอยู่ในตัวเลือก · อ่านเพิ่มอ้างไฟล์ knowledge ที่มีจริง`,
+  ok: RM.levels.length === 8 && RM.levels.every((L, i) => L.n === i + 1 && L.chapters.length >= 2 && L.chapters.reduce((a, c) => a + c.keyConcepts.length + c.examples.length, 0) > 300 && L.chapters.every((c) => c.quiz.every((q) => q.options.some(([k]) => k === q.answer))) && L.more.every((n) => realIdx.docs.some((d) => d.file.startsWith(n + '-')))) });
 K41.push({ name: 'sw.js แคช classroom.js', ok: SWSRC.includes('./js/classroom.js') });
 const OPEN41 = { sample: CFG.classroom.open_by_status.building, A: CFG.classroom.open_by_status.building, B: CFG.classroom.open_by_status.preparing, C: CFG.classroom.open_top };
 for (const k of ['sample', 'A', 'B', 'C']) {
@@ -836,17 +836,17 @@ for (const k of ['sample', 'A', 'B', 'C']) {
   w.done();
 }
 score('K41_classroom', K41, (x) => x.ok);
-// K42 · ห้องเรียนฉบับมือใหม่ (v3): เรื่องของผู้ใช้ + ชื่อเล่น · 37 บทพร้อมหน้าปก · เครื่องมือ 3 ปุ่ม · ผลเทียบภาษาคน · แบบทดสอบพร้อมลงทุนแทนควิซเดิม
+// K42 · ห้องเรียนฉบับมือใหม่ (v3 → v4 CashFaroh Learning): เรื่องของผู้ใช้ + ชื่อเล่น · 32 บท + บทปิดท้าย 4 บท พร้อมหน้าปก · เครื่องมือ 3 ปุ่ม · ผลเทียบภาษาคน · แบบทดสอบพร้อมลงทุนแทนควิซเดิม
 const K42 = [], RM42 = window.CF_ROOM, PH42 = /\{(ชื่อ|รายได้|รายจ่าย|ผ่อน|เหลือ|ออม10|สำรอง3)\}/, BAD42 = /undefined|NaN|Infinity/;
-const room42 = (o = {}) => ({ lv: null, ch: null, view: null, unlock: 8, done: {}, quiz: {}, read: {}, ...o });
+const room42 = (o = {}) => ({ lv: null, ch: null, view: null, unlock: 8, done: {}, quiz: {}, read: {}, ld: {}, lq: {}, last: null, ...o });
 const tick42 = (ms = 130) => new Promise((r) => setTimeout(r, ms));
 const allCh42 = [...RM42.levels.flatMap((L) => L.chapters.map((c) => [L.n, c])), ...RM42.final.chapters.map((c) => ['final', c])];
-K42.push({ name: `โครงสร้าง: ${RM42.levels.length} ขั้น × ควิซ ${RM42.levels.map((L) => L.quiz.length).join('/')} ข้อ · บทปิดท้าย ${RM42.final.chapters.length} บท + แบบทดสอบ ${RM42.final.test.length} ข้อ · ผ่านขั้นเมื่อถูก ${CFG.classroom.level_pass}/3 (config)`,
-  ok: RM42.levels.length === 8 && RM42.levels.every((L) => L.quiz.length === 3 && L.quiz.every((q) => q.options.length === 3 && q.options.some(([k]) => k === q.answer))) && RM42.final.test.length === 5 && CFG.classroom.level_pass === 2 });
+K42.push({ name: `โครงสร้าง: ${RM42.levels.length} ขั้น · แบบทดสอบท้ายบท ${RM42.levels.flatMap((L) => L.chapters).reduce((a, c) => a + c.quiz.length, 0)} ข้อ (บทละ 3–5 ข้อ × 4 ตัวเลือก) · บทปิดท้าย ${RM42.final.chapters.length} บท + แบบทดสอบ ${RM42.final.test.length} ข้อ`,
+  ok: RM42.levels.length === 8 && RM42.levels.every((L) => L.chapters.every((c) => c.quiz.length >= 3 && c.quiz.length <= 5 && c.quiz.every((q) => q.options.length === 4 && q.options.some(([k]) => k === q.answer) && q.explain))) && RM42.final.test.length === 5 });
 K42.push({ name: `${allCh42.length} บท หน้าปกครบ (บรรทัด 1 · บรรทัด 2 · คำโปรย · ไอคอน) + ชื่อบท · ขั้น 1–8 = ${RM42.levels.map((L) => L.chapters.length).join('/')}`,
-  ok: allCh42.length === 37 && allCh42.every(([, c]) => c.title && c.md && ['l1', 'l2', 'sub', 'icon'].every((k) => (c.cover[k] || '').trim())) && RM42.levels.map((L) => L.chapters.length).join() === '7,4,4,4,4,4,3,3' });
-K42.push({ name: 'classroom.js สร้างจากเอกสารด้วย scripts/build-classroom.mjs (ไม่แก้มือ) · intro "เรื่องของ{ชื่อ}" + สรุปจำง่าย + ลองจริง ครบทุกขั้น',
-  ok: /สร้างอัตโนมัติ/.test(await fetch('../app/js/classroom.js?' + Date.now()).then((r) => r.text())) && RM42.levels.every((L) => /เรื่องของ\{ชื่อ\}/.test(L.intro) && L.summary && L.tryIt) });
+  ok: allCh42.length === 36 && allCh42.every(([n, c]) => c.title && (n === 'final' ? c.md : c.keyConcepts && c.examples) && ['l1', 'l2', 'sub', 'icon'].every((k) => (c.cover[k] || '').trim())) && RM42.levels.map((L) => L.chapters.length).join() === '7,4,4,4,4,4,3,2' });
+K42.push({ name: 'classroom.js สร้างจากเอกสารด้วย scripts/build-classroom.mjs (ไม่แก้มือ) · ทุกขั้นมีคำอธิบาย + เป้าหมายการเรียนรู้ + ลองจริง · ทุกบทเปิดบทเรียนด้วย {ชื่อ}',
+  ok: /สร้างอัตโนมัติ/.test(await fetch('../app/js/classroom.js?' + Date.now()).then((r) => r.text())) && RM42.levels.every((L) => L.description && L.goal && L.tryIt && L.chapters.every((c) => /\{ชื่อ\}/.test(c.introduction))) });
 K42.push({ name: `แบบทดสอบพร้อมลงทุน (D.lessonQuiz ${Dd.lessonQuiz.map((q) => q.key).join(',')}) ตรงกับบทปิดท้ายทุกข้อ + มีคำอธิบาย · ควิซเดิม q12–q16 อยู่ในแบบฝึก`,
   ok: Dd.lessonQuiz.length === CFG.quiz_total && Dd.lessonQuiz.every((q, i) => q.key === 'r' + (i + 1) && q.q === RM42.final.test[i].q && q.answer === RM42.final.test[i].answer && JSON.stringify(q.options) === JSON.stringify(RM42.final.test[i].options) && q.explain) && ['q12', 'q13', 'q14', 'q15', 'q16'].every((k) => Dd.practiceQuiz.some((q) => q.key === k)) });
 const kbFiles42 = [...new Set(RM42.levels.flatMap((L) => L.more))], missKb42 = kbFiles42.filter((n) => !realIdx.docs.some((d) => d.file.startsWith(n + '-')) || !Dd.kbSummaries[n]);
@@ -858,18 +858,18 @@ for (const [n, c] of allCh42) {
   const v = await appView(PER.sample.data, 'discover', { nickname: 'บอส', room: room42({ lv: n, ch: c.n }) });
   const t = (v.doc.querySelector('.screen') || {}).innerText || ''; if (PH42.test(t) || BAD42.test(t) || !t.includes(c.title.replace(/\{ชื่อ\}/g, 'บอส'))) phBad42.push(`${n}.${c.n}`); v.done();
 }
-for (const L of RM42.levels) for (const view of [null, 'quiz']) {
-  const v = await appView(PER.sample.data, 'discover', { room: room42({ lv: L.n, view, read: Object.fromEntries(L.chapters.map((c) => [`${L.n}.${c.n}`, true])) }) });
-  const t = v.doc.querySelector('.screen').innerText; if (PH42.test(t) || BAD42.test(t) || (!view && !/คุณ/.test(t))) phBad42.push(`ขั้น${L.n}${view ? '-ควิซ' : ''}`); v.done();
+for (const L of RM42.levels) for (const ch of [null, 1]) { // หน้าขั้น + บทแรกแบบไม่มีชื่อเล่น → "คุณ"
+  const v = await appView(PER.sample.data, 'discover', { room: room42({ lv: L.n, ch, ld: Object.fromEntries(L.chapters.map((c) => [`${L.n}.${c.n}`, 1])) }) });
+  const t = v.doc.querySelector('.screen').innerText; if (PH42.test(t) || BAD42.test(t) || (ch && !/คุณ/.test(t))) phBad42.push(`ขั้น${L.n}${ch ? '-บท1' : ''}`); v.done();
 }
 const neg42 = { ...PER.sample.data, expenses: 30000 }, V42 = E.roomNumbers(PER.sample.data);
 { const v = await appView(neg42, 'discover', { room: room42({ lv: 1, ch: 1 }) }), t = v.doc.querySelector('.screen').innerText;
-  if (PH42.test(t) || BAD42.test(t) || /มีเงินเหลือเดือนละ/.test(t) || !v.doc.querySelector('.room-fallback') || !/ยังไม่ถึงเวลาลงทุน/.test(t)) leftBad42.push('ติดลบ'); v.done();
+  if (PH42.test(t) || BAD42.test(t) || /มีเงินเหลือเดือนละ -?[\d,]+ บาท/.test(t) || !v.doc.querySelector('.room-fallback') || !/ยังไม่ถึงเวลาลงทุน/.test(t)) leftBad42.push('ติดลบ'); v.done();
   const w = await appView(PER.sample.data, 'discover', { room: room42({ lv: 1, ch: 1 }) }), u = w.doc.querySelector('.screen').innerText;
   if (w.doc.querySelector('.room-fallback') || !u.includes(`มีเงินเหลือเดือนละ ${V42.leftover.toLocaleString('en-US')} บาท`) || !w.doc.querySelector('.room-you')) leftBad42.push('บวก'); w.done();
   const x = await appView({ ...PER.sample.data, income: 0 }, 'discover', { room: room42({ lv: 1, ch: 3 }) }), z = x.doc.querySelector('.screen').innerText;
   if (!z.includes(`${E.roomNumbers({}).reserve3.toLocaleString('en-US')} บาท`)) leftBad42.push('ตัวอย่าง'); x.done(); }
-K42.push({ name: `ไม่มีตัวแทน {…} หรือ undefined/NaN เหลือ: ${allCh42.length} บท (ชื่อเล่น) + หน้าขั้น/ควิซ 16 หน้า (หน้าขั้นไม่มีชื่อเล่น → "คุณ") (ผิด: ${phBad42.join(',') || '-'})`, ok: !phBad42.length });
+K42.push({ name: `ไม่มีตัวแทน {…} หรือ undefined/NaN เหลือ: ${allCh42.length} บท (ชื่อเล่น) + หน้าขั้น/บทแรก 16 หน้า (ไม่มีชื่อเล่น → "คุณ") (ผิด: ${phBad42.join(',') || '-'})`, ok: !phBad42.length });
 K42.push({ name: `เงินเหลือ ≤ 0 → ซ่อนย่อหน้า {เหลือ} + แสดงประโยคสำรอง · เงินเหลือ > 0 → ไม่มีประโยคสำรอง + กล่อง 💡 · ไม่มีรายได้ → ตัวอย่าง 45,000 จาก config (ผิด: ${leftBad42.join(',') || '-'})`,
   ok: !leftBad42.length && E.roomNumbers({}).leftover === 3000 && E.roomNumbers({}).save10 === 1800 && E.roomNumbers({}).reserve3 === 45000 });
 { let ok = true; // ชื่อเล่นยาวไม่เกิน config.classroom.nickname_max (20) → ใช้ payload สั้น 2 แบบ · แยกคำเพื่อไม่ปิดแท็ก script ของหน้านี้
@@ -927,34 +927,31 @@ K42.push({ name: `เงินเหลือ ≤ 0 → ซ่อนย่อห
   const pr = JSON.parse(v.f.contentWindow.localStorage.getItem(APPKEY)).profile; v.done();
   const before = E.levelRules({ ...PER.C.data, quizCorrect: null }).cap.some((r) => r.id === 'quiz'), after = E.levelRules({ ...PER.C.data, quizCorrect: pr.quizCorrect }).cap.some((r) => r.id === 'quiz');
   K42.push({ name: `แบบทดสอบถูก 4/5 → quizCorrect=${pr.quizCorrect} · เงื่อนไข "${CFG.hard_rules.cap_building.find((r) => r.id === 'quiz').th.replace(' {t}', '')}" ก่อน=${before} หลัง=${after}`, ok: pr.quizCorrect === 4 && before && !after && /แบบทดสอบพร้อมลงทุน \(บทปิดท้ายห้องเรียน\)/.test(CFG.hard_rules.cap_building.find((r) => r.id === 'quiz').th) }); }
-// ควิซท้ายขั้น: ล็อกจนอ่านครบ · ผ่านที่ 2/3 · ผู้ใช้เดิมที่ผ่านแล้วไม่ต้องอ่านซ้ำ
-{ const v = await appView(PER.sample.data, 'discover', { room: room42({ lv: 2, unlock: 0, read: { '2.1': true, '2.2': true } }) });
-  const lockBtn = v.doc.querySelector('.room-quiz-btn'), locked = !!lockBtn && lockBtn.disabled && /อ่านให้ครบ 2\/4 บทก่อน แล้วทำควิซได้/.test(lockBtn.innerText), prog = /อ่านแล้ว 2\/4 บท/.test(v.text); v.done();
-  const q = await appView(PER.sample.data, 'discover', { room: room42({ lv: 2, view: 'quiz', unlock: 0, read: { '2.1': true } }) }), qLocked = !q.doc.querySelector('[data-rq]'); q.done();
-  const L2 = RM42.levels[1], rd = Object.fromEntries(L2.chapters.map((c) => [`2.${c.n}`, true]));
-  const w = await appView(PER.sample.data, 'discover', { room: room42({ lv: 2, view: 'quiz', unlock: 0, read: rd }) });
-  const review = /ทบทวนก่อนทำ/.test(w.text) && w.text.includes(L2.summary.split('\n')[0].replace(/^\d+\.\s*/, '').slice(0, 20));
-  const wrong = (qq) => qq.options.find(([x]) => x !== qq.answer)[0];
-  w.doc.querySelector(`[data-rq="2:0:${L2.quiz[0].answer}"]`).click(); await tick42(); w.doc.querySelector(`[data-rq="2:1:${wrong(L2.quiz[1])}"]`).click(); await tick42(); w.doc.querySelector(`[data-rq="2:2:${L2.quiz[2].answer}"]`).click(); await tick42();
-  const s1 = JSON.parse(w.f.contentWindow.localStorage.getItem(APPKEY)).room; w.doc.querySelector('[data-act="room-retry"]').click(); await tick42();
-  w.doc.querySelector(`[data-rq="2:0:${wrong(L2.quiz[0])}"]`).click(); await tick42(); w.doc.querySelector(`[data-rq="2:1:${wrong(L2.quiz[1])}"]`).click(); await tick42(); w.doc.querySelector(`[data-rq="2:2:${L2.quiz[2].answer}"]`).click(); await tick42();
-  const s2 = JSON.parse(w.f.contentWindow.localStorage.getItem(APPKEY)).room; w.done();
-  const fail13 = E.roomQuizResult({ 0: 'x', 1: 'x', 2: L2.quiz[2].answer }, L2.quiz);
-  K42.push({ name: `ควิซท้ายขั้น: ปุ่มเทา "อ่านให้ครบ 2/4"=${locked} · หน้าควิซล็อกเมื่ออ่านไม่ครบ=${qLocked} · ทบทวนก่อนทำ=${review} · ถูก 2/3 → ผ่าน=${!!s1.done[2]} · ทำใหม่ได้ ถูก 1/3 ไม่ผ่าน (engine)=${!fail13.pass} · ผ่านแล้วยังผ่าน=${!!s2.done[2]}`,
-    ok: locked && prog && qLocked && review && !!s1.done[2] && !fail13.pass && fail13.done && !!s2.done[2] }); }
-{ const v = await appView(PER.sample.data, 'discover', { room: { lv: 1, unlock: 0, done: { 1: 1700000000000 }, quiz: { 1: 'ข' } } }); // ผู้ใช้เดิม (ควิซ 1 ข้อแบบเดิม · ไม่มี read)
-  const ok = /อ่านแล้ว 7\/7 บท/.test(v.text) && !!v.doc.querySelector('.room-quiz-btn:not([disabled])') && v.doc.querySelectorAll('.rc-read').length === 7; const st = JSON.parse(v.f.contentWindow.localStorage.getItem(APPKEY) || '{}'); v.done();
-  K42.push({ name: 'ผู้ใช้เดิมที่ผ่านขั้นแล้ว (ไม่มีข้อมูลการอ่าน) นับว่าอ่านครบ 7/7 ไม่ต้องอ่านซ้ำ · ควิซเปิดได้', ok }); }
-// อ่านบท: บทถัดไปนับว่าอ่าน + เลื่อนบนสุด · บทสุดท้ายไปควิซ · ปุ่มเรียนต่อไปบทแรกที่ยังไม่อ่าน · บันไดแสดง x/y
-{ const v = await appView(PER.sample.data, 'discover', { nickname: 'บอส', room: room42({ unlock: 0, read: { '1.1': true, '1.2': true } }) });
+// แบบทดสอบท้ายบท (แทนควิซท้ายขั้น): 4 ตัวเลือก · ตอบแล้วเห็นเฉลย + คำอธิบาย · ทำใหม่ได้ · ไม่ล็อก "เรียนจบ" (แนะนำ ไม่ห้าม)
+{ const C21 = RM42.levels[1].chapters[0], wrong = (qq) => qq.options.find(([x]) => x !== qq.answer)[0];
+  const w = await appView(PER.sample.data, 'discover', { room: room42({ lv: 2, ch: 1, unlock: 0 }) });
+  const opts = w.doc.querySelectorAll('[data-lqz^="2.1:0:"]').length, canDone = !!w.doc.querySelector('[data-act="room-done"]') && /แนะนำให้ทำแบบทดสอบท้ายบทก่อน \(ไม่บังคับ\)/.test(w.doc.querySelector('.screen').innerText);
+  w.doc.querySelector(`[data-lqz="2.1:0:${C21.quiz[0].answer}"]`).click(); await tick42(); w.doc.querySelector(`[data-lqz="2.1:1:${wrong(C21.quiz[1])}"]`).click(); await tick42();
+  for (let i = 2; i < C21.quiz.length; i++) { w.doc.querySelector(`[data-lqz="2.1:${i}:${C21.quiz[i].answer}"]`).click(); await tick42(); }
+  const t = w.doc.querySelector('.screen').innerText, exp = w.doc.querySelectorAll('.lq-exp').length === C21.quiz.length && t.includes(C21.quiz[1].explain.slice(0, 20)) && new RegExp(`ได้ ${C21.quiz.length - 1}/${C21.quiz.length} ข้อ`).test(t);
+  const s1 = JSON.parse(w.f.contentWindow.localStorage.getItem(APPKEY)).room; w.doc.querySelector('[data-act="lq-retry"]').click(); await tick42();
+  const s2 = JSON.parse(w.f.contentWindow.localStorage.getItem(APPKEY)).room, reopen = !!w.doc.querySelector('[data-lqz="2.1:0:ก"]:not([disabled])'); w.done();
+  K42.push({ name: `แบบทดสอบท้ายบท: ตัวเลือก ${opts} ข้อ · ตอบแล้วเห็นเฉลย+คำอธิบาย+คะแนน=${exp} · บันทึกคำตอบ ${Object.keys(s1.lq['2.1'] || {}).length} ข้อ · ทำใหม่ล้างคำตอบ=${!s2.lq['2.1'] && reopen} · ปุ่มเรียนจบกดได้แม้ยังไม่ทำ (แนะนำ ไม่ห้าม)=${canDone}`,
+    ok: opts === 4 && exp && Object.keys(s1.lq['2.1'] || {}).length === C21.quiz.length && !s2.lq['2.1'] && reopen && canDone }); }
+{ const v = await appView(PER.sample.data, 'discover', { room: { lv: 1, unlock: 0, done: { 1: 1700000000000 }, quiz: { 1: 'ข' } } }); // ผู้ใช้เดิม (ผ่านควิซท้ายขั้น 1 แบบเดิม · ไม่มีข้อมูลบท)
+  const st = JSON.parse(v.f.contentWindow.localStorage.getItem(APPKEY) || '{}'), ok = /เรียนจบแล้ว 7\/7 บท/.test(v.text) && v.doc.querySelectorAll('.rc-read').length === 7 && Object.keys(st.room.ld).length === 7 && !Object.keys(st.room.quiz).length && (st.audit || []).filter((a) => a.kind === 'migrate').length === 1 && !!st.migr.course4; v.done();
+  K42.push({ name: 'ผู้ใช้เดิมที่ผ่านขั้นแล้ว → ย้ายข้อมูลครั้งเดียว: นับว่าเรียนจบครบ 7/7 บท ไม่ต้องเรียนซ้ำ · ล้างควิซท้ายขั้นเดิม · Audit Log 1 บรรทัด', ok }); }
+// เรียนต่อ: ปุ่มไปบทแรกที่ยังไม่จบ · บทถัดไปจำบทล่าสุด + เลื่อนบนสุด (ไม่นับจบเอง) · บทสุดท้ายกดเรียนจบ → จบขั้น
+{ const v = await appView(PER.sample.data, 'discover', { nickname: 'บอส', room: room42({ unlock: 0, ld: { '1.1': 1, '1.2': 1 } }) });
   const go = v.doc.querySelector('.room .btn-green[data-room="1"]'), goCh = go && go.dataset.ch, prog = (v.doc.querySelector('.room-step[data-room="1"] .rs-prog') || {}).innerText;
   go.click(); await tick42(); const r3 = /บทที่ 3 จาก 7/.test(v.doc.querySelector('.screen').innerText);
-  v.doc.querySelector('.screen').scrollTop = 400; v.doc.querySelector('.rr-nav .btn-gold').click(); await tick42();
+  v.doc.querySelector('.screen').scrollTop = 400; v.doc.querySelector('.lesson-actions .rr-nav .btn-green').click(); await tick42();
   const st = JSON.parse(v.f.contentWindow.localStorage.getItem(APPKEY)).room, top = v.doc.querySelector('.screen').scrollTop === 0, r4 = /บทที่ 4 จาก 7/.test(v.doc.querySelector('.screen').innerText);
   v.done();
-  const L1 = RM42.levels[0], w = await appView(PER.sample.data, 'discover', { nickname: 'บอส', room: room42({ lv: 1, ch: 7, unlock: 0, read: Object.fromEntries([1, 2, 3, 4, 5, 6].map((c) => [`1.${c}`, true])) }) });
-  w.doc.querySelector('[data-act="room-ch-done"]').click(); await tick42(); const toQuiz = !!w.doc.querySelector('[data-rq^="1:0:"]'), s7 = JSON.parse(w.f.contentWindow.localStorage.getItem(APPKEY)).room.read['1.7']; w.done();
-  K42.push({ name: `ปุ่มเรียนต่อ → บทแรกที่ยังไม่อ่าน (บท ${goCh}) · บันได "${prog}" · บทถัดไป = นับว่าอ่านแล้ว (1.3=${!!st.read['1.3']}) + เลื่อนบนสุด=${top} · บทสุดท้าย → ควิซท้ายขั้น=${toQuiz}`, ok: goCh === '3' && prog === '2/7' && r3 && r4 && !!st.read['1.3'] && top && toQuiz && !!s7 && L1.chapters.length === 7 }); }
+  const L1 = RM42.levels[0], w = await appView(PER.sample.data, 'discover', { nickname: 'บอส', room: room42({ lv: 1, ch: 7, unlock: 0, ld: Object.fromEntries([1, 2, 3, 4, 5, 6].map((c) => [`1.${c}`, 1])) }) });
+  w.doc.querySelector('[data-act="room-done"]').click(); await tick42(); const s7 = JSON.parse(w.f.contentWindow.localStorage.getItem(APPKEY)).room, doneMsg = !!w.doc.querySelector('.lesson-done'); w.done();
+  K42.push({ name: `ปุ่มเรียนต่อ → บทแรกที่ยังไม่จบ (บท ${goCh}) · หน้ารวม "${prog}" · บทถัดไป = จำบทล่าสุด ${st.last} + เลื่อนบนสุด=${top} (ไม่นับจบเอง=${!st.ld['1.3']}) · บทสุดท้ายกดเรียนจบ → จบขั้น 1=${!!s7.done[1]}`,
+    ok: goCh === '3' && prog === '2/7' && r3 && r4 && st.last === '1.4' && !st.ld['1.3'] && top && !!s7.ld['1.7'] && !!s7.done[1] && doneMsg && L1.chapters.length === 7 }); }
 // ชื่อเล่น: ถามครั้งแรก · ข้ามแล้วจำ · ตั้งค่าแก้ได้ · ลบข้อมูลทั้งหมดล้าง · PDPA
 { const v = await appView(PER.sample.data, 'discover'); v.doc.querySelector('.room .btn-green').click(); await tick42();
   const sh = v.doc.querySelector('.sheet'), t = sh ? sh.innerText : '', inp = sh && sh.querySelector('#nick-in');
@@ -985,9 +982,72 @@ K42.push({ name: `เงินเหลือ ≤ 0 → ซ่อนย่อห
     const over = [...v.doc.querySelectorAll('.screen *')].filter((e) => e.getBoundingClientRect().right > win.innerWidth + 1).length;
     if (over || BAD42.test(v.doc.querySelector('.screen').innerText)) bad.push(`${nm}(${over})`); v.done(); }
   K42.push({ name: `หน้าห้องเรียน 7 หน้าไม่ล้นจอและไม่มี undefined/NaN (ผิด: ${bad.join(',') || '-'})`, ok: !bad.length }); }
-K42.push({ name: 'ตัวเลขเกณฑ์อยู่ใน config: level_pass · ตัวอย่าง 18,000/13,000/2,000 · เทียบค่าธรรมเนียม 100,000 / 10 ปี / 5% · app.js ไม่ hardcode',
-  ok: CFG.classroom.example.income === 18000 && CFG.compare.fee_example_amount === 100000 && CFG.compare.fee_example_years === 10 && CFG.compare.fee_example_return === 0.05 && !/18000|13000|100000|level_pass\s*[:=]\s*2/.test(APPSRC) && /C\.classroom\.level_pass/.test(ENGSRC) });
+K42.push({ name: 'ตัวเลขเกณฑ์อยู่ใน config: level_pass · เวลาอ่าน (ตัวอักษร/นาที) · ตัวอย่าง 18,000/13,000/2,000 · เทียบค่าธรรมเนียม 100,000 / 10 ปี / 5% · app.js ไม่ hardcode',
+  ok: CFG.classroom.example.income === 18000 && CFG.classroom.read_chars_per_min > 0 && !/read_chars_per_min|900/.test(APPSRC) && CFG.compare.fee_example_amount === 100000 && CFG.compare.fee_example_years === 10 && CFG.compare.fee_example_return === 0.05 && !/18000|13000|100000|level_pass\s*[:=]\s*2/.test(APPSRC) && /C\.classroom\.level_pass/.test(ENGSRC) });
 score('K42_classroom_v3', K42, (x) => x.ok);
+// K43 · CashFaroh Learning ตาม MASTER PROMPT: 8 ขั้น 32 บท · บทละ 8 ส่วน · ตัวเลขตรงต้นฉบับ · แบบทดสอบ 4 ตัวเลือก + คำอธิบาย · ความคืบหน้า x/32 · ปุ่มครบ · 3 ขนาดจอ
+const K43 = [], RM43 = window.CF_ROOM, LS43 = RM43.levels.flatMap((L) => L.chapters), CR43 = CFG.classroom, tick43 = (ms = 130) => new Promise((r) => setTimeout(r, ms));
+const room43 = (o = {}) => ({ lv: null, ch: null, view: null, unlock: 8, done: {}, quiz: {}, read: {}, ld: {}, lq: {}, last: null, ...o });
+const F43 = ['id', 'stepId', 'stepNumber', 'lessonNumber', 'title', 'description', 'learningObjectives', 'introduction', 'keyConcepts', 'examples', 'precautions', 'summary', 'quiz', 'nextLesson', 'estimatedReadingTime', 'difficulty'];
+K43.push({ name: `โครงสร้าง ${RM43.levels.length} ขั้น ${LS43.length} บท (${RM43.levels.map((L) => L.chapters.length).join('/')}) · ทุกบทมีฟิลด์ ${F43.length} ช่องตาม MASTER PROMPT · id ไม่ซ้ำ`,
+  ok: RM43.levels.length === 8 && LS43.length === 32 && RM43.total === 32 && RM43.levels.map((L) => L.chapters.length).join() === '7,4,4,4,4,4,3,2' && LS43.every((c) => F43.every((k) => c[k] != null && c[k] !== '') && c.id === `s${c.stepNumber}-l${c.lessonNumber}` && c.stepId === `s${c.stepNumber}`) && new Set(LS43.map((c) => c.id)).size === 32 });
+const bad43 = LS43.filter((c) => !(c.learningObjectives.length && c.estimatedReadingTime >= CR43.read_min_min && c.estimatedReadingTime <= CR43.read_min_max && ['เริ่มต้น', 'ปานกลาง', 'ขั้นสูงขึ้น'].includes(c.difficulty)
+  && /^\*\*สิ่งที่ควรจำ:\*\*/.test(c.precautions) && c.summary.length >= 3 && c.summary.length <= 5 && c.quiz.length >= 3 && c.quiz.length <= 5 && c.quiz.every((q) => q.options.map(([k]) => k).join('') === 'กขคง' && q.options.some(([k]) => k === q.answer) && q.explain.length > 20)));
+const nextBad43 = LS43.filter((c, i) => (LS43[i + 1] ? c.nextLesson.id !== LS43[i + 1].id : c.nextLesson.id !== 'final') || !c.nextText);
+K43.push({ name: `ทุกบทครบ 8 ส่วน: ข้อมูลบท (จุดประสงค์ · เวลาอ่าน ${CR43.read_min_min}–${CR43.read_min_max} นาที · ความยาก) · เปิดบทเรียน · หลักการ · ตัวอย่าง · สิ่งที่ควรจำ · สรุป 3–5 ข้อ · แบบทดสอบ 3–5 ข้อ × 4 ตัวเลือก + เฉลย + คำอธิบาย · บทถัดไปเรียงต่อกันถึงบทปิดท้าย (ผิด: ${[...bad43, ...nextBad43].map((c) => c.id).join(',') || '-'})`,
+  ok: !bad43.length && !nextBad43.length });
+{ const src = (await fetch('../docs/CLASSROOM_SOURCE_v4.txt?' + Date.now()).then((r) => r.text())).replace(/===== PAGE \d+ =====/g, ''), nm = (x) => x.replace(/\s+/g, ' ');
+  const parts = src.split(/(?=^ขั้นที่ \d )/m).filter((x) => /^ขั้นที่ \d /.test(x)), miss = [];
+  for (const t of parts) { const n = +t.match(/^ขั้นที่ (\d)/)[1], L = RM43.levels[n - 1], txt = nm(JSON.stringify(L)), pre = nm(L.chapters.map((c) => c.precautions).join(' '));
+    for (const x of new Set(t.match(/\d[\d,]*(\.\d+)?%?/g) || [])) if (!txt.includes(x)) miss.push(`${n}:${x}`);
+    for (const m of t.matchAll(/สิ่งที่ควรจำ \n([\s\S]*?)(?=\nบทที่|\nขั้นที่|$)/g)) { const r = nm(m[1]).trim().slice(0, 60); if (!pre.includes(r)) miss.push(`${n}:จำ`); }
+    for (const m of t.matchAll(/คำตอบ: ([^\n]+)/g)) { const r = nm(m[1]).trim().slice(0, 40); if (!txt.includes(r)) miss.push(`${n}:ตอบ`); } }
+  K43.push({ name: `ตรงต้นฉบับ (docs/CLASSROOM_SOURCE_v4.txt ${parts.length} ขั้น): ตัวเลขทุกตัว · "สิ่งที่ควรจำ" ทุกบท · "คำตอบ" ของลองคิดตามทุกบท อยู่ในขั้นเดียวกัน (ไม่พบ: ${miss.join(',') || '-'})`, ok: parts.length === 8 && !miss.length });
+  const simSrc = (src.match(/ตัวอย่างสถานการณ์จำลอง/g) || []).length, simApp = LS43.filter((c) => /⚠️ ตัวอย่างจำลอง/.test(c.examples)).length;
+  const notes = RM43.levels.filter((L) => L.note).map((L) => L.n);
+  const v = await appView(PER.sample.data, 'discover', { room: room43({ lv: 4 }) }), noteShown = /อยู่ระหว่างตรวจสอบ/.test(v.doc.querySelector('.screen').innerText); v.done();
+  const w = await appView(PER.sample.data, 'discover', { room: room43({ lv: 6, ch: 2 }) }), simShown = !!w.doc.querySelector('.room-simtag') && !!w.doc.querySelector('.room-calc'); w.done();
+  K43.push({ name: `ตัวเลขจำลองติดป้าย: ต้นฉบับ "สถานการณ์จำลอง" ${simSrc} แห่ง → บทที่มีป้าย ⚠️ ตัวอย่างจำลอง ${simApp} บท (แสดงพร้อมกล่องวิธีคิด=${simShown}) · ข้อมูลที่ต้องตรวจ: ขั้น ${notes.join(',')} แสดง "อยู่ระหว่างตรวจสอบ"=${noteShown}`,
+    ok: simSrc > 0 && simApp >= simSrc && simShown && notes.join() === '3,4,6' && noteShown && RM43.levels[3].note.includes('อยู่ระหว่างตรวจสอบ') }); }
+{ const v = await appView(PER.sample.data, 'discover', { room: room43({ unlock: 0 }) }), t = v.doc.querySelector('.screen').innerText;
+  const rows = [...v.doc.querySelectorAll('.lh-row')], cnt = rows.every((r, i) => r.innerText.includes(`${RM43.levels[i].chapters.length} บท`)), go = v.doc.querySelector('.room .btn-green'); v.done();
+  K43.push({ name: `หน้ารวม "CashFaroh Learning": คำอธิบาย + 8 ขั้นพร้อมจำนวนบท (${rows.length} แถว) + รวม ${RM43.total} บท · ความคืบหน้า 0/32 · 0% · สถานะ "${CR43.status_text.todo}" · ปุ่ม "${go && go.innerText.trim()}"`,
+    ok: /CashFaroh Learning/.test(t) && /หลักสูตรปูพื้นฐานการลงทุนสำหรับมือใหม่/.test(t) && rows.length === 8 && cnt && /ความคืบหน้า 0\/32 บท · 0%/.test(t) && t.includes(CR43.status_text.todo) && !!go && /เริ่มเรียน: ขั้น 1 บทที่ 1/.test(go.innerText) && go.dataset.ch === '1' }); }
+{ const L = RM43.levels[2], v = await appView(PER.sample.data, 'discover', { room: room43({ lv: 3, ld: { '3.1': 1 }, read: { '3.2': true } }) }), t = v.doc.querySelector('.screen').innerText;
+  const cards = [...v.doc.querySelectorAll('.room-ch')].map((c) => c.dataset.chcard).join(), st = [...v.doc.querySelectorAll('.room-ch .pill')].map((x) => x.innerText.replace('✓ ', '')).join(','); v.done();
+  K43.push({ name: `หน้าขั้น 3: ชื่อ + คำอธิบาย + เป้าหมาย + ระดับความเสี่ยง + ความคืบหน้า "เรียนจบแล้ว 1/4 บท" · บทเรียงลำดับ ${cards} · สถานะ ${st}`,
+    ok: t.includes(L.title) && t.includes(L.description) && t.includes(L.goal.slice(0, 30)) && t.includes(L.risk) && /เป้าหมายการเรียนรู้/.test(t) && /เรียนจบแล้ว 1\/4 บท/.test(t) && cards === '3.1,3.2,3.3,3.4'
+      && st === [CR43.status_text.done, CR43.status_text.doing, CR43.status_text.todo, CR43.status_text.todo].join() }); }
+{ const heads = ['เปิดบทเรียน', 'หลักการสำคัญ', 'ตัวอย่างสถานการณ์', 'ข้อควรระวัง', 'สรุปท้ายบท', 'ทดสอบความเข้าใจ', 'บทถัดไป'], miss = [];
+  for (const [n, c] of [[1, 1], [2, 1], [5, 3], [8, 2]]) {
+    const v = await appView(PER.sample.data, 'discover', { room: room43({ lv: n, ch: c }) }), d = v.doc, t = d.querySelector('.screen').innerText, hs = [...d.querySelectorAll('.room-sec .rs-head h2')].map((h) => h.innerText);
+    const btn = { prev: !![...d.querySelectorAll('.lesson-actions [data-rch]')].find((b) => /บทก่อนหน้า/.test(b.innerText)), next: !!d.querySelector('.lesson-actions .rr-nav [data-rch], .lesson-actions .rr-nav [data-room]'), back: !![...d.querySelectorAll('.lesson-actions [data-act="room-back"]')].find((b) => /กลับไปหน้ารวมบทเรียน/.test(b.innerText)),
+      quiz: !![...d.querySelectorAll('.lesson-actions [data-act="lq-jump"]')].find((b) => /ทำแบบทดสอบ/.test(b.innerText)), done: !![...d.querySelectorAll('[data-act="room-done"]')].find((b) => /ทำเครื่องหมายว่าเรียนจบแล้ว/.test(b.innerText)) };
+    const info = /จุดประสงค์การเรียนรู้/.test(t) && /อ่านประมาณ \d นาที/.test(t) && new RegExp(`บทที่ ${c} จาก`).test(t);
+    if (!heads.every((h, i) => (hs[i] || '').startsWith(h)) || !info || !(n === 1 && c === 1 ? !btn.prev : btn.prev) || !btn.next || !btn.back || !btn.quiz || !btn.done) miss.push(`${n}.${c}`);
+    v.done(); }
+  K43.push({ name: `หน้าบทเรียน: ข้อมูลบท + 7 หัวข้อเรียงตาม MASTER PROMPT + ปุ่มบทก่อนหน้า/บทถัดไป/กลับไปหน้ารวมบทเรียน/ทำแบบทดสอบ/ทำเครื่องหมายว่าเรียนจบแล้ว (บท 1.1 ไม่มีบทก่อนหน้า) (ผิด: ${miss.join(',') || '-'})`, ok: !miss.length }); }
+{ const pr = E.courseProgress(RM43.levels, { '1.1': 1, '1.2': 2, '9.9': 1, '1.99': 1 }, { '2.1': true }), all = E.courseProgress(RM43.levels, Object.fromEntries(LS43.map((c) => [`${c.stepNumber}.${c.lessonNumber}`, 1])), {});
+  const v = await appView(PER.sample.data, 'discover', { room: room43({ lv: 2, ch: 3 }) }); v.doc.querySelector('[data-act="room-done"]').click(); await tick43();
+  const again = !!v.doc.querySelector('[data-act="room-done"]'); v.doc.querySelector('[data-act="room-back"]').click(); await tick43();
+  const t = v.doc.querySelector('.screen').innerText, st = JSON.parse(v.f.contentWindow.localStorage.getItem(APPKEY)).room; v.done();
+  K43.push({ name: `ความคืบหน้า (engine): key ที่ไม่มีในหลักสูตรไม่นับ → ${pr.done}/${pr.total} = ${pr.pct}% · ครบ 32 บท → ${all.pct}% "${all.label}" · กดเรียนจบ 2.3 แล้วปุ่มหาย (ไม่นับซ้ำ=${!again}) · หน้ารวม 1/32 · 3% · บันทึกใน localStorage`,
+    ok: pr.done === 2 && pr.total === 32 && pr.pct === 6 && pr.key === 'doing' && pr.steps[0].key === 'doing' && pr.steps[1].key === 'doing' && pr.next.n === 1 && pr.next.c === 3 && all.pct === 100 && all.key === 'done' && !all.next
+      && !again && Object.keys(st.ld).length === 1 && !!st.ld['2.3'] && /ความคืบหน้า 1\/32 บท · 3%/.test(t) && /CR43|status_text/.test(fnBody('stPill') + ENGSRC) }); }
+{ const v = await appView(PER.sample.data, 'discover', { nickSkip: true, room: room43({ last: '3.2', read: { '3.2': true }, ld: { '1.1': 1 } }) }), go = v.doc.querySelector('.room .btn-green');
+  const r = go && go.dataset.room + '.' + go.dataset.ch, txt = go && go.innerText; go.click(); await tick43(); const st = JSON.parse(v.f.contentWindow.localStorage.getItem(APPKEY)).room; v.done();
+  const w = await appView(PER.sample.data, 'discover', { room: room43({ last: '1.1', ld: { '1.1': 1 } }) }), g2 = w.doc.querySelector('.room .btn-green'), r2 = g2 && g2.dataset.room + '.' + g2.dataset.ch; w.done();
+  K43.push({ name: `เรียนต่อจากบทล่าสุด: last=3.2 → ปุ่ม "${txt}" (${r}) เปิดบท ${st.lv}.${st.ch} · บทล่าสุดเรียนจบแล้ว → บทแรกที่ยังไม่จบ (${r2})`, ok: r === '3.2' && /เรียนต่อ/.test(txt) && st.lv === 3 && st.ch === 2 && r2 === '1.2' }); }
+{ const SRC43 = JSON.stringify(RM43.levels), bw = ['การันตี', 'ปลอดภัย 100%', 'ผลตอบแทนแน่นอน'].filter((w) => SRC43.includes(w));
+  K43.push({ name: `ถ้อยคำใน 32 บท: ไม่มีคำรับประกัน (${bw.join(',') || 'ไม่พบ'}) และไม่มีถ้อยคำชี้นำให้ถือต่อ (favorHold) · มีคำเตือนผลการดำเนินงานในอดีต`, ok: !bw.length && !favorHold.test(SRC43) && /ผลการดำเนินงานในอดีตมิได้เป็นสิ่งยืนยันผลในอนาคต/.test(fnBody('roomLesson') + APPSRC) }); }
+{ const bad = [];
+  for (const W of [390, 768, 1280]) for (const [nm, ex] of [['หน้ารวม', {}], ['ขั้น4', { room: room43({ lv: 4 }) }], ['บท1.1', { nickname: 'สมชายผู้ใจดีมากมาย12', room: room43({ lv: 1, ch: 1 }) }], ['บท7.2', { room: room43({ lv: 7, ch: 2 }) }]]) {
+    const v = await appView(PER.sample.data, 'discover', ex); v.f.style.width = W + 'px'; await tick43(200);
+    const win = v.f.contentWindow, sc = v.doc.querySelector('.screen'), R = sc.getBoundingClientRect().right;
+    const over = [...v.doc.querySelectorAll('.screen *')].filter((e) => e.getBoundingClientRect().right > R + 1).length;
+    if (over || /undefined|NaN/.test(sc.innerText)) bad.push(`${W}:${nm}(${over})`); v.done(); }
+  K43.push({ name: `3 ขนาดจอ (มือถือ 390 · แท็บเล็ต 768 · เดสก์ท็อป 1280) × หน้ารวม/หน้าขั้น/หน้าบท: ไม่ล้นจอ ไม่มี undefined/NaN (ผิด: ${bad.join(',') || '-'})`, ok: !bad.length }); }
+score('K43_learning_course', K43, (x) => x.ok);
 R._k24 = EDGE.map((c) => ({ name: c.name, status: E.status(c.p).key, score: E.score(c.p).total, actions: E.explainStatus(c.p).actions.map((a) => a.text) }));
 R._k7 = realRes.map((c) => c.name);
 score('K8_real_kb_miss', ['สูตรต้มยำกุ้ง', 'เส้นทางรถเมล์สาย 8', 'วิธีเลี้ยงแมว', 'ผลบอลเมื่อคืน'].map((q) => ({ name: q, r: W.kbSearch(REAL, q) })),

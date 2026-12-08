@@ -541,6 +541,28 @@
     const correct = quiz.filter((q, i) => a[i] === q.answer).length;
     return { answered, correct, done: answered === quiz.length, pass: answered === quiz.length && correct >= C.classroom.level_pass };
   }
+  /** CashFaroh Learning: ความคืบหน้าหลักสูตร (8 ขั้น 32 บท)
+   *  done = { "ขั้น.บท": เวลาที่กดเรียนจบ } · opened = { "ขั้น.บท": true } บทที่เปิดอ่านแล้ว
+   *  สถานะบท: done → 'done' · เปิดแล้ว/ตอบแบบทดสอบแล้ว → 'doing' · นอกนั้น 'todo' (ข้อความใน config.classroom.status_text)
+   *  นับจาก key ของบทที่มีอยู่ในหลักสูตรเท่านั้น จึงไม่นับซ้ำและไม่นับ key เก่า */
+  function lessonStatus(key, done, opened) {
+    const k = done && done[key] ? 'done' : opened && opened[key] ? 'doing' : 'todo';
+    return { key: k, label: C.classroom.status_text[k] };
+  }
+  function courseProgress(levels, done, opened) {
+    const pc = (a, b) => (b ? Math.round((a / b) * 100) : 0);
+    const steps = levels.map((L) => {
+      const st = L.chapters.map((c) => lessonStatus(`${L.n}.${c.n}`, done, opened).key);
+      const d = st.filter((x) => x === 'done').length, total = st.length;
+      const key = d === total ? 'done' : st.some((x) => x !== 'todo') ? 'doing' : 'todo';
+      return { n: L.n, total, done: d, pct: pc(d, total), key, label: C.classroom.status_text[key] };
+    });
+    const total = steps.reduce((a, x) => a + x.total, 0), d = steps.reduce((a, x) => a + x.done, 0);
+    const key = d === total ? 'done' : steps.some((x) => x.key !== 'todo') ? 'doing' : 'todo';
+    let next = null;
+    for (const L of levels) { const c = L.chapters.find((x) => !(done && done[`${L.n}.${x.n}`])); if (c) { next = { n: L.n, c: c.n }; break; } }
+    return { total, done: d, pct: pc(d, total), key, label: C.classroom.status_text[key], steps, next };
+  }
   /** หน้าเทียบกอง: ค่าธรรมเนียมต่างกัน → เงินอาจต่างกันเท่าไร (ตัวอย่างใน config.compare) */
   function feeGap10y(feeA, feeB) {
     const K = C.compare, diff = Math.abs(feeA - feeB), r = K.fee_example_return, y = K.fee_example_years;
@@ -819,5 +841,5 @@
   function pct(x) { return (Math.round(x * 1000) / 10).toString().replace(/\.0$/, '') + '%'; }
   function baht(x) { return (Math.round(x) || 0).toLocaleString('en-US') + ' บาท'; }
 
-  window.CF_ENGINE = { metrics, levelRules, levelGap, ruleLabel, ADEQUACY_LABEL, DRAWDOWN_LABEL, panicCompare, explainStatus, statusPlan, trinityEligibility, stressTest, lessonNumbers, lessonLevel, reserveMin, irregularTip, readinessProfile, criteria, score, status, plan, weeklyTasks, simulate, isProductAllowed, emergencyRule, quizScore, tierOf, recommendedTier, classroomOpenLevel, skipWarning, HORIZON_YEARS, pct, baht, HORIZON_LABEL, technicalLevels, simulatedChart, movingAverage, trendLine, partsIn, explainCalc, roomNumbers, roomQuizResult, feeGap10y, tryComparePair };
+  window.CF_ENGINE = { metrics, levelRules, levelGap, ruleLabel, ADEQUACY_LABEL, DRAWDOWN_LABEL, panicCompare, explainStatus, statusPlan, trinityEligibility, stressTest, lessonNumbers, lessonLevel, reserveMin, irregularTip, readinessProfile, criteria, score, status, plan, weeklyTasks, simulate, isProductAllowed, emergencyRule, quizScore, tierOf, recommendedTier, classroomOpenLevel, skipWarning, HORIZON_YEARS, pct, baht, HORIZON_LABEL, technicalLevels, simulatedChart, movingAverage, trendLine, partsIn, explainCalc, roomNumbers, roomQuizResult, lessonStatus, courseProgress, feeGap10y, tryComparePair };
 })();

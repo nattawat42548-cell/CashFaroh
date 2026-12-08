@@ -879,3 +879,72 @@ details.mini-fold[open] > summary::after { content: ' ▴'; }
 /* ผลเทียบกองทุนภาษาคน */
 .cmp-talk .cmp-say td { background: var(--lapis-bg); color: var(--ink); font-size: 12.5px; line-height: 1.55; padding: 6px 8px; border-radius: 0 0 8px 8px; }
 .cmp-talk td, .cmp-talk th { overflow-wrap: anywhere; }
+
+/* ===== CashFaroh Learning: หน้ารวมหลักสูตร 8 ขั้น 32 บท · หน้าขั้น · หน้าบทเรียน 8 ส่วน ===== */
+.pill.st-todo { background: #EDE4D3; color: #8A7458; }
+.pill.st-doing { background: #FFF0CC; color: var(--gold-deep); }
+.pill.st-done { background: var(--green-bg); color: var(--green); }
+.pill.lock { background: var(--sand-2); color: var(--red); gap: 4px; }
+.pill.lock svg { width: 12px; height: 12px; }
+.lh-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 0 0 12px; }
+.lh-stats > div { background: var(--sand); border: 1px solid var(--line); border-radius: 14px; padding: 8px 6px; text-align: center; display: flex; flex-direction: column; }
+.lh-stats b { font-family: var(--num); font-size: 22px; line-height: 1.1; color: var(--lapis); }
+.lh-prog { margin-bottom: 8px; }
+.lh-steps { display: flex; flex-direction: column; gap: 8px; }
+.room-step.lh-row { flex: none; width: 100%; flex-direction: row; align-items: center; justify-content: flex-start; gap: 10px; padding: 10px 12px; text-align: left; border-radius: 14px; font-family: var(--font); color: var(--ink); position: relative; }
+.room-step.lh-row.open { background: var(--card); border: 1px solid var(--line); box-shadow: 0 2px 8px rgba(150, 90, 10, .08); color: var(--ink); }
+.room-step.lh-row.done { border-color: #BFEBD8; background: #F4FCF8; }
+.room-step.lh-row.lock { background: var(--sand-2); border: 1px dashed var(--sand-3); color: var(--ink-2); }
+.room-step.lh-row .lh-num { flex: none; width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; font-family: var(--num); font-weight: 700; font-size: 17px; color: #FFF; }
+.lh-num.f1 { background: #2FBF8F } .lh-num.f2 { background: #57C77F } .lh-num.f3 { background: #9CCB5A } .lh-num.f4 { background: #D8C437 }
+.lh-num.f5 { background: #F2A91A } .lh-num.f6 { background: #EE7F1E } .lh-num.f7 { background: #E2552A } .lh-num.f8 { background: #C7352B }
+.room-step.lh-row.lock .lh-num { filter: grayscale(.7); opacity: .7; }
+.room-step.lh-row .lh-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.room-step.lh-row .lh-main b { font-size: 14px; line-height: 1.35; }
+.room-step.lh-row .rs-prog { position: static; font-size: inherit; font-weight: 600; }
+.lh-bar { display: block; height: 5px; border-radius: 99px; background: var(--sand-2); overflow: hidden; margin-top: 3px; }
+.lh-bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--green-2), var(--green)); border-radius: 99px; }
+.room-step.lh-row .lh-st { flex: none; }
+.room-step.lh-row .lh-st .pill { font-size: 11px; padding: 3px 8px; white-space: nowrap; }
+.lh-next { margin: 4px 2px 0; text-align: center; }
+.lh-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.lh-chips > span:not(.pill) { background: var(--sand); border: 1px solid var(--line); border-radius: 99px; padding: 3px 9px; }
+.step-about b { font-size: 15.5px; line-height: 1.4; }
+.room-ch .rc-meta { margin: 10px 2px 0; color: var(--ink-2); }
+.room-ch .rc-meta + .rc-title { margin-top: 2px; }
+.room-ch .rc-desc { margin: 0 2px 10px; line-height: 1.55; color: var(--ink-2); }
+.lesson-info { margin-top: 12px; }
+.lesson-info .rr-title { margin: 4px 0 6px; }
+.lesson-info .li-step { color: var(--ink-2); }
+.lesson-info .li-obj { margin: 4px 0 10px; }
+.room-sec { padding: 14px 14px 12px; }
+.room-sec .rs-head { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; }
+.room-sec .rs-head h2 { margin: 0; font-size: 16px; display: flex; align-items: baseline; gap: 6px; }
+.room-sec .rs-ic { width: 30px; height: 30px; flex: none; border-radius: 9px; display: grid; place-items: center; background: var(--sand-2); font-size: 16px; }
+.room-sec.rs-key .rs-ic { background: #FFF0CC; } .room-sec.rs-ex .rs-ic { background: var(--lapis-bg); } .room-sec.rs-warn .rs-ic { background: var(--red-bg); }
+.room-sec.rs-summary .rs-ic, .room-sec.rs-next .rs-ic { background: var(--green-bg); }
+.room-sec.rs-warn { border-left: 4px solid var(--red); }
+.room-sec .room-p { line-height: 1.75; margin: 0 0 8px; }
+.room-sec .room-l { padding-left: 20px; margin: 0 0 8px; line-height: 1.7; }
+.room-sec .room-l li + li { margin-top: 2px; }
+.room-sec .room-h { font-size: 15px; margin: 12px 0 6px; }
+.room-sec .room-t { margin: 4px 0 10px; }
+.room-sec .tbl { overflow-x: auto; }
+.room-simtag { display: inline-block; background: #FFF0CC; color: var(--gold-deep); border: 1px solid #F4C978; border-radius: 99px; padding: 3px 10px; margin: 0 0 8px; font-weight: 600; }
+.room-calc { background: var(--lapis-bg); border: 1px solid #C6D2F5; border-radius: 12px; padding: 9px 12px; margin: 0 0 10px; line-height: 1.7; font-family: var(--num), var(--font); }
+.room-calc b { display: block; font-family: var(--font); color: var(--lapis); margin-bottom: 2px; }
+.room-think { background: #FFF7E3; border: 1px dashed var(--gold); border-radius: 12px; padding: 9px 12px; margin: 4px 0 6px; line-height: 1.7; }
+.room-ans { margin: 0 0 10px; }
+.room-ans > summary { cursor: pointer; color: var(--lapis); font-weight: 600; padding: 4px 2px; }
+.room-ans p { margin: 4px 0 0; background: var(--green-bg); border-radius: 10px; padding: 8px 12px; line-height: 1.7; }
+.room-remember { background: #FFF0CC; border-radius: 12px; padding: 9px 12px; margin: 0 0 10px; line-height: 1.7; }
+.room-lquiz .lq-q { font-size: 15px; margin-top: 14px; line-height: 1.5; }
+.room-lquiz .lq-q:first-of-type { margin-top: 4px; }
+.room-lquiz .opt { margin-top: 6px; }
+.room-lquiz .lq-exp { margin-top: 6px; }
+.room-lquiz .lq-score { margin-top: 12px; }
+.rs-sum li { margin-bottom: 4px; }
+.rs-nextname { background: var(--sand); border-radius: 10px; padding: 6px 10px; color: var(--ink-2); }
+.lesson-actions { display: flex; flex-direction: column; gap: 10px; }
+.lesson-actions .rr-nav { margin: 0; }
+.lesson-done { text-align: center; font-weight: 600; }

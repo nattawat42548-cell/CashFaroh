@@ -1,16 +1,22 @@
-// สร้าง app/js/classroom.js จาก docs/CLASSROOM_CONTENT_v2.md (เนื้อหา) + docs/CLASSROOM_CHAPTERS.md (แบ่งบท + หน้าปก)
+// สร้าง app/js/classroom.js
+//  - หลักสูตร 8 ขั้น 32 บท (CashFaroh Learning): docs/CLASSROOM_COURSE_v4.md (ต้นฉบับ "เนื้อหาในหน้าลงทุนในแต่ละขั้น.pdf" · รูปแบบ 8 ส่วนตาม MASTER PROMPT)
+//  - บทปิดท้าย 4 บท + แบบทดสอบพร้อมลงทุน: docs/CLASSROOM_CONTENT_v2.md + docs/CLASSROOM_CHAPTERS.md (เหมือนเดิม)
 // วิธีใช้: node scripts/build-classroom.mjs        (ตรวจอย่างเดียว ไม่เขียนไฟล์: --check)
 // กติกา:
-//  - ย่อหน้าก่อน ### แรกของแต่ละขั้น = intro ("เรื่องของ{ชื่อ}")
-//  - ทุกหัวข้อ ### (ยกเว้น สรุปจำง่าย / ควิซ / แบบทดสอบ) ต้องอยู่ในบทใดบทหนึ่งพอดี 1 บท ไม่งั้นหยุดและบอกชื่อหัวข้อ
-//  - ข้ามส่วนบันทึกทีม "วิธีทำให้เป็นเรื่องของผู้ใช้เอง" และ "ข้อควรตรวจก่อนใส่แอป"
-//  - ไม่แก้ข้อความเนื้อหา (ตัวเลข "ถ้าลดลง X%" คงตามต้นฉบับ) · แค่ย้ายประโยคสำรอง (> ...) เป็นบล็อก "> " ให้แอปแสดงเมื่อเงินเหลือ ≤ 0
+//  - ทุกบทต้องมีข้อมูลบท (คำอธิบาย จุดประสงค์ ความยาก ปก) + 7 หัวข้อ #### ครบ: เปิดบทเรียน · หลักการสำคัญ · ตัวอย่างสถานการณ์ · ข้อควรระวัง · สรุปท้ายบท · ทดสอบความเข้าใจ · บทถัดไป
+//  - สรุปท้ายบท 3–5 ข้อ · แบบทดสอบ 3–5 ข้อ ข้อละ 4 ตัวเลือก (ก ข ค ง) + เฉลย + คำอธิบาย
+//  - เวลาอ่านโดยประมาณ = จำนวนตัวอักษร ÷ config.classroom.read_chars_per_min ปัดขึ้น แล้วจำกัดในช่วง read_min_min–read_min_max (ค่าใน app/js/config.js)
+//  - ไม่แก้ข้อความเนื้อหา · แค่ย้ายประโยคสำรอง (> ประโยคสำรอง…: "…") เป็นบล็อก "> " ให้แอปแสดงเมื่อเงินเหลือ ≤ 0
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import vm from 'node:vm';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const SRC = 'docs/CLASSROOM_CONTENT_v2.md', MAP = 'docs/CLASSROOM_CHAPTERS.md', OUT = 'app/js/classroom.js';
+const COURSE = 'docs/CLASSROOM_COURSE_v4.md', SRC = 'docs/CLASSROOM_CONTENT_v2.md', MAP = 'docs/CLASSROOM_CHAPTERS.md', OUT = 'app/js/classroom.js';
+const course = fs.readFileSync(path.join(root, COURSE), 'utf8').replace(/\r/g, '');
+const cfgWin = {}; vm.runInNewContext(fs.readFileSync(path.join(root, 'app/js/config.js'), 'utf8'), cfgWin);
+const CR = cfgWin.CF_CONFIG.classroom;
 const content = fs.readFileSync(path.join(root, SRC), 'utf8').replace(/\r/g, '');
 const chapters = fs.readFileSync(path.join(root, MAP), 'utf8').replace(/\r/g, '');
 const errors = [];
@@ -64,7 +70,7 @@ function parseStep(part, key) {
     picked.forEach((s) => { if (used.has(s.head)) fail(`${where}: หัวข้อ "${s.head}" อยู่ในหลายบท (${used.get(s.head)}, ${c.n})`); used.set(s.head, c.n); });
     const md = picked.map((s) => {
       // ประโยคสำรองเมื่อเงินเหลือ ≤ 0 → บล็อก "> ข้อความในเครื่องหมายคำพูด"
-      const body2 = s.md.replace(/^>\s*ประโยคสำรอง[^:]*:\s*"(.+)"\s*$/m, '> $1');
+      const body2 = s.md.replace(/^>\s*ประโยคสำรอง[^:]*:\s*"(.+)"[ \t]*$/m, '> $1');
       return picked.length > 1 ? `### ${s.head}\n\n${body2}` : body2;
     }).join('\n\n');
     return { n: c.n, title: c.title, cover: c.cover, md };
@@ -79,41 +85,119 @@ function parseStep(part, key) {
   return { intro, summary, quiz, chapters: chs, more, tryIt };
 }
 
-const levels = [];
+/* ---------- 3) บทปิดท้าย (จากเอกสาร v2 · ไม่เปลี่ยน) ---------- */
 let final = null;
 for (const p of parts) {
-  if (SKIP.test(p.head)) continue;
-  const m = p.head.match(/^ขั้น (\d+) · (.+)$/);
-  if (m) { const r = parseStep(p, m[1]); levels.push({ n: +m[1], title: m[2].trim(), intro: r.intro, chapters: r.chapters, summary: r.summary, quiz: r.quiz, more: r.more, tryIt: r.tryIt }); continue; }
   const f = p.head.match(/^บทปิดท้าย · (.+)$/);
-  if (f) { const r = parseStep(p, 'final'); final = { title: f[1].trim(), intro: r.intro, chapters: r.chapters, test: r.quiz }; continue; }
-  if (!/^ห้องเรียนของฉัน/.test(p.head)) fail(`ส่วน "## ${p.head}" ไม่รู้จัก`);
+  if (f) { const r = parseStep(p, 'final'); final = { title: f[1].trim(), intro: r.intro, chapters: r.chapters, test: r.quiz }; }
 }
 
-/* ---------- 3) ตรวจโครงสร้าง ---------- */
-if (levels.length !== 8 || levels.some((L, i) => L.n !== i + 1)) fail(`ต้องมีขั้น 1–8 ครบ (เจอ ${levels.map((L) => L.n).join(',')})`);
-for (const L of levels) {
-  if (L.quiz.length !== 3) fail(`ขั้น ${L.n}: ควิซต้องมี 3 ข้อ (เจอ ${L.quiz.length})`);
-  if (!/เรื่องของ\{ชื่อ\}/.test(L.intro)) fail(`ขั้น ${L.n}: ไม่เจอย่อหน้า "เรื่องของ{ชื่อ}"`);
-  if (!L.summary) fail(`ขั้น ${L.n}: ไม่มีสรุปจำง่าย`);
-  if (!L.tryIt) fail(`ขั้น ${L.n}: ไม่มี "ลองจริงในแอป"`);
-  for (const n of L.more) if (!fs.readdirSync(path.join(root, 'knowledge')).some((f) => f.startsWith(n + '-'))) fail(`ขั้น ${L.n}: อ่านเพิ่ม ${n} ไม่มีไฟล์ใน knowledge/`);
+/* ---------- 4) หลักสูตร 8 ขั้น 32 บท (เอกสาร v4) ---------- */
+const SECTIONS = { 'เปิดบทเรียน': 'introduction', 'หลักการสำคัญ': 'keyConcepts', 'ตัวอย่างสถานการณ์': 'examples', 'ข้อควรระวัง': 'precautions', 'สรุปท้ายบท': 'summary', 'ทดสอบความเข้าใจ': 'quiz', 'บทถัดไป': 'nextText' };
+const STEP_META = { 'คำอธิบาย': 'description', 'ระดับความเสี่ยง': 'risk', 'หมายเหตุตรวจสอบ': 'note', 'ความยาก': 'difficulty', 'เป้าหมายการเรียนรู้': 'goal', 'อ่านเพิ่ม': 'more', 'ลองจริงในแอป': 'tryIt' };
+const LESSON_META = { 'คำอธิบาย': 'description', 'จุดประสงค์': 'learningObjectives', 'ความยาก': 'difficulty', 'ปก': 'cover' };
+const DIFF = ['เริ่มต้น', 'ปานกลาง', 'ขั้นสูงขึ้น'];
+const PH_OK = /\{(ชื่อ|รายได้|รายจ่าย|ผ่อน|เหลือ|ออม10|สำรอง3)\}/g;
+const fallback = (md) => md.replace(/^>\s*ประโยคสำรอง[^:]*:\s*"(.+)"[ \t]*$/gm, '> $1');
+function meta(lines, MAP2, where) {
+  const o = {};
+  for (const l of lines) {
+    const m = l.match(/^- ([^:]+):\s*(.*)$/);
+    if (!m) { if (l.trim()) fail(`${where}: บรรทัดข้อมูลอ่านไม่ได้ → ${l.slice(0, 60)}`); continue; }
+    const k = MAP2[m[1].trim()]; if (!k) { fail(`${where}: ไม่รู้จักข้อมูล "${m[1]}"`); continue; }
+    o[k] = m[2].trim();
+  }
+  return o;
 }
+function parseLessonQuiz(md, where) {
+  const qs = []; let q = null;
+  for (const l of md.split('\n').map((x) => x.trim()).filter(Boolean)) {
+    let m;
+    if ((m = l.match(/^\d+\.\s+(.+)$/))) { q = { q: m[1], options: [], answer: '', explain: '' }; qs.push(q); continue; }
+    if (!q) { fail(`${where}: ข้อความก่อนข้อแรก → ${l.slice(0, 40)}`); continue; }
+    if ((m = l.match(/^([กขคง])\)\s+(.+)$/))) { q.options.push([m[1], m[2]]); continue; }
+    if ((m = l.match(/^เฉลย:\s*([กขคง])$/))) { q.answer = m[1]; continue; }
+    if ((m = l.match(/^อธิบาย:\s*(.+)$/))) { q.explain = m[1]; continue; }
+    fail(`${where}: อ่านบรรทัดแบบทดสอบไม่ได้ → ${l.slice(0, 50)}`);
+  }
+  qs.forEach((x, i) => {
+    if (x.options.map(([k]) => k).join('') !== 'กขคง') fail(`${where} ข้อ ${i + 1}: ต้องมีตัวเลือก ก ข ค ง ครบ 4 ข้อ`);
+    if (!x.answer || !x.options.some(([k]) => k === x.answer)) fail(`${where} ข้อ ${i + 1}: ไม่มีเฉลยหรือเฉลยไม่อยู่ในตัวเลือก`);
+    if (!x.explain) fail(`${where} ข้อ ${i + 1}: ไม่มีคำอธิบาย`);
+  });
+  if (qs.length < 3 || qs.length > 5) fail(`${where}: แบบทดสอบต้องมี 3–5 ข้อ (เจอ ${qs.length})`);
+  return qs;
+}
+const readMinutes = (chars) => Math.min(CR.read_min_max, Math.max(CR.read_min_min, Math.ceil(chars / CR.read_chars_per_min)));
+const textLen = (s) => s.replace(/[*#>|`\-]/g, '').replace(/\s+/g, ' ').length;
+
+const levels = [];
+for (const blk of course.split(/^## /m).slice(1)) {
+  const nl = blk.indexOf('\n'), head = blk.slice(0, nl).trim(), body = blk.slice(nl + 1);
+  const hm = head.match(/^ขั้น (\d+) · (.+)$/); if (!hm) { fail(`${COURSE}: ส่วน "## ${head}" ไม่รู้จัก`); continue; }
+  const n = +hm[1], where = `ขั้น ${n}`, chunks = body.split(/^### /m);
+  const sm = meta(chunks.shift().trim().split('\n'), STEP_META, where);
+  for (const k of ['description', 'risk', 'difficulty', 'goal', 'tryIt']) if (!sm[k]) fail(`${where}: ไม่มี ${k}`);
+  if (sm.difficulty && !DIFF.includes(sm.difficulty)) fail(`${where}: ความยาก "${sm.difficulty}" ไม่อยู่ใน ${DIFF.join('/')}`);
+  const more = (sm.more || '').split('·').map((x) => x.trim()).filter(Boolean);
+  for (const f of more) if (!/^\d{2}$/.test(f) || !fs.readdirSync(path.join(root, 'knowledge')).some((x) => x.startsWith(f + '-'))) fail(`${where}: อ่านเพิ่ม ${f} ไม่มีไฟล์ใน knowledge/`);
+  const lessons = chunks.map((c) => {
+    const i = c.indexOf('\n'), lh = c.slice(0, i).trim().match(/^บทที่ (\d+) · (.+)$/), rest = c.slice(i + 1);
+    if (!lh) { fail(`${where}: หัวบทอ่านไม่ได้ → ${c.slice(0, 40)}`); return null; }
+    const ln = +lh[1], lw = `ขั้น ${n} บทที่ ${ln}`, secs = rest.split(/^#### /m);
+    const lm = meta(secs.shift().trim().split('\n'), LESSON_META, lw);
+    for (const k of Object.values(LESSON_META)) if (!lm[k]) fail(`${lw}: ไม่มี ${k}`);
+    if (lm.difficulty && !DIFF.includes(lm.difficulty)) fail(`${lw}: ความยาก "${lm.difficulty}" ไม่ถูกต้อง`);
+    const cv = (lm.cover || '').split('|').map((x) => x.trim());
+    if (cv.length !== 4 || cv.some((x) => !x)) fail(`${lw}: ปกต้องมี 4 ส่วน (บรรทัด 1 | บรรทัด 2 | คำโปรย | ไอคอน)`);
+    const objectives = (lm.learningObjectives || '').split('|').map((x) => x.trim()).filter(Boolean);
+    if (objectives.length < 1) fail(`${lw}: ไม่มีจุดประสงค์`);
+    const L = { id: `s${n}-l${ln}`, stepId: `s${n}`, stepNumber: n, lessonNumber: ln, n: ln, title: lh[2].trim(), description: lm.description || '', learningObjectives: objectives,
+      difficulty: lm.difficulty || '', cover: { l1: cv[0], l2: cv[1], sub: cv[2], icon: cv[3] } };
+    const seen = [];
+    for (const s of secs) {
+      const j = s.indexOf('\n'), name = s.slice(0, j).trim(), md = s.slice(j + 1).trim(), key = SECTIONS[name];
+      if (!key) { fail(`${lw}: ไม่รู้จักหัวข้อ "#### ${name}"`); continue; }
+      if (seen.includes(key)) fail(`${lw}: หัวข้อ "${name}" ซ้ำ`); seen.push(key);
+      if (!md) fail(`${lw}: หัวข้อ "${name}" ว่าง`);
+      if (key === 'summary') { const items = md.split('\n').filter((l) => /^\d+\.\s/.test(l)).map((l) => l.replace(/^\d+\.\s+/, '').trim()); if (items.length < 3 || items.length > 5) fail(`${lw}: สรุปท้ายบทต้องมี 3–5 ข้อ (เจอ ${items.length})`); L.summary = items; }
+      else if (key === 'quiz') L.quiz = parseLessonQuiz(md, `${lw} แบบทดสอบ`);
+      else L[key] = fallback(md);
+    }
+    for (const [name, key] of Object.entries(SECTIONS)) if (!seen.includes(key)) fail(`${lw}: ไม่มีหัวข้อ "${name}"`);
+    if (L.precautions && !/^\*\*สิ่งที่ควรจำ:\*\*/.test(L.precautions)) fail(`${lw}: ข้อควรระวังต้องเริ่มด้วย **สิ่งที่ควรจำ:** จากต้นฉบับ`);
+    const all = [L.title, L.description, ...objectives, L.introduction, L.keyConcepts, L.examples, L.precautions, ...(L.summary || []), L.nextText].join('\n');
+    for (const m of all.matchAll(/\{[^}]*\}/g)) if (!m[0].match(PH_OK)) fail(`${lw}: ตัวแทน ${m[0]} ไม่รู้จัก`);
+    L.estimatedReadingTime = readMinutes(textLen([L.introduction, L.keyConcepts, L.examples, L.precautions, ...(L.summary || [])].join(' ')));
+    return L;
+  }).filter(Boolean);
+  lessons.forEach((L, i) => { if (L.n !== i + 1) fail(`${where}: เลขบทไม่ต่อเนื่อง (${L.n})`); });
+  levels.push({ n, id: `s${n}`, title: hm[2].trim(), description: sm.description || '', risk: sm.risk || '', note: sm.note || '', difficulty: sm.difficulty || '', goal: sm.goal || '', more, tryIt: sm.tryIt || '', chapters: lessons });
+}
+// บทถัดไป: ลิงก์ไปบทต่อไปทั้งหลักสูตร · บทสุดท้าย → บทปิดท้าย
+const flat = levels.flatMap((L) => L.chapters);
+flat.forEach((L, i) => { const nx = flat[i + 1]; L.nextLesson = nx ? { id: nx.id, stepNumber: nx.stepNumber, lessonNumber: nx.lessonNumber, title: nx.title } : { id: 'final', stepNumber: 'final', lessonNumber: 1, title: final ? final.title : '' }; });
+for (const ch of final ? final.chapters : []) ch.estimatedReadingTime = readMinutes(textLen(ch.md));
+
+/* ---------- 5) ตรวจโครงสร้าง ---------- */
+const PER_STEP = [7, 4, 4, 4, 4, 4, 3, 2]; // ตามหลักสูตรต้นฉบับ (รวม 32 บท)
+if (levels.length !== 8 || levels.some((L, i) => L.n !== i + 1)) fail(`ต้องมีขั้น 1–8 ครบ (เจอ ${levels.map((L) => L.n).join(',')})`);
+levels.forEach((L, i) => { if (L.chapters.length !== PER_STEP[i]) fail(`ขั้น ${L.n}: ต้องมี ${PER_STEP[i]} บท (เจอ ${L.chapters.length})`); });
+if (flat.length !== PER_STEP.reduce((a, b) => a + b, 0)) fail(`จำนวนบทรวม ${flat.length} ไม่ใช่ 32`);
 if (!final) fail('ไม่เจอบทปิดท้าย');
 else { if (final.test.length !== 5) fail(`บทปิดท้าย: แบบทดสอบต้องมี 5 ข้อ (เจอ ${final.test.length})`); if (final.chapters.length !== 4) fail('บทปิดท้ายต้องมี 4 บท'); }
-const total = levels.reduce((a, L) => a + L.chapters.length, 0) + (final ? final.chapters.length : 0);
-if (total !== 37) fail(`จำนวนบทรวมต้องเป็น 37 (เจอ ${total})`);
 
 if (errors.length) { console.error('❌ สร้าง classroom.js ไม่ได้:\n - ' + errors.join('\n - ')); process.exit(1); }
 
-/* ---------- 4) เขียนไฟล์ ---------- */
-const head = `/* ห้องเรียนของฉัน ฉบับมือใหม่ (เรื่องของผู้ใช้เอง) · 8 ขั้นตามระดับความเสี่ยงกองทุนรวม 1–8 ของ ก.ล.ต. + บทปิดท้าย
- * ⚠️ ไฟล์นี้สร้างอัตโนมัติ ห้ามแก้ด้วยมือ · แก้เนื้อหาที่ ${SRC} และการแบ่งบท/หน้าปกที่ ${MAP}
+/* ---------- 6) เขียนไฟล์ ---------- */
+const head = `/* CashFaroh Learning · หลักสูตร 8 ขั้น 32 บท (เรียงตามระดับความเสี่ยงกองทุนรวม) + บทปิดท้าย 4 บท
+ * ⚠️ ไฟล์นี้สร้างอัตโนมัติ ห้ามแก้ด้วยมือ · แก้เนื้อหาหลักสูตรที่ ${COURSE} · บทปิดท้ายที่ ${SRC} และ ${MAP}
  *    แล้วรัน: node scripts/build-classroom.mjs
+ * แต่ละบท: id stepId stepNumber lessonNumber title description learningObjectives introduction keyConcepts examples precautions summary quiz nextLesson estimatedReadingTime difficulty
  * ตัวแทน {ชื่อ} {รายได้} {รายจ่าย} {ผ่อน} {เหลือ} {ออม10} {สำรอง3} แทนค่าในแอป (app.js → roomFill · ตัวเลขจาก engine.js)
- * ที่มาเกณฑ์: บทความ ก.ล.ต. 31 ก.ค. 2567 + ฐานความรู้ CashFaroh (more = เลขไฟล์ใน knowledge/) · ตัวเลข 10,000 บาทและ "ถ้าลด X%" เป็นตัวอย่างสมมติ */
+ * ตัวเลขในตัวอย่างมาจากเอกสารหลักสูตรต้นฉบับ · ส่วนที่ระบุ "ตัวอย่างจำลอง" เป็นสถานการณ์สมมติ ไม่ใช่ผลตอบแทนจริง */
 `;
-const data = { source: 'ก.ล.ต. "ลงทุนอย่างรู้เท่าทัน: กองทุนรวมที่มีเป็นพัน ๆ นั้นต่างกันอย่างไร?" โดย สาริกา อภิวรรธกกุล เผยแพร่ 31 ก.ค. 2567', levels, final };
+const data = { title: 'CashFaroh Learning', source: 'เอกสารหลักสูตร "เนื้อหาในหน้าลงทุนในแต่ละขั้น" (ทีม CashFaroh) · ระดับความเสี่ยงกองทุนรวม 1–8 ตามเกณฑ์ ก.ล.ต.', total: flat.length, levels, final };
 const out = head + 'window.CF_ROOM = ' + JSON.stringify(data, null, 1) + ';\n';
 if (process.argv.includes('--check')) {
   const now = fs.readFileSync(path.join(root, OUT), 'utf8');
@@ -121,4 +205,5 @@ if (process.argv.includes('--check')) {
   process.exit(now === out ? 0 : 1);
 }
 fs.writeFileSync(path.join(root, OUT), out);
-console.log(`✓ เขียน ${OUT}: ${levels.length} ขั้น · ${total} บท · ควิซ ${levels.map((L) => L.quiz.length).join('/')} · แบบทดสอบ ${final.test.length} ข้อ`);
+const rt = flat.map((L) => L.estimatedReadingTime);
+console.log(`✓ เขียน ${OUT}: ${levels.length} ขั้น · ${flat.length} บท (${levels.map((L) => L.chapters.length).join('/')}) · แบบทดสอบ ${flat.reduce((a, L) => a + L.quiz.length, 0)} ข้อ · เวลาอ่าน ${Math.min(...rt)}–${Math.max(...rt)} นาที · บทปิดท้าย ${final.chapters.length} บท + แบบทดสอบ ${final.test.length} ข้อ`);
