@@ -1024,7 +1024,7 @@ K43.push({ name: `ทุกบทครบ 8 ส่วน: ข้อมูลบ
   const v = await appView(PER.sample.data, 'discover', { room: room43({ lv: 4 }) }), noteShown = /อยู่ระหว่างตรวจสอบ/.test(v.doc.querySelector('.screen').innerText); v.done();
   const w = await appView(PER.sample.data, 'discover', { room: room43({ lv: 6, ch: 2 }) }), simShown = !!w.doc.querySelector('.room-simtag') && !!w.doc.querySelector('.room-calc'); w.done();
   K43.push({ name: `ตัวเลขจำลองติดป้าย: ต้นฉบับ "สถานการณ์จำลอง" ${simSrc} แห่ง → บทที่มีป้าย ⚠️ ตัวอย่างจำลอง ${simApp} บท (แสดงพร้อมกล่องวิธีคิด=${simShown}) · ข้อมูลที่ต้องตรวจ: ขั้น ${notes.join(',')} แสดง "อยู่ระหว่างตรวจสอบ"=${noteShown}`,
-    ok: simSrc > 0 && simApp >= simSrc && simShown && notes.join() === '3,4,6' && !noteShown && RM43.levels[3].note.includes('อยู่ระหว่างตรวจสอบ') }); }
+    ok: simSrc > 0 && simApp >= simSrc && simShown && notes.join() === '6' && !noteShown && RM43.levels[5].note.includes('อยู่ระหว่างตรวจสอบ') }); }
 { const v = await appView(PER.sample.data, 'discover', { room: room43({ unlock: 0 }) }), t = v.doc.querySelector('.screen').innerText;
   const bars = [...v.doc.querySelectorAll('.room-steps .room-step')], hs = bars.map((b) => parseInt(b.style.height)), cnt = bars.every((b, i) => b.getAttribute('aria-label').includes(`${RM43.levels[i].chapters.length} บท`)), go = v.doc.querySelector('.room .btn-green'); v.card = v.doc.querySelector('.card.room').innerText; v.done();
   K43.push({ name: `หน้ารวม "ห้องเรียนของฉัน" (UI บันได 8 แท่งสูงขึ้นตามความเสี่ยง สีไล่ขั้น 1 เขียว → ขั้น 8 แดง · ไม่แสดงเวลาอ่าน): ${bars.length} แท่ง (aria บอกจำนวนบทครบ=${cnt}) + "← เสี่ยงต่ำ / เสี่ยงสูง →" · ยังไม่เริ่ม = ไม่แสดงบรรทัดความคืบหน้า · ปุ่ม "${go && go.innerText.trim()}" ไปบทที่ 1`,
