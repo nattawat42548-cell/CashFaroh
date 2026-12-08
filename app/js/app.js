@@ -980,9 +980,15 @@
     }[w.k];
     return inputs ? `<div class="xw" data-xwid>${inputs()}<div class="xv-out" data-xout aria-live="polite">${xOut(w, v)}</div></div>` : '';
   }
-  function explainCard(topic) {
+  /** แหล่งอ้างอิงของการ์ดสรุปที่ถูกรวมเข้ากับอนิเมชั่น (ไม่ให้แหล่งอ้างอิงหาย) */
+  function kbRefs(keys) {
+    const src = keys.flatMap((k) => ((D.kbSummaries[k] || {}).sources || []).map((x) => ({ ...x, t: D.kbSummaries[k].title })));
+    return src.length ? `<details class="tiny lesson-src xp-refs" style="margin-top:8px"><summary>📚 แหล่งอ้างอิง (${src.length})</summary><ul style="margin:4px 0 0 18px;padding:0;line-height:1.6">${src.map((x) => `<li>${esc(x.name)} <a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.url.replace(/^https?:\/\//, '').slice(0, 48))}</a></li>`).join('')}</ul></details>` : '';
+  }
+  function explainCard(topic, refs = []) {
     const X = D.explainers[topic.key];
     if (!X) return '';
+    const refBox = kbRefs(refs);
     checkClip(topic.key);
     const cs = clipState[topic.key], clip = cs && cs.mp4, x = S.discover.xp && S.discover.xp.key === topic.key ? S.discover.xp : null;
     const clipBtn = clip ? `<button class="btn btn-ghost btn-sm" data-xclip="${topic.key}">🎬 ${S.discover.clip === topic.key ? 'ปิดคลิป' : 'ดูคลิป'}</button>` : '';
@@ -990,7 +996,7 @@
     if (!x) {
       const done = (S.discover.xdone || {})[topic.key];
       return `<section class="card xp xp-teaser"><div class="row" style="gap:12px"><div class="xp-play" aria-hidden="true">▶</div><div><b>เรียนแบบเคลื่อนไหว: ${esc(topic.title)}</b><div class="tiny">${X.steps.length} ขั้น · มีให้ลองเลื่อน/แตะเอง${done ? ' · ✓ ดูจบแล้ว' : ''}</div></div></div>
-        <div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap"><button class="btn btn-gold btn-sm" data-xstart="${topic.key}">▶ ${done ? 'ดูอีกครั้ง' : 'เริ่มดู'}</button>${clipBtn}</div>${clipBox}</section>`;
+        <div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap"><button class="btn btn-gold btn-sm" data-xstart="${topic.key}">▶ ${done ? 'ดูอีกครั้ง' : 'เริ่มดู'}</button>${clipBtn}</div>${clipBox}${refBox}</section>`;
     }
     const i = Math.min(x.i, X.steps.length - 1), s = X.steps[i], last = i === X.steps.length - 1;
     return `<section class="card xp" aria-label="อนิเมชั่นอธิบาย ${esc(topic.title)}">
@@ -1001,7 +1007,7 @@
       <div class="tiny muted">📚 สรุปจากคลังความรู้: ${s.src.map((n) => esc((D.kbSummaries[n] || {}).title || 'ไฟล์ ' + n)).join(' · ')}</div>
       <div class="xp-nav"><button class="btn btn-ghost btn-sm" data-xgo="${i - 1}" ${i ? '' : 'disabled'}>← ก่อนหน้า</button>${last ? `<button class="btn btn-gold btn-sm" data-xfin="${topic.key}">จบแล้ว ✓</button>` : `<button class="btn btn-gold btn-sm" data-xgo="${i + 1}">ถัดไป →</button>`}</div>
       ${last ? `<button class="link" style="margin-top:8px" data-ask="${esc(kbAskText(topic.title))}">🤖 ถาม AI ฟาโรห์เรื่องนี้ →</button>` : ''}
-      ${clipBtn ? `<div style="margin-top:8px">${clipBtn}</div>${clipBox}` : ''}
+      ${clipBtn ? `<div style="margin-top:8px">${clipBtn}</div>${clipBox}` : ''}${refBox}
     </section>`;
   }
   /* =================== CashFaroh Learning (หน้าลงทุน · ห้องเรียนของฉัน) ===================
@@ -1107,13 +1113,16 @@
   }
   /** อ่านเพิ่ม: การ์ดสรุปจากคลังความรู้ (D.kbSummaries มีแหล่งอ้างอิง) · เกิน 4 เรื่อง → 3 การ์ดแรก + "ดูเพิ่มอีก X เรื่อง" */
   function roomMore(L) {
-    if (!L.more.length) return '';
-    const P3 = C.classroom.more_preview, long = L.more.length > P3 + 1;
+    // อนิเมชั่นของขั้นนี้ + การ์ดสรุปที่อนิเมชั่นยังไม่ครอบคลุม (ไฟล์ความรู้เดียวกัน = ซ้ำ → ตัดการ์ด แล้วย้ายแหล่งอ้างอิงไปท้ายอนิเมชั่น)
+    const tops = D.explainTopics.filter((x) => x.step === L.n && D.explainers[x.key]);
+    const srcOf = (t) => D.explainers[t.key].src.filter((k) => L.more.includes(k));
+    const covered = new Set(tops.flatMap(srcOf)), more = L.more.filter((k) => !covered.has(k));
+    if (!more.length && !tops.length) return '';
+    const P3 = C.classroom.more_preview, long = more.length > P3 + 1;
     const warn = '<section class="callout protect small room-highrisk">⚠️ เรื่องต่อจากนี้ความเสี่ยงสูงมาก แสดงเพื่อความรู้เท่านั้น ไม่ใช่คำแนะนำให้ลงทุน · ควรมีเงินสำรองครบและเข้าใจความเสี่ยงก่อน</section>';
-    const hr = D.explainTopics.find((x) => x.key === 'highrisk'); // คริปโต/อนุพันธ์: อยู่หลังกล่องเตือนเสมอ
-    const cards = (list) => list.map((k) => (L.n === 8 && k === '27' ? warn + explainCard(hr) : '') + kbTopicCard(k)).join('');
-    const head = long ? L.more.slice(0, P3) : L.more, rest = long ? L.more.slice(P3) : [];
-    const xps = D.explainTopics.filter((x) => x.step === L.n && x !== hr).map(explainCard).join(''); // อนิเมชั่นอธิบายของหมวดเดิม
+    const cards = (list) => list.map((k) => kbTopicCard(k)).join('');
+    const head = long ? more.slice(0, P3) : more, rest = long ? more.slice(P3) : [];
+    const xps = tops.map((t) => (t.key === 'highrisk' ? warn : '') + explainCard(t, srcOf(t))).join(''); // คริปโต/อนุพันธ์: อยู่หลังกล่องเตือนเสมอ
     return `<h2 class="sec-title"><span class="glyph">𓏛</span>อ่านเพิ่ม <span class="tiny">จากคลังความรู้ · มีแหล่งอ้างอิง</span></h2>
       <div class="room-more">${xps}${cards(head)}${rest.length ? `<details class="room-more-rest"><summary class="btn btn-ghost btn-block">ดูเพิ่มอีก ${rest.length} เรื่อง</summary>${cards(rest)}</details>` : ''}</div>`;
   }
@@ -1263,7 +1272,7 @@
       ${readProgress('final')}
       <div class="room-chs">${F.chapters.map((ch) => chapterCard('final', ch, V)).join('')}</div>
       ${finalTest(p)}
-      ${D.explainTopics.filter((x) => x.step === 'final').map(explainCard).join('')}
+      ${D.explainTopics.filter((x) => x.step === 'final').map((t) => explainCard(t)).join('')}
       <button class="btn btn-green btn-block" data-go="ready">ไปหน้าเปิดบัญชี (ตามความสมัครใจ) →</button>
       <p class="tiny" style="margin-top:10px">* หลักคิดทั่วไปเพื่อการเรียนรู้ แอปไม่บอกว่าควรซื้อกองไหน · ระดับความเสี่ยงที่เหมาะกับคุณมาจาก Suitability Test และ Risk Lock ยังทำงานเสมอ</p>`;
   }

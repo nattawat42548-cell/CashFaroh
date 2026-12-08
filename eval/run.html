@@ -854,7 +854,16 @@ K42.push({ name: 'classroom.js สร้างจากเอกสารด้�
 K42.push({ name: `แบบทดสอบพร้อมลงทุน (D.lessonQuiz ${Dd.lessonQuiz.map((q) => q.key).join(',')}) ตรงกับบทปิดท้ายทุกข้อ + มีคำอธิบาย · ควิซเดิม q12–q16 อยู่ในแบบฝึก`,
   ok: Dd.lessonQuiz.length === CFG.quiz_total && Dd.lessonQuiz.every((q, i) => q.key === 'r' + (i + 1) && q.q === RM42.final.test[i].q && q.answer === RM42.final.test[i].answer && JSON.stringify(q.options) === JSON.stringify(RM42.final.test[i].options) && q.explain) && ['q12', 'q13', 'q14', 'q15', 'q16'].every((k) => Dd.practiceQuiz.some((q) => q.key === k)) });
 const kbFiles42 = [...new Set(RM42.levels.flatMap((L) => L.more))], missKb42 = kbFiles42.filter((n) => !realIdx.docs.some((d) => d.file.startsWith(n + '-')) || !Dd.kbSummaries[n]);
-const WANT42 = { 1: '01,02,03,04,05,07,15,16,17,18,09,32,12', 2: '', 3: '11', 4: '24', 5: '14,06', 6: '19,10,20,21,22,30,08,26,25,33,34', 7: '14', 8: '23,27,28,29' };
+const WANT42 = { 1: '01,02,03,04,05,07,15,16,17,18,09,32,12', 2: '', 3: '11', 4: '24', 5: '14,06', 6: '19,10,20,21,22,30,08,26,25,33,34', 7: '', 8: '23,27,28,29' }; // 9 ธ.ค. 2569: ขั้น 7 '14' → '' (กระจายความเสี่ยงซ้ำกับขั้น 5)
+{ const dup = [], seen = {}, refsMiss = [];
+  for (const L of RM42.levels) { const v = await appView(PER.sample.data, 'discover', { room: room42({ lv: L.n }) }), d = v.doc;
+    const kb = [...d.querySelectorAll('.room-more .kb-topic')].map((x) => x.dataset.kb), xs = [...d.querySelectorAll('.room-more [data-xstart]')].map((x) => x.dataset.xstart);
+    const cov = xs.flatMap((k) => Dd.explainers[k].src);
+    kb.forEach((k) => { if (cov.includes(k)) dup.push(`${L.n}:${k}=อนิเมชั่น`); if (seen[k]) dup.push(`${k} ขั้น ${seen[k]}+${L.n}`); seen[k] = L.n; });
+    xs.forEach((k) => { const want = Dd.explainers[k].src.filter((f) => L.more.includes(f)).length, box = [...d.querySelectorAll('.room-more .xp')].find((x) => x.querySelector(`[data-xstart="${k}"]`)); if (want && !(box && box.querySelector('.xp-refs'))) refsMiss.push(`${L.n}:${k}`); });
+    if (L.n === 8) { const w = d.querySelector('.room-more .room-highrisk'), h = d.querySelector('.room-more [data-xstart="highrisk"]'); if (!(w && h && (w.compareDocumentPosition(h) & Node.DOCUMENT_POSITION_FOLLOWING))) dup.push('8:กล่องเตือนก่อนคริปโต'); }
+    v.done(); }
+  K42.push({ name: `อ่านเพิ่ม ไม่มีเรื่องซ้ำ: การ์ดสรุปไม่ซ้ำกับอนิเมชั่นในขั้นเดียวกัน และไม่ซ้ำข้ามขั้น (ซ้ำ: ${dup.join(', ') || '-'}) · อนิเมชั่นที่รวมการ์ดไว้มีแหล่งอ้างอิงครบ (ขาด: ${refsMiss.join(', ') || '-'}) · กล่องเตือนความเสี่ยงสูงอยู่ก่อนอนิเมชั่นคริปโต`, ok: !dup.length && !refsMiss.length }); }
 K42.push({ name: `อ่านเพิ่ม ${kbFiles42.length} ไฟล์มีจริงใน knowledge/ + มีสรุป (ไม่พบ: ${missKb42.join(',') || '-'}) · เลขไฟล์ตรงตารางทุกขั้น`, ok: !missKb42.length && RM42.levels.every((L) => L.more.join() === WANT42[L.n]) });
 // แทนค่าตัวแทน: ทุกบท (มีชื่อเล่น) · ขั้น 1 ไม่มีชื่อเล่น · เงินเหลือติดลบ
 const leftBad42 = [], phBad42 = [];
