@@ -513,6 +513,20 @@
     return { pts, end: v, contributed, growth: v - contributed };
   }
 
+  /** เรื่องเล่าตลาดตกใน Simulator (มือใหม่อ่านเข้าใจ): เงินก่อนตก → หลังตก → ถ้าถือต่อและออมต่อ → ถ้าตกใจขาย
+   *  ทุกตัวเลขคำนวณด้วยสูตรเดียวกับ simulate() */
+  function crashStory({ monthly, annualReturn, years, crashPct, crashMonth = C.sim.crash_month }) {
+    const pct = Math.min(Math.max(crashPct || 0, 0), C.sim.crash_pct_range.max / 100);
+    const r = annualReturn / 12;
+    let v = 0;
+    for (let mth = 1; mth <= crashMonth; mth++) v = v * (1 + r) + monthly;
+    const before = v, after = before * (1 - pct), contributedAtCrash = monthly * crashMonth;
+    const hold = simulate({ monthly, annualReturn, years, crashPct: pct, crashMonth });
+    const band = (C.sim.crash_bands || []).find((x) => pct * 100 <= x.max) || {};
+    return { pct, before, after, lost: before - after, contributedAtCrash, sellLoss: Math.max(0, contributedAtCrash - after),
+      endHold: hold.end, contributedTotal: hold.contributed, year: Math.round(crashMonth / 12), band: band.label || '' };
+  }
+
   /** Suitability & Risk Lock: hard rule (ฝั่ง backend ต้องบังคับซ้ำ) */
   function isProductAllowed(product, p) {
     const lvl = p.riskLevel || C.default_risk_level;
@@ -842,5 +856,5 @@
   function pct(x) { return (Math.round(x * 1000) / 10).toString().replace(/\.0$/, '') + '%'; }
   function baht(x) { return (Math.round(x) || 0).toLocaleString('en-US') + ' บาท'; }
 
-  window.CF_ENGINE = { metrics, levelRules, levelGap, ruleLabel, ADEQUACY_LABEL, DRAWDOWN_LABEL, panicCompare, explainStatus, statusPlan, trinityEligibility, stressTest, lessonNumbers, lessonLevel, reserveMin, irregularTip, readinessProfile, criteria, score, status, plan, weeklyTasks, simulate, isProductAllowed, emergencyRule, quizScore, tierOf, recommendedTier, classroomOpenLevel, skipWarning, HORIZON_YEARS, pct, baht, HORIZON_LABEL, technicalLevels, simulatedChart, movingAverage, trendLine, partsIn, explainCalc, roomNumbers, roomQuizResult, lessonStatus, courseProgress, feeGap10y, tryComparePair };
+  window.CF_ENGINE = { metrics, crashStory, levelRules, levelGap, ruleLabel, ADEQUACY_LABEL, DRAWDOWN_LABEL, panicCompare, explainStatus, statusPlan, trinityEligibility, stressTest, lessonNumbers, lessonLevel, reserveMin, irregularTip, readinessProfile, criteria, score, status, plan, weeklyTasks, simulate, isProductAllowed, emergencyRule, quizScore, tierOf, recommendedTier, classroomOpenLevel, skipWarning, HORIZON_YEARS, pct, baht, HORIZON_LABEL, technicalLevels, simulatedChart, movingAverage, trendLine, partsIn, explainCalc, roomNumbers, roomQuizResult, lessonStatus, courseProgress, feeGap10y, tryComparePair };
 })();

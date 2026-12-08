@@ -1417,7 +1417,10 @@
     const drop = s.incomeDrop ? m.income * s.dropPct / 100 : 0;
     const baseMonthly = Math.max(0, baseSave - drop);
     const ann = s.ret / 100;
-    const crash = s.crash ? s.crashPct / 100 : 0;
+    const crashPctUI = Math.min(Math.max(s.crashPct, C.sim.crash_pct_range.min), C.sim.crash_pct_range.max);
+    const crash = s.crash ? crashPctUI / 100 : 0;
+    const story = s.crash ? E.crashStory({ monthly: baseMonthly + s.extra, annualReturn: ann, years: C.sim.years, crashPct: crash }) : null;
+    const bandOf = (pct) => ((C.sim.crash_bands || []).find((x) => pct <= x.max) || {}).label || '';
     const base = E.simulate({ monthly: baseMonthly, annualReturn: ann, years: C.sim.years, crashPct: crash });
     const twin = E.simulate({ monthly: baseMonthly + s.extra, annualReturn: ann, years: C.sim.years, crashPct: crash });
     const W = 340, H = 170, max = Math.max(twin.end, base.end, 1) * 1.08;
@@ -1434,14 +1437,20 @@
           <defs><linearGradient id="tw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2FE0A6" stop-opacity=".35"/><stop offset="1" stop-color="#2FE0A6" stop-opacity="0"/></linearGradient></defs>
           ${[0.25, 0.5, 0.75].map((f) => `<line x1="0" x2="${W}" y1="${H - 20 - f * (H - 30)}" y2="${H - 20 - f * (H - 30)}" stroke="#F0DDB8" stroke-dasharray="3 4"/>`).join('')}
           <line x1="0" x2="${W}" y1="${H - 20}" y2="${H - 20}" stroke="#E4C894"/>
-          ${s.crash ? `<line x1="${crashX}" x2="${crashX}" y1="10" y2="${H - 20}" stroke="#D9452F" stroke-dasharray="4 3"/><text x="${crashX + 4}" y="20" font-size="10" fill="#D9452F">ตลาดตก ${s.crashPct}%</text>` : ''}
+          ${s.crash ? `<line x1="${crashX}" x2="${crashX}" y1="10" y2="${H - 20}" stroke="#D9452F" stroke-dasharray="4 3"/><text x="${crashX + 4}" y="20" font-size="10" fill="#D9452F">ตลาดตก ${crashPctUI}%</text>` : ''}
           <polygon points="5,${H - 20} ${tp} ${W - 5},${H - 20}" fill="url(#tw)"/>
           <polyline points="${bp}" fill="none" stroke="#B8740A" stroke-width="2.5" stroke-dasharray="6 5" stroke-linejoin="round"/>
           <polyline points="${tp}" fill="none" stroke="#12A374" stroke-width="3" stroke-linejoin="round"/>
           <text x="5" y="${H - 5}" font-size="10" fill="#A88A68">วันนี้</text><text x="${W / 2 - 10}" y="${H - 5}" font-size="10" fill="#A88A68">5 ปี</text><text x="${W - 30}" y="${H - 5}" font-size="10" fill="#A88A68">10 ปี</text>
         </svg>
-        <div class="small" style="line-height:1.6">ต่างกัน <b class="pos">${b(twin.end - base.end)}</b> ${s.crash ? `ในสมมติฐานนี้ตลาดตก ${s.crashPct}% ในปีที่ 4 แล้วกลับมาให้ผลตอบแทนเฉลี่ยตามที่ตั้ง · ตลาดจริงอาจไม่ฟื้น หรือลดลงต่อได้` : `จากการออมเพิ่มเพียงเดือนละ ${fmt(s.extra)} บาท`}</div>
-        <div class="tiny" style="margin-top:4px">Twin ใส่เงินจริง ${b(twin.contributed)} · ดอกผล ${b(twin.growth)}</div>
+        ${s.crash ? `<div class="crash-story small" style="line-height:1.65">
+          ${story.before > 0 ? `<div>📉 <b>ปีที่ ${story.year} ตลาดตก ${crashPctUI}%:</b> เงินลงทุนของ Twin ลดจาก ${b(story.before)} เหลือ ${b(story.after)} (หายไป <b class="neg">${b(story.lost)}</b>)</div>
+          <div>🔁 <b>ถ้าไม่ขายและออมต่อทุกเดือน:</b> ปีที่ ${C.sim.years} จะมีประมาณ <b class="pos">${b(story.endHold)}</b> · เส้นที่ขึ้นใหม่หลังตลาดตกมาจากเงินเดิมที่เหลือ บวกเงินที่ออมเพิ่มทุกเดือน</div>
+          <div>💡 <b>ถ้าตกใจขายตอนตลาดตก:</b> ได้เงินคืน ${b(story.after)} จากที่ใส่ไป ${b(story.contributedAtCrash)}${story.sellLoss > 0 ? ` · ขาดทุนจริงทันที <b class="neg">${b(story.sellLoss)}</b>` : ''} และพลาดช่วงที่ตลาดอาจฟื้น</div>`
+          : `<div>📉 ตลาดตก ${crashPctUI}% ในปีที่ ${story.year} แต่ตอนนั้นยังไม่มีเงินลงทุน จึงยังไม่เสียหาย ลองใส่ "ออมเพิ่มต่อเดือน" เพื่อดูผล</div>`}
+          <div class="tiny" style="margin-top:4px">ตัวเลขสมมติ · ตลาดจริงอาจฟื้นช้ากว่านี้ หรือลดลงต่อได้ · ส่วนต่าง Twin กับคุณ ${b(twin.end - base.end)}</div></div>`
+        : `<div class="small" style="line-height:1.6">ต่างกัน <b class="pos">${b(twin.end - base.end)}</b> จากการออมเพิ่มเพียงเดือนละ ${fmt(s.extra)} บาท</div>
+        <div class="tiny" style="margin-top:4px">Twin ใส่เงินจริง ${b(twin.contributed)} · ดอกผล ${b(twin.growth)}</div>`}
       </section>
 
       <h2 class="sec-title">ออมเพิ่มต่อเดือน</h2>
@@ -1457,8 +1466,8 @@
       <button class="toggle inc" data-act="drop" aria-pressed="${s.incomeDrop}"><span class="small"><b>ถ้ารายได้ลดลง ${s.dropPct}%</b><br><span class="muted">รายได้หายไป ${b(m.income * s.dropPct / 100)}/เดือน → ออมได้เหลือ ${b(Math.max(0, baseSave - m.income * s.dropPct / 100))}</span></span><span class="switch"></span></button>
       ${s.incomeDrop ? `<input type="range" min="${C.sim.drop_pct_range.min}" max="${C.sim.drop_pct_range.max}" step="${C.sim.drop_pct_range.step}" value="${s.dropPct}" data-range="dropPct" aria-label="รายได้ลดลงกี่เปอร์เซ็นต์">` : ''}
       <div style="height:10px"></div>
-      <button class="toggle" data-act="crash" aria-pressed="${s.crash}"><span class="small"><b>ถ้าตลาดหุ้นลดลง ${s.crashPct}%</b><br><span class="muted">จำลองตลาดตกในปีที่ 4</span></span><span class="switch"></span></button>
-      ${s.crash ? `<input type="range" min="${C.sim.crash_pct_range.min}" max="${C.sim.crash_pct_range.max}" step="${C.sim.crash_pct_range.step}" value="${s.crashPct}" data-range="crashPct" aria-label="ตลาดตกกี่เปอร์เซ็นต์">` : ''}
+      <button class="toggle" data-act="crash" aria-pressed="${s.crash}"><span class="small"><b>ถ้าตลาดหุ้นลดลง ${crashPctUI}%</b><br><span class="muted">${s.crash ? esc(bandOf(crashPctUI)) + ' · ' : ''}จำลองตลาดตกในปีที่ 4</span></span><span class="switch"></span></button>
+      ${s.crash ? `<input type="range" min="${C.sim.crash_pct_range.min}" max="${C.sim.crash_pct_range.max}" step="${C.sim.crash_pct_range.step}" value="${crashPctUI}" data-range="crashPct" aria-label="ตลาดตกกี่เปอร์เซ็นต์">` : ''}
 
       ${stressCard(p)}
 
