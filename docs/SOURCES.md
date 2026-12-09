@@ -9,3 +9,18 @@
 | KPI +35%, Active Rate 15% → >55% | เป้าหมายที่ทีมตั้งเอง | ไม่ใช่สถิติ |
 
 หมายเหตุ: บทพูดในวิดีโอบอกว่าตัวเลข 78–88% และ 89% มาจาก ธปท. ซึ่งไม่ถูกต้อง ถ้านำไปใช้ในแอปหรือเอกสาร ให้ใช้แหล่งที่มาตามตารางนี้
+
+## เรียนรู้ผลิตภัณฑ์เบื้องต้น (Investment Learning Center) · หมวด 1 วางแผนการเงิน
+เนื้อหาเรียบเรียงโดยทีม CashFaroh จาก SET Investnow (ตลาดหลักทรัพย์แห่งประเทศไทย) · ทีมเปิดอ่าน/บันทึกหน้าเว็บเมื่อ 9 ธ.ค. 2569 · ไม่ใช้รูปหรือโลโก้ของ SET · ต้นฉบับในแอป: `docs/PRODUCT_LEARNING.md`
+
+| บท | URL | เปิดอ่าน |
+|---|---|---|
+| หน้าหมวด (คำโปรยการ์ด) | https://www.setinvestnow.com/th/financialplanning | 9 ธ.ค. 2569 (ภาพหน้าจอของทีม) |
+| fp-1 เทคนิคการวางแผนการเงินฉบับมือใหม่ | https://www.setinvestnow.com/th/financialplanning/beginners-guide | 9 ธ.ค. 2569 |
+| fp-2 เคล็ดลับการวางแผนการเงินสำหรับมนุษย์เงินเดือน | https://www.setinvestnow.com/th/financialplanning/salaryman-tips | 9 ธ.ค. 2569 17:28 (PDF ของทีม) |
+| fp-3 วางแผนสร้างเงินล้านแรก | https://www.setinvestnow.com/th/financialplanning/saving-first-million | 9 ธ.ค. 2569 17:29 (PDF ของทีม) |
+| fp-4 วางแผนเกษียณยังไง มีเงินใช้ไปทั้งชาติ | https://www.setinvestnow.com/th/financialplanning/retirement-planning | 9 ธ.ค. 2569 (สำเนาที่บันทึก 30 ต.ค. 2569) |
+| fp-5 เทคนิควางแผนภาษี ให้มีเงินเหลือเก็บ | https://www.setinvestnow.com/th/financialplanning/tax-planning-tips | 9 ธ.ค. 2569 17:30 (PDF ของทีม) |
+
+หมายเหตุ: ตัวเลขในบทตรวจด้วยการคำนวณซ้ำในเทสต์ K50 · ข้อมูลภาษีในบท fp-5 เป็นข้อมูล ณ 9 ธ.ค. 2569 (SSF ลดหย่อนได้ถึงปีภาษี 2567) ต้องตรวจกับกรมสรรพากรก่อนใช้จริง
+

@@ -581,6 +581,35 @@
    * สถานะความจำต่อคำ: 'r' จำได้ · 'l' กำลังจำ (เปิดการ์ดแล้วแต่ยังไม่ได้เลือกคำตอบ) · 'n' ยังจำไม่ได้ · ไม่มีค่า = ยังไม่เคยเรียน */
   /** สุ่มลำดับคำ (Fisher–Yates) แล้วสลับไม่ให้คำหมวดเดียวกันอยู่ติดกันเท่าที่ทำได้ · คำละ 1 ครั้งต่อรอบ
    *  ids = รายการ id · catOf(id) = หมวดของคำ · rnd = ฟังก์ชันสุ่ม 0–1 (ทดสอบส่งตัวสุ่มแบบกำหนดค่าได้) */
+  /* ======================= เรียนรู้ผลิตภัณฑ์เบื้องต้น: คำนวณซ้ำตัวอย่างในบท (ไม่ใช้ AI) ======================= */
+  /** มูลค่าในอนาคตของการออมเท่ากันทุกปี (ใส่ตอนสิ้นปี): A × ((1 + r)^n − 1) ÷ r · ปัดเป็นบาท */
+  function plcFV(A, r, n) { return Math.round(A * plcFVFactor(r, n)); }
+  function plcFVFactor(r, n) { return r ? ((1 + r) ** n - 1) / r : n; }
+  /** ภาษีเงินได้บุคคลธรรมดาแบบขั้นบันได · brackets = config.product_learning.tax_brackets */
+  function plcTax(net, brackets = C.product_learning.tax_brackets) {
+    let tax = 0, lo = 0;
+    for (const [hi, rate] of brackets) { const top = hi == null ? Infinity : hi; if (net > lo) tax += (Math.min(net, top) - lo) * rate; lo = top; }
+    return Math.round(tax);
+  }
+  /** เงินได้สุทธิของเงินเดือน = รายได้ทั้งปี − ค่าใช้จ่าย (rate ไม่เกิน cap) − ค่าลดหย่อน */
+  function plcNetIncome(income, deduct, ex = C.product_learning.salary_expense) { return income - Math.min(income * ex.rate, ex.cap) - deduct; }
+  /** คำนวณตัวอย่าง 1 รายการจาก data (op: sub · mul · div · fv · fvf · tax · netinc) → ข้อความตัวเลขแบบที่แสดงในบท */
+  function plcCalc(c) {
+    const fmt = (x, dp = 0) => Number(x).toLocaleString('en-US', { minimumFractionDigits: dp, maximumFractionDigits: dp });
+    switch (c.op) {
+      case 'sub': return fmt(c.a - c.b);
+      case 'mul': return fmt(Math.round(c.a * c.b * 100) / 100);
+      case 'div': return fmt(c.a / c.b, c.dp || 0);
+      case 'fv': return fmt(plcFV(c.A, c.r, c.n));
+      case 'fvf': return fmt(plcFVFactor(c.r, c.n), c.dp || 2);
+      case 'tax': return fmt(plcTax(c.net));
+      case 'netinc': return fmt(plcNetIncome(c.income, c.deduct));
+      default: return null;
+    }
+  }
+  /** ความคืบหน้าการอ่าน: นับเฉพาะบทที่มีอยู่จริง */
+  function plcProgress(lessonIds, read) { const done = lessonIds.filter((id) => read && read[id]).length; return { done, total: lessonIds.length, pct: lessonIds.length ? Math.round((done / lessonIds.length) * 100) : 0 }; }
+
   function vocabShuffle(ids, catOf, rnd = Math.random) {
     const a = [...new Set(ids)];
     for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
@@ -903,5 +932,5 @@
   function pct(x) { return (Math.round(x * 1000) / 10).toString().replace(/\.0$/, '') + '%'; }
   function baht(x) { return (Math.round(x) || 0).toLocaleString('en-US') + ' บาท'; }
 
-  window.CF_ENGINE = { metrics, crashStory, incomeDropStory, levelRules, levelGap, ruleLabel, ADEQUACY_LABEL, DRAWDOWN_LABEL, panicCompare, explainStatus, statusPlan, trinityEligibility, stressTest, lessonNumbers, lessonLevel, reserveMin, irregularTip, readinessProfile, criteria, score, status, plan, weeklyTasks, simulate, isProductAllowed, emergencyRule, quizScore, tierOf, recommendedTier, classroomOpenLevel, skipWarning, HORIZON_YEARS, pct, baht, HORIZON_LABEL, technicalLevels, simulatedChart, movingAverage, trendLine, partsIn, explainCalc, roomNumbers, roomQuizResult, lessonStatus, courseProgress, feeGap10y, tryComparePair, vocabShuffle, vocabCounts, vocabAnswer, vocabOpen };
+  window.CF_ENGINE = { metrics, crashStory, incomeDropStory, levelRules, levelGap, ruleLabel, ADEQUACY_LABEL, DRAWDOWN_LABEL, panicCompare, explainStatus, statusPlan, trinityEligibility, stressTest, lessonNumbers, lessonLevel, reserveMin, irregularTip, readinessProfile, criteria, score, status, plan, weeklyTasks, simulate, isProductAllowed, emergencyRule, quizScore, tierOf, recommendedTier, classroomOpenLevel, skipWarning, HORIZON_YEARS, pct, baht, HORIZON_LABEL, technicalLevels, simulatedChart, movingAverage, trendLine, partsIn, explainCalc, roomNumbers, roomQuizResult, lessonStatus, courseProgress, feeGap10y, tryComparePair, vocabShuffle, vocabCounts, vocabAnswer, vocabOpen, plcFV, plcFVFactor, plcTax, plcNetIncome, plcCalc, plcProgress };
 })();

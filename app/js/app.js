@@ -26,6 +26,8 @@
     // Flashcard คำศัพท์: st = สถานะความจำต่อคำ { id: r จำได้ / l กำลังจำ / n ยังจำไม่ได้ } (ใช้ร่วมทุกโหมด) · sess = รอบที่ค้าง { all | c1..c12 | review }
     // hist = ประวัติรอบที่เรียนจบ (ล่าสุดก่อน ไม่เกิน config.flashcard.hist_max) · view/cur/statCat = หน้าที่เปิดอยู่
     vocab: { st: {}, sess: {}, hist: [], view: 'home', cur: null, statCat: null },
+    // เรียนรู้ผลิตภัณฑ์เบื้องต้น: read = { id บท: เวลาที่อ่านจบ } · cat/lesson = ชั้นที่เปิดอยู่ (null = การ์ดหมวดในหน้าลงทุน)
+    plc: { read: {}, cat: null, lesson: null },
     nickname: '', nickSkip: false, // ชื่อเล่นในห้องเรียน (ไม่บังคับ) · เก็บในเครื่องเท่านั้น ไม่ส่งให้ AI หรือทรีนีตี้
     migr: {}, // ธงย้ายข้อมูลครั้งเดียว
     ai: { url: '', token: '', provider: 'search', shareFacts: false },
@@ -45,6 +47,10 @@
   Object.keys(S.room.quiz || {}).forEach((n) => { if (!S.room.quiz[n] || typeof S.room.quiz[n] !== 'object') delete S.room.quiz[n]; });
   S.nickname = typeof S.nickname === 'string' ? S.nickname.slice(0, C.classroom.nickname_max) : '';
   S.migr = S.migr || {};
+  S.plc = Object.assign(defaults().plc, S.plc || {});
+  { const P0 = window.CF_PLC, okL = (id) => P0.lessons.some((l) => l.id === id), okC = (n) => P0.categories.some((c) => c.n === +n && c.ready);
+    S.plc.read = Object.fromEntries(Object.entries(S.plc.read || {}).filter(([k]) => okL(k)));
+    if (!okC(S.plc.cat)) S.plc.cat = null; if (!okL(S.plc.lesson)) S.plc.lesson = null; }
   S.vocab = Object.assign(defaults().vocab, S.vocab || {});
   { const ok = new Set((window.CF_VOCAB.terms || []).map((t) => t.id)); // ล้างข้อมูลที่ไม่ตรงกับคลังคำปัจจุบัน
     S.vocab.st = Object.fromEntries(Object.entries(S.vocab.st || {}).filter(([k, v]) => ok.has(k) && ['r', 'l', 'n'].includes(v)));
@@ -1339,6 +1345,8 @@
     const list = D.funds.filter((f) => t === 'all' || f.type === t);
     const cmp = S.discover.compare;
     const topic = D.investTopics.find((x) => x.key === S.discover.cat && !x.go); // หมวดที่ไม่มีแล้ว (เช่น ค้นคำศัพท์เดิม) → หน้าลงทุน
+    if (!topic && S.plc.lesson && plcLesson(S.plc.lesson)) return plcLessonPage(plcLesson(S.plc.lesson));
+    if (!topic && S.plc.cat && plcCat(S.plc.cat)) return plcCatPage(S.plc.cat);
     if (!topic && S.room.lv != null) {
       if (S.room.lv === 'final') return S.room.ch ? roomReader(p, 'final', S.room.ch) : roomFinal(p);
       const n = +S.room.lv;
@@ -1357,6 +1365,7 @@
       <h2 class="sec-title"><span class="glyph">𓉐</span>เครื่องมือ <span class="tiny">ใช้หลังเรียน · เปิดดูได้ทุกเมื่อ</span></h2>
       <section class="card invest-grid-card" aria-label="เครื่องมือ"><div class="invest-grid">${D.investTopics.map((x) => x.go ? `<button class="invest-tile fc-tile" data-go="${x.go}"><span class="ic">${x.icon}</span><b>${esc(x.title)}</b><span class="tiny">${esc(x.sub)} ${window.CF_VOCAB.total} คำ</span></button>` : `<button class="invest-tile" data-dcat="${x.key}"><span class="ic">${x.icon}</span><b>${esc(x.title)}</b><span class="tiny">${esc(x.sub)}</span></button>`).join('')}</div>
         <p class="tiny" style="margin:12px 0 0">📚 ความรู้รายหมวดเดิม (หุ้นไทย ตราสารหนี้ ETF ต่างประเทศ ภาษี คริปโต เปิดบัญชี) ย้ายไปอยู่ใน "อ่านเพิ่ม" ของแต่ละขั้นในห้องเรียนแล้ว</p></section>
+      ${plcHome()}
       ${footer}`;
     }
     const kbCards = topic.kb.map(kbTopicCard).join('');
@@ -1816,6 +1825,149 @@
   }
   function openSheet(s) { sheetState.open = s; render(); }
 
+  /* =================== เรียนรู้ผลิตภัณฑ์เบื้องต้น (Investment Learning Center · CF_PLC) ===================
+   * ต้นฉบับ docs/PRODUCT_LEARNING.md → scripts/build-product-learning.mjs → app/js/productlearn.js
+   * 3 ชั้น: การ์ดหมวด (ในหน้าลงทุน) → รายการบทในหมวด → หน้าอ่านบท 7 ส่วน · S.plc = { read, cat, lesson }
+   * ปุ่มย้อนกลับของเบราว์เซอร์/มือถือ: ทุกครั้งที่เปลี่ยนชั้นจะ pushState({ plc }) แล้ว popstate พากลับทีละชั้น
+   * การอ่านบทชุดนี้ไม่เพิ่มคะแนน ไม่ปลดล็อกอะไร และไม่มีปุ่มพาไปซื้อหรือเปิดบัญชี */
+  const PLC = window.CF_PLC;
+  let plcQ = ''; // คำค้นหาบนชั้น 1 (ไม่บันทึก)
+  const plcCat = (n) => PLC.categories.find((c) => c.n === +n);
+  const plcLesson = (id) => PLC.lessons.find((l) => l.id === id);
+  const plcOfCat = (n) => PLC.lessons.filter((l) => l.cat === +n);
+  const plcProg = (ls) => E.plcProgress(ls.map((l) => l.id), S.plc.read);
+  const plcNorm = (s) => String(s || '').toLowerCase().replace(/\s+/g, ' ').trim();
+  /** ข้อความในบท: **ตัวหนา** · `[ป้าย]` → chip · `โค้ด` · ขึ้นบรรทัดใหม่ · ลิงก์ https */
+  function plcInline(text) {
+    return esc(text)
+      .replace(/`\[(CashFaroh อธิบายเพิ่ม)\]`/g, '<span class="plc-chip gray">$1</span>')
+      .replace(/`\[(ข้อมูลเปลี่ยนตามปีภาษี)\]`/g, '<span class="plc-chip coral">$1</span>')
+      .replace(/`([^`]+)`/g, '<code>$1</code>')
+      .replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')
+      .replace(/(https:\/\/[^\s<]+[^\s<.,)])/g, '<a href="$1" target="_blank" rel="noopener">$1</a>')
+      .replace(/\n/g, '<br>');
+  }
+  /** สูตร: ส่วน "(ตัวตั้ง) ÷ (ตัวหาร)" ท้ายสูตรแสดงเป็นเศษส่วนด้วย CSS · ^n เป็นตัวยก */
+  function plcFormula(expr) {
+    const sup = (s) => esc(s).replace(/\^([A-Za-z0-9]+)/g, '<sup>$1</sup>');
+    const eq = expr.indexOf(' = '); if (eq < 0) return `<div class="plc-fx">${sup(expr)}</div>`;
+    const lhs = expr.slice(0, eq), rhs = expr.slice(eq + 3);
+    const m = rhs.match(/^(.*?)\(((?:[^()]|\([^()]*\))*)\)\s*÷\s*\(([^()]*)\)\s*$/);
+    const right = m ? `${m[1] ? `<span>${sup(m[1].trim())}</span> ` : ''}<span class="plc-frac" role="math" aria-label="${esc(m[2])} หารด้วย ${esc(m[3])}"><span class="num">${sup(m[2])}</span><span class="den">${sup(m[3])}</span></span>` : `<span>${sup(rhs)}</span>`;
+    return `<div class="plc-fx"><span class="plc-lhs">${sup(lhs)}</span><span class="plc-eq">=</span>${right}</div>`;
+  }
+  /** คำในกล่องศัพท์ที่มีใน Flashcard (CF_VOCAB) → ใช้นิยามเดียวกับ Flashcard */
+  const plcVocabKey = (s) => plcNorm(s).replace(/s$/, '');
+  const PLC_VMAP = (() => { const m = {}; (window.CF_VOCAB.terms || []).forEach((t) => t.en.split(/\s*\/\s*|\s+vs\.?\s+/).forEach((x) => { if (x.trim()) m[plcVocabKey(x.replace(/\.$/, ''))] = t; })); return m; })();
+  const plcVocabOf = (term) => [term.en, term.th, term.label].map((x) => PLC_VMAP[plcVocabKey(x)]).find(Boolean) || null;
+  function plcBlock(b) {
+    switch (b.t) {
+      case 'p': return `<p>${plcInline(b.text)}</p>`;
+      case 'ul': return `<ul class="plc-ul">${b.items.map((x) => `<li>${plcInline(x)}</li>`).join('')}</ul>`;
+      case 'ol': return `<ol class="plc-ol">${b.items.map((x) => `<li>${plcInline(x.text)}${x.sub.length ? `<ul class="plc-ul">${x.sub.map((s) => `<li>${plcInline(s)}</li>`).join('')}</ul>` : ''}</li>`).join('')}</ol>`;
+      case 'table': return `<div class="plc-tbl" tabindex="0" role="region" aria-label="ตาราง"><table><thead><tr>${b.head.map((h) => `<th>${plcInline(h)}</th>`).join('')}</tr></thead><tbody>${b.rows.map((r) => `<tr>${r.map((c) => `<td>${plcInline(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+      case 'formula': return `<div class="plc-formula"><div class="plc-fl">สูตร</div>${plcFormula(b.expr)}${b.body.map(plcBlock).join('')}</div>`;
+      case 'warn': return `<div class="plc-warn" role="note"><b class="plc-wi" aria-hidden="true">⚠️</b><div>${plcInline(b.text)}</div></div>`;
+      case 'jargon': return `<div class="plc-jargon"><div class="plc-jh">📖 Jargon Buster · ศัพท์ในบทนี้</div><dl>${b.terms.map((t) => { const v = plcVocabOf(t);
+        return `<div class="plc-term"><dt>${esc(t.label)}</dt><dd>${v ? `${esc(v.th)}: ${esc(v.desc)} <span class="plc-same tiny">นิยามเดียวกับ Flashcard</span> <button class="link" data-plc="vocab" data-cat="${v.cat}">🃏 ฝึกคำนี้ใน Flashcard</button>` : plcInline(t.def)}</dd></div>`; }).join('')}</dl></div>`;
+      default: return '';
+    }
+  }
+  /** ไปชั้นใหม่ + เพิ่มประวัติให้ปุ่มย้อนกลับของเบราว์เซอร์/มือถือย้อนทีละชั้น */
+  function plcNav(cat, lesson) {
+    if (!(history.state && history.state.plc)) history.replaceState({ plc: { cat: S.plc.cat, lesson: S.plc.lesson } }, '', '#discover');
+    S.plc.cat = cat; S.plc.lesson = lesson; save();
+    history.pushState({ plc: { cat, lesson } }, '', '#discover');
+    if (route !== 'discover') { route = 'discover'; }
+    renderedRoute = null; render(); setScrollNow(0);
+  }
+  window.addEventListener('popstate', (e) => {
+    const st = e.state && e.state.plc; if (!st || !S.onboarded) return;
+    S.plc.cat = st.cat && plcCat(st.cat) && plcCat(st.cat).ready ? st.cat : null; S.plc.lesson = st.lesson && plcLesson(st.lesson) ? st.lesson : null; save();
+    route = 'discover'; renderedRoute = null; render(); setScrollNow(0);
+  });
+  function plcMarkRead(id) { if (!plcLesson(id) || S.plc.read[id]) return; S.plc.read[id] = Date.now(); save(); }
+  /** ชั้น 1 (อยู่ในหน้าลงทุน): ความคืบหน้ารวม · ค้นหา · การ์ด 10 หมวด */
+  function plcHome() {
+    const pr = plcProg(PLC.lessons);
+    return `<h2 class="sec-title" id="plc"><span class="glyph">𓏛</span>📚 เรียนรู้ผลิตภัณฑ์เบื้องต้น <span class="tiny">อ่านเองตามสะดวก</span></h2>
+    <section class="card plc-top">
+      <div class="row between small"><span>อ่านแล้ว <b>${pr.done}</b> จาก ${pr.total} บท</span><b class="num">${pr.pct}%</b></div>
+      <div class="progress-mini" role="progressbar" aria-valuemin="0" aria-valuemax="${pr.total}" aria-valuenow="${pr.done}" aria-label="อ่านแล้ว ${pr.done} จาก ${pr.total} บท"><i style="width:${pr.pct}%"></i></div>
+      <label class="plc-search"><span aria-hidden="true">🔍</span><input type="search" data-plcq value="${esc(plcQ)}" placeholder="ค้นหาบท หมวด หรือคำศัพท์" aria-label="ค้นหาบทเรียน หมวด หรือคำศัพท์"></label>
+      <div class="plc-results" aria-live="polite">${plcResults(plcQ)}</div>
+    </section>
+    <div class="plc-cats" role="list">${PLC.categories.map((c) => { const ls = plcOfCat(c.n), cp = plcProg(ls);
+      const inner = `<span class="plc-ic" aria-hidden="true">${c.icon}</span><b>${esc(c.name)}</b><span class="plc-desc">${esc(c.desc)}</span>`;
+      return c.ready ? `<button role="listitem" class="plc-cat" data-plc="cat" data-cat="${c.n}">${inner}<span class="tiny plc-cp">อ่านแล้ว ${cp.done}/${cp.total} บท</span><span class="progress-mini"><i style="width:${cp.pct}%"></i></span></button>`
+        : `<div role="listitem" class="plc-cat off" aria-disabled="true" aria-label="${esc(c.name)} กำลังจัดทำ">${inner}<span class="plc-chip gray">กำลังจัดทำ</span></div>`; }).join('')}</div>
+    <p class="tiny" style="margin:10px 0 0">${esc(PLC.credit)} · เนื้อหาเพื่อการศึกษา ไม่ใช่คำแนะนำการลงทุนเฉพาะบุคคล · การอ่านไม่นับคะแนนความพร้อม</p>`;
+  }
+  /** ผลค้นหา: ชื่อบท · ชื่อหมวด · คำในกล่องศัพท์ (ไทย/อังกฤษ ไม่สนตัวพิมพ์) */
+  function plcResults(q) {
+    const k = plcNorm(q); if (!k) return '';
+    const hit = PLC.lessons.filter((l) => plcNorm([l.title, plcCat(l.cat).name, ...l.terms.flatMap((t) => [t.label, t.th, t.en])].join(' | ')).includes(k));
+    const soon = PLC.categories.filter((c) => !c.ready && plcNorm(c.name + ' ' + c.desc).includes(k));
+    if (!hit.length && !soon.length) return `<p class="small plc-none">ไม่พบบทที่ตรงกับ "${esc(q)}"</p>`;
+    return `<p class="tiny" style="margin:8px 0 4px">พบ ${hit.length} บท</p>${hit.map((l) => `<button class="plc-row" data-plc="lesson" data-id="${l.id}"><span class="plc-rn">${l.no}</span><span class="plc-rt"><b>${esc(l.title)}</b><span class="tiny">${plcCat(l.cat).icon} ${esc(plcCat(l.cat).name)} · อ่านประมาณ ${l.minutes} นาที</span></span>${S.plc.read[l.id] ? '<span class="plc-ok" aria-label="อ่านแล้ว">✓</span>' : ''}<span class="plc-chev" aria-hidden="true">›</span></button>`).join('')}
+      ${soon.map((c) => `<div class="plc-row off"><span class="plc-rn">${c.icon}</span><span class="plc-rt"><b>หมวด ${esc(c.name)}</b><span class="tiny">กำลังจัดทำ</span></span></div>`).join('')}`;
+  }
+  /** ชั้น 2: รายการบทในหมวด */
+  function plcCatPage(n) {
+    const c = plcCat(n), ls = plcOfCat(n), pr = plcProg(ls);
+    return `${hero({ eyebrow: `เรียนรู้ผลิตภัณฑ์เบื้องต้น · หมวด ${c.n}`, title: `${c.icon} ${esc(c.name)}`, sub: esc(c.desc) })}
+    <button class="btn btn-ghost btn-sm" style="margin:0 0 12px" data-plc="home">← กลับหมวดทั้งหมด</button>
+    <section class="card plc-top"><div class="row between small"><span>อ่านแล้ว <b>${pr.done}</b> จาก ${pr.total} บท</span><b class="num">${pr.pct}%</b></div>
+      <div class="progress-mini"><i style="width:${pr.pct}%"></i></div></section>
+    <div class="plc-list">${ls.map((l) => `<button class="plc-row" data-plc="lesson" data-id="${l.id}"><span class="plc-rn">${l.no}</span><span class="plc-rt"><b>${esc(l.title)}</b><span class="tiny">อ่านประมาณ ${l.minutes} นาที${l.taxYear ? ' · ข้อมูลเปลี่ยนตามปีภาษี' : ''}</span></span>${S.plc.read[l.id] ? '<span class="plc-ok" aria-label="อ่านแล้ว">✓</span>' : ''}<span class="plc-chev" aria-hidden="true">›</span></button>`).join('')}</div>
+    <p class="tiny" style="margin-top:12px">${esc(PLC.credit)} · เนื้อหาเพื่อการศึกษา ไม่ใช่คำแนะนำการลงทุนเฉพาะบุคคล</p>`;
+  }
+  /** ชั้น 3: หน้าอ่านบท (แหล่งที่มา → ส่วน 1–7 → อ่านจบแล้ว → บทถัดไป/บทที่เกี่ยวข้อง → ข้อความท้ายบท) */
+  function plcLessonPage(L) {
+    const c = plcCat(L.cat), ls = plcOfCat(L.cat), next = ls[ls.indexOf(L) + 1], read = !!S.plc.read[L.id];
+    const SEC = [['intro', 'บทนำ'], ['concepts', 'หลักการสำคัญ'], ['how', 'วิธีการทำงาน'], ['formulas', 'สูตรและตัวอย่างคำนวณ'], ['consider', 'สิ่งที่ควรรู้ก่อนตัดสินใจ'], ['takeaways', 'สรุปสิ่งที่ควรจำ']];
+    const secs = SEC.filter(([k]) => L.sections[k]).map(([k, def], i) => `<section class="card plc-sec" data-sec="${k}"${k === 'takeaways' ? ` data-plcread="${L.id}"` : ''}>
+        <h2><span class="plc-no">${i + 1}</span>${esc(L.heads[k] || def)}</h2>${L.sections[k].map(plcBlock).join('')}</section>`).join('');
+    const refs = `<section class="card plc-sec" data-sec="refs"><h2><span class="plc-no">${SEC.filter(([k]) => L.sections[k]).length + 1}</span>แหล่งอ้างอิง</h2>
+        <ul class="plc-ul">${L.refs.map((r) => `<li>${esc(r.by)}. "${esc(r.title)}" <a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.url)}</a> (เปิดอ่าน ${esc(r.accessed)})</li>`).join('')}</ul>
+        ${L.refNotes.map((x) => `<p class="small">${plcInline(x)}</p>`).join('')}<p class="small plc-credit">${esc(L.credit)}</p></section>`;
+    const rel = L.related.map(plcLesson).filter(Boolean).slice(0, 3);
+    return `${hero({ eyebrow: `หมวด ${c.n} · ${esc(c.name)} · บทที่ ${L.no}`, title: esc(L.title), sub: `อ่านประมาณ ${L.minutes} นาที` })}
+    <button class="btn btn-ghost btn-sm" style="margin:0 0 10px" data-plc="cat" data-cat="${c.n}">← กลับหมวด${esc(c.name)}</button>
+    <div class="plc-tags">${L.taxYear ? '<span class="plc-chip coral">ข้อมูลเปลี่ยนตามปีภาษี</span>' : ''}${read ? '<span class="plc-chip mint">✓ อ่านแล้ว</span>' : ''}</div>
+    <section class="callout small plc-src"><b>ข้อมูลแหล่งที่มา</b><br>${L.source.map(plcInline).join('<br>')}</section>
+    ${L.pre.map(plcBlock).join('')}
+    ${secs}${refs}
+    <div class="plc-done" data-plcdone>${read ? '<span class="plc-chip mint">✓ อ่านบทนี้แล้ว</span>' : `<button class="btn btn-green btn-block" data-plc="done" data-id="${L.id}">อ่านจบแล้ว ✓</button>`}</div>
+    <div class="grid2 plc-nav"><button class="btn btn-ghost" data-plc="cat" data-cat="${c.n}">← กลับหมวด${esc(c.name)}</button>${next ? `<button class="btn btn-gold" data-plc="lesson" data-id="${next.id}">บทถัดไป →</button>` : `<button class="btn btn-gold" data-plc="home">หมวดทั้งหมด →</button>`}</div>
+    ${rel.length ? `<h2 class="sec-title"><span class="glyph">𓏛</span>บทที่เกี่ยวข้อง</h2><div class="plc-list">${rel.map((r) => `<button class="plc-row" data-plc="lesson" data-id="${r.id}"><span class="plc-rn">${r.no}</span><span class="plc-rt"><b>${esc(r.title)}</b><span class="tiny">อ่านประมาณ ${r.minutes} นาที</span></span>${S.plc.read[r.id] ? '<span class="plc-ok" aria-label="อ่านแล้ว">✓</span>' : ''}<span class="plc-chev" aria-hidden="true">›</span></button>`).join('')}</div>` : ''}
+    <section class="callout small plc-foot" role="note">${esc(L.footer)}</section>`;
+  }
+  /** บันทึก "อ่านแล้ว" เมื่อเลื่อนถึงส่วน "สรุปสิ่งที่ควรจำ" */
+  function watchPlcRead() {
+    const el = $app.querySelector('[data-plcread]'), sc = $app.querySelector('.screen');
+    if (!el || !sc || !('IntersectionObserver' in window) || S.plc.read[el.dataset.plcread]) return;
+    const io = new IntersectionObserver((es) => {
+      if (!es.some((x) => x.isIntersecting)) return;
+      io.disconnect(); plcMarkRead(el.dataset.plcread); plcShowRead();
+    }, { root: sc });
+    io.observe(el);
+  }
+  function plcShowRead() {
+    const box = $app.querySelector('[data-plcdone]'); if (box) box.innerHTML = '<span class="plc-chip mint">✓ อ่านบทนี้แล้ว</span>';
+    const tags = $app.querySelector('.plc-tags'); if (tags && !tags.querySelector('.mint')) tags.insertAdjacentHTML('beforeend', '<span class="plc-chip mint">✓ อ่านแล้ว</span>');
+  }
+  function plcAct(d) {
+    switch (d.plc) {
+      case 'cat': return plcCat(d.cat) && plcCat(d.cat).ready ? plcNav(+d.cat, null) : undefined;
+      case 'lesson': { const L = plcLesson(d.id); return L ? plcNav(L.cat, L.id) : undefined; }
+      case 'home': plcNav(null, null); { const h = $app.querySelector('#plc'); if (h) h.scrollIntoView(); } return undefined;
+      case 'done': plcMarkRead(d.id); plcShowRead(); return toast('บันทึกว่าอ่านบทนี้แล้ว');
+      case 'vocab': S.vocab.view = 'statcat'; S.vocab.statCat = +d.cat; save(); return go('vocab');
+      default: return undefined;
+    }
+  }
+
   /* =================== Flashcard คำศัพท์การเงิน (CF_VOCAB · 100 คำ 12 หมวด) ===================
    * โหมดพื้นฐาน 'all' = 100 คำสุ่มสลับทุกหมวด · โหมดหมวด 'c1'..'c12' = เฉพาะหมวด สุ่มในหมวด · 'review' = ทบทวนคำที่ยังจำไม่ได้
    * สถานะความจำ S.vocab.st { id: r/l/n } ใช้ร่วมกันทุกโหมด · รอบที่ค้างอยู่ S.vocab.sess[key] กลับมาเรียนต่อได้
@@ -2044,6 +2196,7 @@
     if (y) setScrollNow(y);
     if (route === 'coach') chatRail();
     watchChapterEnd();
+    watchPlcRead();
     if (location.hash.slice(1) !== route) history.replaceState(null, '', '#' + route);
   }
 
@@ -2084,10 +2237,11 @@
   // การ์ด Flashcard เป็นปุ่มพลิก: กด Enter/เว้นวรรค ก็พลิกได้
   $app.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('.fc-card[data-fc="flip"]')) { e.preventDefault(); fcAct({ fc: 'flip' }); } });
   $app.addEventListener('click', (e) => {
-    const t = e.target.closest('[data-qwhy],[data-go],[data-act],[data-ask],[data-why],[data-jargon],[data-fund],[data-qo],[data-qm],[data-ftype],[data-extra],[data-ret],[data-persona],[data-suit],[data-lq],[data-pq],[data-lesson],[data-dcat],[data-room],[data-lqz],[data-rch],[data-cls],[data-layer],[data-cguess],[data-xstart],[data-xgo],[data-xfin],[data-xclose],[data-xclip],[data-xpick],[data-xscam],[data-fc]');
+    const t = e.target.closest('[data-qwhy],[data-go],[data-act],[data-ask],[data-why],[data-jargon],[data-fund],[data-qo],[data-qm],[data-ftype],[data-extra],[data-ret],[data-persona],[data-suit],[data-lq],[data-pq],[data-lesson],[data-dcat],[data-room],[data-lqz],[data-rch],[data-cls],[data-layer],[data-cguess],[data-xstart],[data-xgo],[data-xfin],[data-xclose],[data-xclip],[data-xpick],[data-xscam],[data-fc],[data-plc]');
     if (!t) return;
     const d = t.dataset;
     if (d.fc) return fcAct(d); // Flashcard คำศัพท์
+    if (d.plc) return plcAct(d); // เรียนรู้ผลิตภัณฑ์เบื้องต้น
     // อนิเมชั่นอธิบายในหน้าลงทุน
     if (d.xstart) { S.discover.xp = { key: d.xstart, i: 0 }; save(); keepScroll(); return xScrollTo(); }
     if (d.xgo !== undefined && S.discover.xp) { const n = D.explainers[S.discover.xp.key].steps.length; S.discover.xp.i = Math.max(0, Math.min(n - 1, +d.xgo)); save(); keepScroll(); return xScrollTo(); }
@@ -2124,7 +2278,7 @@
       return;
     }
     if (d.act === 'close-bg' && e.target !== t) return;
-    if (d.go) { sheetState.open = null; if (d.go === 'assess') startAssess(); if (d.go === 'discover') { S.discover.cat = d.gocat || null; if (d.gocat) S.room.lv = null; } return go(d.go); }
+    if (d.go) { sheetState.open = null; if (d.go === 'assess') startAssess(); if (d.go === 'discover') { S.plc.cat = null; S.plc.lesson = null; S.discover.cat = d.gocat || null; if (d.gocat) S.room.lv = null; } return go(d.go); }
     if (d.ask) { sheetState.open = null; return askCoach(d.ask); }
     if (d.why) { const i = +d.why; openWhy.has(i) ? openWhy.delete(i) : openWhy.add(i); return render(); }
     if (d.jargon) return openSheet({ type: 'jargon', key: d.jargon });
@@ -2160,7 +2314,7 @@
       if (res.done) toast(`แบบทดสอบบทที่ ${c} ได้ ${res.correct}/${ch.quiz.length} ข้อ`);
       save(); return keepScroll();
     }
-    if (d.dcat !== undefined) { S.room.lv = null; S.room.ch = null; S.room.view = null; if (d.dcat === 'funds') roomHintHidden = false; S.discover.cat = d.dcat || null; save(); renderedRoute = null; render(); const sc = document.querySelector('.screen'); if (sc) setScrollNow(0); return; } // เปลี่ยนหมวด → เริ่มบนสุด
+    if (d.dcat !== undefined) { S.plc.cat = null; S.plc.lesson = null; S.room.lv = null; S.room.ch = null; S.room.view = null; if (d.dcat === 'funds') roomHintHidden = false; S.discover.cat = d.dcat || null; save(); renderedRoute = null; render(); const sc = document.querySelector('.screen'); if (sc) setScrollNow(0); return; } // เปลี่ยนหมวด → เริ่มบนสุด
     if (d.ftype) { S.discover.type = d.ftype; save(); return render(); }
     if (d.extra) { S.sim.extra = +d.extra; save(); return keepScroll(); }
     if (d.ret) { S.sim.ret = +d.ret; save(); return keepScroll(); }
@@ -2282,6 +2436,8 @@
 
   // ช่องพิมพ์อาชีพในแบบประเมิน: เก็บค่าระหว่างพิมพ์ ไม่วาดหน้าใหม่ (ไม่ให้เคอร์เซอร์หลุด)
   $app.addEventListener('input', (e) => {
+    // ค้นหาในเรียนรู้ผลิตภัณฑ์เบื้องต้น: อัปเดตเฉพาะกล่องผลค้นหา (ไม่วาดหน้าใหม่ เคอร์เซอร์ไม่หลุด)
+    if (e.target.dataset && e.target.dataset.plcq !== undefined) { plcQ = e.target.value; const box = $app.querySelector('.plc-results'); if (box) box.innerHTML = plcResults(plcQ); return; }
     // กรอบตัวเลขจริง (ผ่อนหนี้ / เงินสำรอง): ตัวเลขเท่านั้น ไม่รับค่าติดลบ · นอกช่วงที่เลือก → ย้ายการเลือกไปช่วงที่ตรง พร้อมบอกผู้ใช้
     if (e.target.dataset && e.target.dataset.qx) {
       const k = e.target.dataset.qx, el = e.target, neg = /-/.test(el.value), digits = el.value.replace(/[^\d]/g, '').slice(0, 9);

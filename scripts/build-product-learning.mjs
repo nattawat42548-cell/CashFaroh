@@ -1,0 +1,155 @@
+// สร้าง app/js/productlearn.js (window.CF_PLC) จาก docs/PRODUCT_LEARNING.md
+// ใช้: node scripts/build-product-learning.mjs          → เขียนไฟล์
+//      node scripts/build-product-learning.mjs --check  → ตรวจว่าไฟล์ในแอปตรงกับเอกสาร (ไม่เขียน)
+// โครงข้อมูล: { credit, categories:[{n,id,icon,name,desc,ready,highRisk}], lessons:[{id,cat,no,title,minutes,taxYear,source,pre,
+//   sections:{intro,concepts,how,formulas?,consider,takeaways}, heads, terms, related, refs, refNotes, footer, asOf, calcs}] }
+// บล็อกเนื้อหา: p · ul · ol · table · formula (กล่องสูตร: สูตร + บล็อกถัดมาจนจบกล่อง) · jargon · warn
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const SRC = path.join(root, 'docs/PRODUCT_LEARNING.md'), OUT = path.join(root, 'app/js/productlearn.js');
+const CREDIT = 'เรียบเรียงเนื้อหาเพื่อการเรียนรู้โดย CashFaroh โดยอ้างอิงข้อมูลจากตลาดหลักทรัพย์แห่งประเทศไทย (SET Investnow)';
+const HIGH_RISK_CATS = [5, 6, 10]; // อนุพันธ์ · DW · Digital Asset: ทุกบทต้องมีกล่องเตือนสีแดง
+const SEC_KEYS = { 1: 'intro', 2: 'concepts', 3: 'how', 4: 'formulas', 5: 'consider', 6: 'takeaways', 7: 'refs' };
+const fail = (m) => { console.error('✗ ' + m); process.exit(1); };
+
+const md = fs.readFileSync(SRC, 'utf8').replace(/\r/g, '');
+const lines = md.split('\n');
+
+/* ---------- ส่วน C: การ์ดหมวด + รายการบท ---------- */
+const rowsOf = (startRe) => {
+  const i = lines.findIndex((l) => startRe.test(l)); if (i < 0) return [];
+  const out = []; let j = i + 1;
+  while (j < lines.length && !lines[j].startsWith('|')) j++;
+  for (; j < lines.length && lines[j].startsWith('|'); j++) {
+    const cells = lines[j].split('|').slice(1, -1).map((c) => c.trim());
+    if (cells.every((c) => /^-+$/.test(c)) || cells[0] === '#' || cells[0] === 'id') continue;
+    out.push(cells);
+  }
+  return out;
+};
+const categories = rowsOf(/^# ส่วน C/).map(([n, icon, name, desc]) => ({ n: +n, id: 'c' + n, icon, name, desc, ready: false, highRisk: HIGH_RISK_CATS.includes(+n) }));
+if (categories.length !== 10 || categories.some((c, i) => c.n !== i + 1)) fail(`การ์ดหมวดต้องมี 10 ใบเรียง 1–10 (พบ ${categories.length})`);
+const meta = rowsOf(/^\*\*บทในหมวด/).map(([id, title, min, rel]) => ({ id, title, minutes: +min, related: rel.split(',').map((s) => s.trim()).filter(Boolean) }));
+
+/* ---------- ส่วน F: เนื้อหาบท ---------- */
+const fStart = lines.findIndex((l) => /^# ส่วน F/.test(l));
+if (fStart < 0) fail('ไม่พบ "# ส่วน F"');
+const body = lines.slice(fStart + 1);
+// แบ่งบทด้วยบรรทัดป้าย `[หมวด n · บทที่ n.m]`
+const starts = body.map((l, i) => (/^`\[หมวด \d+ · บทที่ [\d.]+\]`/.test(l) ? i : -1)).filter((i) => i >= 0);
+if (!starts.length) fail('ไม่พบบทเรียนในส่วน F');
+
+const isTable = (l) => l.startsWith('|');
+const tableOf = (ls) => {
+  const rows = ls.map((l) => l.split('|').slice(1, -1).map((c) => c.trim())).filter((r) => !r.every((c) => /^-+$/.test(c)));
+  return { t: 'table', head: rows[0], rows: rows.slice(1) };
+};
+/** แปลงบรรทัดของหนึ่งส่วนเป็นบล็อก */
+function blocksOf(ls) {
+  const out = []; let i = 0, box = null;
+  const push = (b) => { if (box) box.body.push(b); else out.push(b); };
+  const closeBox = () => { box = null; };
+  while (i < ls.length) {
+    const l = ls[i];
+    if (!l.trim() || /^<!--/.test(l.trim()) || l.trim() === '---') { i++; continue; }
+    if (l.trim() === '**[กล่องสูตร]**') { closeBox(); box = { t: 'formula', expr: '', body: [] }; out.push(box); i++; continue; }
+    const q = l.match(/^>\s*\*\*\[(กล่องศัพท์ · Jargon Buster|กล่องเตือน สีแดง)\]\*\*/);
+    if (q) { // ย่อหน้าถัดไปคือเนื้อหาของกล่อง
+      closeBox(); i++; while (i < ls.length && !ls[i].trim()) i++;
+      const para = []; while (i < ls.length && ls[i].trim()) para.push(ls[i++]);
+      const text = para.join('\n');
+      if (q[1].startsWith('กล่องศัพท์')) {
+        const terms = text.split(/\s·\s(?=\*\*)/).map((s) => {
+          const m = s.trim().match(/^\*\*(.+?)\*\*\s*(.*)$/s); if (!m) fail('กล่องศัพท์อ่านไม่ได้: ' + s.slice(0, 60));
+          const lab = m[1], pm = lab.match(/^(.*?)\s*\((.+)\)$/);
+          return { label: lab, th: pm ? pm[1] : lab, en: pm ? pm[2] : (/^[A-Za-z]/.test(lab) ? lab : ''), def: m[2].trim() };
+        });
+        out.push({ t: 'jargon', terms });
+      } else out.push({ t: 'warn', text });
+      continue;
+    }
+    const f = l.match(/^\*\*สูตร:\*\*\s*`(.+)`\s*$/);
+    if (f && box && box.t === 'formula' && !box.expr) { box.expr = f[1]; i++; continue; }
+    if (isTable(l)) { const tl = []; while (i < ls.length && isTable(ls[i])) tl.push(ls[i++]); push(tableOf(tl)); continue; }
+    if (/^- /.test(l)) { const items = []; while (i < ls.length && /^- /.test(ls[i])) items.push(ls[i++].slice(2).trim()); push({ t: 'ul', items }); continue; }
+    if (/^\d+\.\s+/.test(l)) {
+      const items = [];
+      while (i < ls.length && (/^\d+\.\s+/.test(ls[i]) || /^\s{2,}- /.test(ls[i]) || (!ls[i].trim() && /^(\d+\.\s+|\s{2,}- )/.test(ls[i + 1] || '')))) {
+        const x = ls[i];
+        if (/^\d+\.\s+/.test(x)) items.push({ text: x.replace(/^\d+\.\s+/, '').trim(), sub: [] });
+        else if (x.trim()) items[items.length - 1].sub.push(x.trim().slice(2));
+        i++;
+      }
+      push({ t: 'ol', items }); continue;
+    }
+    const para = []; while (i < ls.length && ls[i].trim() && !isTable(ls[i]) && !/^(- |\d+\.\s|>|\*\*\[)/.test(ls[i]) && !(para.length && /^\*\*สูตร:/.test(ls[i]))) para.push(ls[i++].replace(/\s+$/, ''));
+    if (!para.length) fail('อ่านบรรทัดไม่ได้: ' + l.slice(0, 80));
+    push({ t: 'p', text: para.join('\n') });
+  }
+  return out;
+}
+
+const lessons = starts.map((s, k) => {
+  const ls = body.slice(s, starts[k + 1] ?? body.length);
+  const tag = ls[0], no = tag.match(/บทที่ ([\d.]+)/)[1], cat = +tag.match(/หมวด (\d+)/)[1];
+  const minutes = +((tag.match(/อ่านประมาณ (\d+) นาที/) || [])[1] || 0), taxYear = tag.includes('[ข้อมูลเปลี่ยนตามปีภาษี]');
+  const hi = ls.findIndex((l) => l.startsWith('## ')), title = ls[hi].slice(3).trim();
+  const m = meta.find((x) => x.title === title); if (!m) fail(`ชื่อบท "${title}" ไม่อยู่ในตารางบทของส่วน C`);
+  const calcs = ls.filter((l) => /^<!-- calc /.test(l)).map((l) => JSON.parse(l.replace(/^<!-- calc /, '').replace(/ -->$/, '')));
+  const secIdx = ls.map((l, i) => (/^### \d · /.test(l) ? i : -1)).filter((i) => i >= 0);
+  // ก่อนส่วน 1: ข้อมูลแหล่งที่มา + กล่องเตือน
+  const pre = ls.slice(hi + 1, secIdx[0]), srcAt = pre.findIndex((l) => l.trim() === '**[ข้อมูลแหล่งที่มา]**');
+  const source = []; let j = srcAt + 1;
+  while (j < pre.length && (!pre[j].trim() || /^\*\*(ต้นทาง|เปิดอ่านเมื่อ|หมายเหตุ):\*\*/.test(pre[j]))) { if (pre[j].trim()) source.push(pre[j].trim()); j++; }
+  const preBlocks = blocksOf(pre.slice(j));
+  const sections = {}, heads = {}; let refs = [], refNotes = [], credit = '', footer = '';
+  secIdx.forEach((a, q) => {
+    const h = ls[a].match(/^### (\d) · (.+)$/), n = +h[1], key = SEC_KEYS[n];
+    let seg = ls.slice(a + 1, secIdx[q + 1] ?? ls.length);
+    heads[key] = h[2].trim();
+    if (n === 7) {
+      const fi = seg.findIndex((l) => l.trim() === '**[ข้อความท้ายบท]**');
+      if (fi >= 0) { footer = seg.slice(fi + 1).filter((l) => l.trim() && l.trim() !== '---').join(' ').trim(); seg = seg.slice(0, fi); }
+      seg.map((l) => l.replace(/\s+$/, '')).filter((l) => l.trim()).forEach((l) => {
+        const r = l.match(/^(.*?)\. "(.+?)\.?" (https:\/\/\S+) \(เปิดอ่าน (.+?)\)$/);
+        if (r) refs.push({ by: r[1], title: r[2], url: r[3], accessed: r[4] });
+        else if (l.trim() === CREDIT) credit = l.trim();
+        else refNotes.push(l.trim());
+      });
+      return;
+    }
+    sections[key] = blocksOf(seg);
+  });
+  const all = JSON.stringify(sections) + JSON.stringify(preBlocks);
+  const warn = preBlocks.find((b) => b.t === 'warn'), asOf = warn && (warn.text.match(/ข้อมูล ณ วันที่ ([^:*]+)/) || [])[1];
+  const terms = [...preBlocks, ...Object.values(sections).flat()].flatMap((b) => b.t === 'jargon' ? b.terms : b.t === 'formula' ? b.body.filter((x) => x.t === 'jargon').flatMap((x) => x.terms) : []);
+  const L = { id: m.id, cat, no, title, minutes: m.minutes || minutes, taxYear, source, pre: preBlocks, sections, heads, terms, related: m.related, refs, refNotes, credit, footer, asOf: asOf ? asOf.trim() : null, calcs };
+  // ตรวจตามรูปแบบมาตรฐาน 7 ส่วน
+  const miss = ['intro', 'concepts', 'how', 'consider', 'takeaways'].filter((x) => !(sections[x] || []).length);
+  if (miss.length) fail(`${m.id}: ขาดส่วน ${miss.join(', ')}`);
+  const tk = (sections.takeaways.find((b) => b.t === 'ul') || { items: [] }).items.length;
+  if (tk < 3 || tk > 5) fail(`${m.id}: สรุปสิ่งที่ควรจำต้อง 3–5 ข้อ (พบ ${tk})`);
+  if (!refs.length || refs.some((r) => !r.url.startsWith('https://www.setinvestnow.com/'))) fail(`${m.id}: แหล่งอ้างอิงต้องเป็น https://www.setinvestnow.com/`);
+  if (credit !== CREDIT) fail(`${m.id}: ไม่มีข้อความ "${CREDIT}"`);
+  if (!footer) fail(`${m.id}: ไม่มีข้อความท้ายบท`);
+  if (minutes && m.minutes !== minutes) fail(`${m.id}: นาทีอ่านในป้าย (${minutes}) ไม่ตรงตาราง (${m.minutes})`);
+  if (HIGH_RISK_CATS.includes(cat) && !preBlocks.some((b) => b.t === 'warn') && !/"t":"warn"/.test(all)) fail(`${m.id}: หมวดเสี่ยงสูงต้องมีกล่องเตือนสีแดง`);
+  const bad = /การันตี|ได้กำไรแน่นอน|ไม่มีความเสี่ยง/.exec(all + footer); if (bad) fail(`${m.id}: พบคำต้องห้าม "${bad[0]}"`);
+  return L;
+});
+const ids = new Set(lessons.map((l) => l.id));
+if (ids.size !== lessons.length) fail('id บทซ้ำ');
+lessons.forEach((l) => { const b = l.related.filter((r) => !ids.has(r)); if (b.length) fail(`${l.id}: related ชี้ไปบทที่ไม่มี ${b.join(',')}`); });
+if (meta.some((m) => !ids.has(m.id))) fail('ตารางบทในส่วน C มีบทที่ยังไม่มีเนื้อหาในส่วน F');
+categories.forEach((c) => { c.ready = lessons.some((l) => l.cat === c.n); });
+
+const data = { credit: CREDIT, categories, lessons };
+const out = `/* สร้างอัตโนมัติจาก docs/PRODUCT_LEARNING.md ด้วย scripts/build-product-learning.mjs · ห้ามแก้ไฟล์นี้ตรง ๆ */\nwindow.CF_PLC = ${JSON.stringify(data, null, 1)};\n`;
+const summary = `${lessons.length} บท · หมวดที่มีบท: ${categories.filter((c) => c.ready).map((c) => c.n).join(',')} · ตัวอย่างคำนวณ ${lessons.reduce((a, l) => a + l.calcs.length, 0)} รายการ`;
+if (process.argv.includes('--check')) {
+  if (!fs.existsSync(OUT) || fs.readFileSync(OUT, 'utf8') !== out) fail('app/js/productlearn.js ไม่ตรงกับ docs/PRODUCT_LEARNING.md (รัน build ใหม่)');
+  console.log('✓ productlearn.js ตรงกับเอกสาร · ' + summary);
+} else { fs.writeFileSync(OUT, out); console.log('✓ เขียน app/js/productlearn.js: ' + summary); }
