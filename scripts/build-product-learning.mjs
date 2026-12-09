@@ -1,9 +1,9 @@
 // สร้าง app/js/productlearn.js (window.CF_PLC) จาก docs/PRODUCT_LEARNING.md
 // ใช้: node scripts/build-product-learning.mjs          → เขียนไฟล์
 //      node scripts/build-product-learning.mjs --check  → ตรวจว่าไฟล์ในแอปตรงกับเอกสาร (ไม่เขียน)
-// โครงข้อมูล: { credit, categories:[{n,id,icon,name,desc,ready,highRisk}], lessons:[{id,cat,no,title,origTitle,minutes,taxYear,source,pre,
+// โครงข้อมูล: { credit, categories:[{n,id,icon,name,desc,ready,highRisk}], lessons:[{id,cat,no,title,origTitle,minutes,taxYear,highRisk,source,pre,
 //   sections:{intro,concepts,how,formulas?,consider,takeaways,s<n>?}, heads, order, terms, related, refs, refNotes, footer, asOf, calcs}] }
-// บล็อกเนื้อหา: p · ul · ol · table · formula (กล่องสูตร: สูตร + บล็อกถัดมาจนจบกล่อง) · jargon · warn · gh (แถบหัวข้อไล่สี) · ccard (การ์ดสี)
+// บล็อกเนื้อหา: p · ul · ol · table · formula (กล่องสูตร: สูตร + บล็อกถัดมาจนจบกล่อง) · jargon · warn (hi = กล่องเตือนเสี่ยงสูง) · gh (แถบหัวข้อไล่สี) · ccard (การ์ดสี)
 // หัวข้อส่วนที่ไม่ใช่ชื่อมาตรฐาน (เช่น "วิธีที่ 1: Top Down") = ส่วนเนื้อหาเฉพาะบท key "s<เลขส่วน>" · ลำดับแสดงผลอยู่ใน order
 // ป้ายสี [[ชนิด: ข้อความ]]: หัวข้อไล่สี / การ์ดสี #RRGGBB เป็นบล็อก · เน้นสี / ขึ้นเขียว / ลงแดง / ระดับเสี่ยง N เป็นข้อความในบรรทัด (แอปแปลงใน plcInline)
 import fs from 'node:fs';
@@ -80,6 +80,8 @@ function blocksOf(ls) {
       } else out.push({ t: 'warn', text });
       continue;
     }
+    const hw = l.match(/^\[\[กล่องเตือนเสี่ยงสูง\]\]\s*(.*)$/); // กล่องเตือนเสี่ยงสูง: ทั้งย่อหน้าเป็นกล่องกรอบ coral หนา
+    if (hw) { const para = [hw[1]]; i++; while (i < ls.length && ls[i].trim() && !/^(\[\[|- |\d+\.\s|>|\*\*\[|\||###)/.test(ls[i])) para.push(ls[i++].replace(/\s+$/, '')); push({ t: 'warn', hi: true, text: para.join('\n').trim() }); continue; }
     const gh = l.match(/^\[\[หัวข้อไล่สี:\s*(.+?)\]\]\s*$/);
     if (gh) { push({ t: 'gh', text: gh[1].trim() }); i++; continue; }
     const cc = l.match(/^\[\[การ์ดสี\s+\\?(#[0-9A-Fa-f]{6})\]\]\s*(.*)$/);
@@ -116,7 +118,7 @@ const lessons = starts.map((s, k) => {
   const ls = body.slice(s, endOf(s, starts[k + 1]));
   const tag = ls[0], cat = +tag.match(/หมวด (\d+)/)[1], tm = tag.match(/บทที่ ([\d.]+)/);
   const no = tm ? tm[1] : `${cat}.${+tag.match(/บท [a-z]+-(\d+)/)[1]}`;
-  const minutes = +((tag.match(/อ่านประมาณ (\d+) นาที/) || [])[1] || 0), taxYear = tag.includes('[ข้อมูลเปลี่ยนตามปีภาษี]');
+  const minutes = +((tag.match(/อ่านประมาณ (\d+) นาที/) || [])[1] || 0), taxYear = tag.includes('[ข้อมูลเปลี่ยนตามปีภาษี]'), highRisk = tag.includes('[ความเสี่ยงสูง]');
   const hi = ls.findIndex((l) => l.startsWith('## ')), title = ls[hi].slice(3).trim();
   const m = meta.find((x) => x.title === title); if (!m) fail(`ชื่อบท "${title}" ไม่อยู่ในตารางบทของส่วน C`);
   const calcs = ls.filter((l) => /^<!-- calc /.test(l)).map((l) => JSON.parse(l.replace(/^<!-- calc /, '').replace(/ -->$/, '')));
@@ -137,8 +139,8 @@ const lessons = starts.map((s, k) => {
       const fi = seg.findIndex((l) => l.trim() === '**[ข้อความท้ายบท]**');
       if (fi >= 0) { footer = seg.slice(fi + 1).filter((l) => l.trim() && l.trim() !== '---').join(' ').trim(); seg = seg.slice(0, fi); }
       seg.map((l) => l.replace(/\s+$/, '')).filter((l) => l.trim()).forEach((l) => {
-        const r = l.match(/^(.*?)\. "(.+?)\.?" (https:\/\/\S+) \(เปิดอ่าน (.+?)\)$/);
-        if (r) refs.push({ by: r[1], title: r[2], url: r[3], accessed: r[4] });
+        const r = l.match(/^(.*?)\. "(.+?)\.?"(?: \(([^()]+)\)\.)? (https:\/\/\S+) \(เปิดอ่าน (.+?)\)$/); // วงเล็บหลังชื่อ เช่น (หน้าหมวด) = kind
+        if (r) refs.push({ by: r[1], title: r[2], ...(r[3] ? { kind: r[3] } : {}), url: r[4], accessed: r[5] });
         else if (l.trim() === CREDIT) credit = l.trim();
         else refNotes.push(l.trim());
       });
@@ -158,7 +160,7 @@ const lessons = starts.map((s, k) => {
   const plain = (x) => x.replace(/\[\[[^\]:]*:\s*([^\]]*)\]\]/g, '$1').replace(/\*\*/g, '').replace(/\\/g, '').trim();
   const kw = [...custom.map((k) => ls[secIdx[keys.indexOf(k)]].replace(/^### \d · /, '')), ...Object.values(sections).flat().flatMap((b) => b.t === 'gh' ? [b.text] : b.t === 'ccard' ? [(b.text.match(/^\*\*(.+?)\*\*/) || [])[1] || ''] : [])].map(plain).filter(Boolean);
   if (!keys.includes('refs')) fail(`${m.id}: ไม่มีส่วนแหล่งอ้างอิง`);
-  const L = { id: m.id, cat, no, title, origTitle, minutes: m.minutes || minutes, taxYear, source, pre: preBlocks, sections, heads, order, kw, terms, related: m.related, refs, refNotes, credit, footer, asOf: asOf ? asOf.trim() : null, calcs };
+  const L = { id: m.id, cat, no, title, origTitle, minutes: m.minutes || minutes, taxYear, highRisk, source, pre: preBlocks, sections, heads, order, kw, terms, related: m.related, refs, refNotes, credit, footer, asOf: asOf ? asOf.trim() : null, calcs };
   // ตรวจตามรูปแบบมาตรฐาน 7 ส่วน · บทที่ใช้หัวข้อเฉพาะ (โครงยืดหยุ่น) ไม่บังคับ หลักการ/วิธีการ แต่ต้องมีส่วนเนื้อหาอย่างน้อย 1 ส่วน
   const miss = ['intro', ...(custom.length ? [] : ['concepts', 'how']), 'consider', 'takeaways', ...custom].filter((x) => !(sections[x] || []).length);
   if (miss.length) fail(`${m.id}: ขาดส่วน ${miss.join(', ')}`);
@@ -168,10 +170,11 @@ const lessons = starts.map((s, k) => {
   if (credit !== CREDIT) fail(`${m.id}: ไม่มีข้อความ "${CREDIT}"`);
   if (!footer) fail(`${m.id}: ไม่มีข้อความท้ายบท`);
   if (minutes && m.minutes !== minutes) fail(`${m.id}: นาทีอ่านในป้าย (${minutes}) ไม่ตรงตาราง (${m.minutes})`);
-  if (HIGH_RISK_CATS.includes(cat) && !preBlocks.some((b) => b.t === 'warn') && !/"t":"warn"/.test(all)) fail(`${m.id}: หมวดเสี่ยงสูงต้องมีกล่องเตือนสีแดง`);
+  if (HIGH_RISK_CATS.includes(cat) && !(preBlocks[0] && preBlocks[0].t === 'warn' && preBlocks[0].hi)) fail(`${m.id}: หมวดเสี่ยงสูงต้องเริ่มด้วย [[กล่องเตือนเสี่ยงสูง]] ใต้หัวบท ก่อนส่วนที่ 1`);
+  if (HIGH_RISK_CATS.includes(cat) !== highRisk) fail(`${m.id}: ป้าย [ความเสี่ยงสูง] ในบรรทัดป้ายบทต้องมีเฉพาะหมวด ${HIGH_RISK_CATS.join(', ')}`);
   const raw = ls.filter((l) => !/^<!--/.test(l)).join('\n');
-  (raw.match(/\[\[[^\]:\s]*/g) || []).forEach((t) => { const k = t.slice(2); if (![...INLINE_TAGS, 'หัวข้อไล่สี', 'การ์ดสี'].includes(k)) console.warn(`⚠ ${m.id}: ป้ายสีไม่รู้จัก "${t}" (แอปจะแสดงเป็นข้อความธรรมดา)`); });
-  if (/\[\[(หัวข้อไล่สี|การ์ดสี)/.test(all)) console.warn(`⚠ ${m.id}: ป้ายหัวข้อไล่สี/การ์ดสีไม่อยู่ต้นบรรทัดหรือรหัสสีผิดรูปแบบ (แอปจะแสดงเป็นข้อความธรรมดา)`);
+  (raw.match(/\[\[[^\]:\s]*/g) || []).forEach((t) => { const k = t.slice(2); if (![...INLINE_TAGS, 'หัวข้อไล่สี', 'การ์ดสี', 'กล่องเตือนเสี่ยงสูง'].includes(k)) console.warn(`⚠ ${m.id}: ป้ายสีไม่รู้จัก "${t}" (แอปจะแสดงเป็นข้อความธรรมดา)`); });
+  if (/\[\[(หัวข้อไล่สี|การ์ดสี|กล่องเตือนเสี่ยงสูง)/.test(all)) console.warn(`⚠ ${m.id}: ป้ายหัวข้อไล่สี/การ์ดสีไม่อยู่ต้นบรรทัดหรือรหัสสีผิดรูปแบบ (แอปจะแสดงเป็นข้อความธรรมดา)`);
   const bad = /การันตี|ได้กำไรแน่นอน|ไม่มีความเสี่ยง/.exec(all + footer); if (bad) fail(`${m.id}: พบคำต้องห้าม "${bad[0]}"`);
   return L;
 });

@@ -1109,8 +1109,11 @@ details.mini-fold[open] > summary::after { content: ' ▴'; }
 .plc-cat .plc-chip { margin-top: auto; }
 .plc-chip { display: inline-block; font-size: 11.5px; font-weight: 600; line-height: 1.5; padding: 1px 9px; border-radius: 99px; white-space: nowrap; vertical-align: 1px; }
 .plc-chip.gray { background: #EEE9E2; color: #6B6258; }
-.plc-chip.coral { background: #FFE3DE; color: #C2412F; border: 1px solid #FFB8AB; }
+.plc-chip.coral { background: #FFE3DE; color: #A8321F; border: 1px solid #FFB8AB; }
 .plc-chip.mint { background: var(--green-bg); color: #0B7A55; }
+.plc-chip.gold { background: #FFF1CC; color: #7A5200; border: 1px solid #F5D27A; }
+.plc-cat .plc-hr { margin-top: 0; } /* ป้าย "ความเสี่ยงสูง" บนการ์ดหมวด 5, 6, 10 */
+.plc-cat.hr { border-color: #FFB8AB; }
 .plc-list { display: grid; gap: 8px; }
 .plc-row { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; font: inherit; color: var(--ink); background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; cursor: pointer; }
 .plc-results .plc-row + .plc-row { margin-top: 6px; }
@@ -1163,6 +1166,7 @@ details.mini-fold[open] > summary::after { content: ' ▴'; }
 .plc-same { color: #6A5FC1; }
 .plc-term .link { color: #5B4BD6; padding: 2px 0; }
 .plc-warn { display: flex; gap: 10px; border: 2px solid #FF7A66; background: #FFF1EE; border-radius: 16px; padding: 12px 14px; margin: 0 0 12px; font-size: .92rem; line-height: 1.7; color: #7A2416; }
+.plc-warn.hi { border: 3px solid #FF7A66; background: #FFE9E4; font-size: .95rem; } /* กล่องเตือนเสี่ยงสูง: ใต้หัวบท ก่อนส่วนที่ 1 */
 
 /* ป้ายสีในบทเรียน ([[ชนิด: ข้อความ]] ใน docs/PRODUCT_LEARNING.md) · ใช้โทน CashFaroh บนธีมครีมของแอป · contrast ผ่าน WCAG AA ทุกคู่ (ต่ำสุด 5.4:1) */
 .plc-gh { margin: 16px 0 6px; padding: 9px 14px; border-radius: 12px; background: linear-gradient(90deg, #2FE0A6, #8E7FF7); color: #0B1A2E; font-size: 1rem; font-weight: 700; line-height: 1.5; }

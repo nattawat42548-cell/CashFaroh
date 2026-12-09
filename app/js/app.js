@@ -1343,8 +1343,8 @@
     const list = D.funds.filter((f) => t === 'all' || f.type === t);
     const cmp = S.discover.compare;
     const topic = D.investTopics.find((x) => x.key === S.discover.cat && !x.go); // หมวดที่ไม่มีแล้ว (เช่น ค้นคำศัพท์เดิม) → หน้าลงทุน
-    if (!topic && S.plc.lesson && plcLesson(S.plc.lesson)) return plcLessonPage(plcLesson(S.plc.lesson));
-    if (!topic && S.plc.cat && plcCat(S.plc.cat)) return plcCatPage(S.plc.cat);
+    if (!topic && S.plc.lesson && plcLesson(S.plc.lesson) && plcOpen(plcCat(plcLesson(S.plc.lesson).cat))) return plcLessonPage(plcLesson(S.plc.lesson));
+    if (!topic && S.plc.cat && plcCat(S.plc.cat) && plcOpen(plcCat(S.plc.cat))) return plcCatPage(S.plc.cat);
     if (!topic && S.room.lv != null) {
       if (S.room.lv === 'final') return S.room.ch ? roomReader(p, 'final', S.room.ch) : roomFinal(p);
       const n = +S.room.lv;
@@ -1834,12 +1834,15 @@
   const plcLesson = (id) => PLC.lessons.find((l) => l.id === id);
   const plcOfCat = (n) => PLC.lessons.filter((l) => l.cat === +n);
   const plcProg = (ls) => E.plcProgress(ls.map((l) => l.id), S.plc.read);
+  const plcOpen = (c) => E.plcCatOpen(c, S.onboarded ? E.status(P()).key : 'preparing'); // config.product_learning.lock_high_risk_until (ค่าเริ่มต้น null = เปิดทุกระดับ)
+  const PLC_HR = '<span class="plc-chip coral plc-hr">ความเสี่ยงสูง</span>';
   const plcNorm = (s) => String(s || '').toLowerCase().replace(/\s+/g, ' ').trim();
   /** ข้อความในบท: **ตัวหนา** · `[ป้าย]` → chip · `โค้ด` · ขึ้นบรรทัดใหม่ · ลิงก์ https */
   function plcInline(text) {
     return esc(text)
       .replace(/`\[(CashFaroh อธิบายเพิ่ม)\]`/g, '<span class="plc-chip gray">$1</span>')
       .replace(/`\[(ข้อมูลเปลี่ยนตามปีภาษี)\]`/g, '<span class="plc-chip coral">$1</span>')
+      .replace(/`\[(ตามต้นฉบับ[^\]`]*)\]`/g, '<span class="plc-chip gold">$1</span>') // ข้อมูลตามต้นฉบับ อาจเปลี่ยนแล้ว
       .replace(/`([^`]+)`/g, '<code>$1</code>')
       .replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')
       .replace(/(https:\/\/[^\s<]+[^\s<.,)])/g, '<a href="$1" target="_blank" rel="noopener">$1</a>')
@@ -1877,7 +1880,8 @@
       case 'fx': return plcFormula(b.expr); // สูตรที่ 2 ในกล่องสูตรเดียวกัน
       case 'gh': return `<h3 class="plc-gh">${plcInline(b.text)}</h3>`; // แถบหัวข้อไล่สี (ขั้น/ชั้น/ข้อเรียงกัน)
       case 'ccard': return /^#[0-9A-F]{6}$/i.test(b.color) ? `<div class="plc-ccard" style="--bar:${b.color}">${plcInline(b.text)}</div>` : `<p>${plcInline(b.text)}</p>`; // การ์ดสี: แถบซ้ายตามรหัสสี
-      case 'warn': return `<div class="plc-warn" role="note"><b class="plc-wi" aria-hidden="true">⚠️</b><div>${plcInline(b.text)}</div></div>`;
+      case 'warn': return b.hi ? `<div class="plc-warn hi" role="note" aria-label="คำเตือนความเสี่ยงสูง"><div>${plcInline(b.text)}</div></div>` // กล่องเตือนเสี่ยงสูง (ไอคอน ⚠️ อยู่ในข้อความ)
+        : `<div class="plc-warn" role="note"><b class="plc-wi" aria-hidden="true">⚠️</b><div>${plcInline(b.text)}</div></div>`;
       case 'jargon': return `<div class="plc-jargon"><div class="plc-jh">📖 Jargon Buster · ศัพท์ในบทนี้</div><dl>${b.terms.map((t) => { const v = plcVocabOf(t);
         return `<div class="plc-term"><dt>${esc(t.label)}</dt><dd>${v ? `${esc(v.th)}: ${esc(v.desc)} <span class="plc-same tiny">นิยามเดียวกับ Flashcard</span> <button class="link" data-plc="vocab" data-cat="${v.cat}">🃏 ฝึกคำนี้ใน Flashcard</button>` : plcInline(t.def)}</dd></div>`; }).join('')}</dl></div>`;
       default: return '';
@@ -1909,7 +1913,8 @@
     </section>
     <div class="plc-cats" role="list">${PLC.categories.map((c) => { const ls = plcOfCat(c.n), cp = plcProg(ls);
       const inner = `<span class="plc-ic" aria-hidden="true">${c.icon}</span><b>${esc(c.name)}</b><span class="plc-desc">${esc(c.desc)}</span>`;
-      return c.ready ? `<button role="listitem" class="plc-cat" data-plc="cat" data-cat="${c.n}">${inner}<span class="tiny plc-cp">อ่านแล้ว ${cp.done}/${cp.total} บท</span><span class="progress-mini"><i style="width:${cp.pct}%"></i></span></button>`
+      if (c.ready && !plcOpen(c)) return `<div role="listitem" class="plc-cat off hr" aria-disabled="true">${inner}${PLC_HR}<span class="plc-chip gray">เปิดเมื่อสถานะถึง ${C.product_learning.lock_high_risk_until === 'ready' ? 'Investing Ready' : 'Building'}</span></div>`;
+      return c.ready ? `<button role="listitem" class="plc-cat${c.highRisk ? ' hr' : ''}" data-plc="cat" data-cat="${c.n}">${inner}${c.highRisk ? PLC_HR : ''}<span class="tiny plc-cp">อ่านแล้ว ${cp.done}/${cp.total} บท</span><span class="progress-mini"><i style="width:${cp.pct}%"></i></span></button>`
         : `<div role="listitem" class="plc-cat off" aria-disabled="true" aria-label="${esc(c.name)} กำลังจัดทำ">${inner}<span class="plc-chip gray">กำลังจัดทำ</span></div>`; }).join('')}</div>
     <p class="tiny" style="margin:10px 0 0">${esc(PLC.credit)} · เนื้อหาเพื่อการศึกษา ไม่ใช่คำแนะนำการลงทุนเฉพาะบุคคล · การอ่านไม่นับคะแนนความพร้อม</p>`;
   }
@@ -1940,14 +1945,15 @@
     const secs = keys.map((k) => [k, def[k]]).map(([k, def], i) => `<section class="card plc-sec" data-sec="${k}"${k === 'takeaways' ? ` data-plcread="${L.id}"` : ''}>
         <h2><span class="plc-no">${i + 1}</span>${esc(L.heads[k] || def)}</h2>${L.sections[k].map(plcBlock).join('')}</section>`).join('');
     const refs = `<section class="card plc-sec" data-sec="refs"><h2><span class="plc-no">${keys.length + 1}</span>แหล่งอ้างอิง</h2>
-        <ul class="plc-ul">${L.refs.map((r) => `<li>${esc(r.by)}. "${esc(r.title)}" <a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.url)}</a> (เปิดอ่าน ${esc(r.accessed)})</li>`).join('')}</ul>
+        <ul class="plc-ul">${L.refs.map((r) => `<li>${esc(r.by)}. "${esc(r.title)}"${r.kind ? ` (${esc(r.kind)})` : ''} <a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.url)}</a> (เปิดอ่าน ${esc(r.accessed)})</li>`).join('')}</ul>
         ${L.refNotes.map((x) => `<p class="small">${plcInline(x)}</p>`).join('')}<p class="small plc-credit">${esc(L.credit)}</p></section>`;
     const rel = L.related.map(plcLesson).filter(Boolean).slice(0, 3);
     return `${hero({ eyebrow: `หมวด ${c.n} · ${esc(c.name)} · บทที่ ${L.no}`, title: esc(L.title), sub: `อ่านประมาณ ${L.minutes} นาที` })}
     <button class="btn btn-ghost btn-sm" style="margin:0 0 10px" data-plc="cat" data-cat="${c.n}">← กลับหมวด${esc(c.name)}</button>
-    <div class="plc-tags">${L.taxYear ? '<span class="plc-chip coral">ข้อมูลเปลี่ยนตามปีภาษี</span>' : ''}${read ? '<span class="plc-chip mint">✓ อ่านแล้ว</span>' : ''}</div>
+    <div class="plc-tags">${L.highRisk ? PLC_HR : ''}${L.taxYear ? '<span class="plc-chip coral">ข้อมูลเปลี่ยนตามปีภาษี</span>' : ''}${read ? '<span class="plc-chip mint">✓ อ่านแล้ว</span>' : ''}</div>
+    ${L.pre.filter((b) => b.hi).map(plcBlock).join('')}
     <section class="callout small plc-src"><b>ข้อมูลแหล่งที่มา</b><br>${L.source.map(plcInline).join('<br>')}</section>
-    ${L.pre.map(plcBlock).join('')}
+    ${L.pre.filter((b) => !b.hi).map(plcBlock).join('')}
     ${secs}${refs}
     <div class="plc-done" data-plcdone>${read ? '<span class="plc-chip mint">✓ อ่านบทนี้แล้ว</span>' : `<button class="btn btn-green btn-block" data-plc="done" data-id="${L.id}">อ่านจบแล้ว ✓</button>`}</div>
     <div class="grid2 plc-nav"><button class="btn btn-ghost" data-plc="cat" data-cat="${c.n}">← กลับหมวด${esc(c.name)}</button>${next ? `<button class="btn btn-gold" data-plc="lesson" data-id="${next.id}">บทถัดไป →</button>` : `<button class="btn btn-gold" data-plc="home">หมวดทั้งหมด →</button>`}</div>
@@ -1970,8 +1976,8 @@
   }
   function plcAct(d) {
     switch (d.plc) {
-      case 'cat': return plcCat(d.cat) && plcCat(d.cat).ready ? plcNav(+d.cat, null) : undefined;
-      case 'lesson': { const L = plcLesson(d.id); return L ? plcNav(L.cat, L.id) : undefined; }
+      case 'cat': return plcCat(d.cat) && plcCat(d.cat).ready && plcOpen(plcCat(d.cat)) ? plcNav(+d.cat, null) : undefined;
+      case 'lesson': { const L = plcLesson(d.id); return L && plcOpen(plcCat(L.cat)) ? plcNav(L.cat, L.id) : undefined; }
       case 'home': plcNav(null, null); { const h = $app.querySelector('#plc'); if (h) h.scrollIntoView(); } return undefined;
       case 'done': plcMarkRead(d.id); plcShowRead(); return toast('บันทึกว่าอ่านบทนี้แล้ว');
       case 'vocab': S.vocab.view = 'statcat'; S.vocab.statCat = +d.cat; save(); return go('vocab');

@@ -593,11 +593,12 @@
   }
   /** เงินได้สุทธิของเงินเดือน = รายได้ทั้งปี − ค่าใช้จ่าย (rate ไม่เกิน cap) − ค่าลดหย่อน */
   function plcNetIncome(income, deduct, ex = C.product_learning.salary_expense) { return income - Math.min(income * ex.rate, ex.cap) - deduct; }
-  /** คำนวณตัวอย่าง 1 รายการจาก data (op: sub · mul · div · fv · fvf · tax · netinc) → ข้อความตัวเลขแบบที่แสดงในบท */
+  /** คำนวณตัวอย่าง 1 รายการจาก data (op: sub · add · mul · div · fv · fvf · tax · netinc · diffmul · wsum · pct · mcall) → ข้อความตัวเลขแบบที่แสดงในบท */
   function plcCalc(c) {
     const fmt = (x, dp = 0) => Number(x).toLocaleString('en-US', { minimumFractionDigits: dp, maximumFractionDigits: dp });
     switch (c.op) {
       case 'sub': return fmt(c.a - c.b);
+      case 'add': { const v = c.a + c.b; return (v < 0 ? '−' : '') + fmt(Math.abs(v)); }
       case 'mul': return fmt(Math.round(c.a * c.b * 100) / 100);
       case 'div': return fmt(c.a / c.b, c.dp || 0);
       case 'fv': return fmt(plcFV(c.A, c.r, c.n));
@@ -607,8 +608,16 @@
       case 'diffmul': { const v = Math.round((c.a - c.b) * c.n * 100) / 100; return (v < 0 ? '−' : '') + fmt(Math.abs(v)); } // (ขาย − ซื้อ) × หน่วย · ติดลบใช้เครื่องหมายลบ U+2212
       case 'wsum': return fmt(c.w.reduce((a, w, i) => a + w * c.r[i], 0) * 100, c.dp ?? 1) + '%'; // ค่าเฉลี่ยถ่วงน้ำหนัก (สัดส่วน × ผลตอบแทน) เป็น %
       case 'pct': return fmt((c.a / c.b) * 100, c.dp || 0) + '%';
+      case 'mcall': return c.bal < c.mm ? 'ถูก Margin Call' : 'ยังไม่ถูก Margin Call'; // เงินในบัญชีต่ำกว่าหลักประกันรักษาสภาพ (MM) = ถูกเรียกเติมเงิน
       default: return null;
     }
+  }
+  /** หมวดเรียนรู้ผลิตภัณฑ์เปิดอ่านได้ไหม · ค่าเริ่มต้นเปิดทุกหมวดทุกระดับ ("แนะนำ ไม่ห้าม")
+   *  config.product_learning.lock_high_risk_until = null → เปิดทุกระดับ · 'building' / 'ready' → หมวดเสี่ยงสูงเปิดเมื่อสถานะถึงระดับนั้น (ทีมยังไม่ตัดสินใจ) */
+  function plcCatOpen(cat, statusKey, lock = C.product_learning.lock_high_risk_until) {
+    if (!cat || !cat.highRisk || lock == null) return true;
+    const ord = Object.keys(C.lesson_levels.by_status), need = ord.indexOf(lock);
+    return need < 0 || ord.indexOf(statusKey) >= need;
   }
   /** ความคืบหน้าการอ่าน: นับเฉพาะบทที่มีอยู่จริง */
   function plcProgress(lessonIds, read) { const done = lessonIds.filter((id) => read && read[id]).length; return { done, total: lessonIds.length, pct: lessonIds.length ? Math.round((done / lessonIds.length) * 100) : 0 }; }
@@ -935,5 +944,5 @@
   function pct(x) { return (Math.round(x * 1000) / 10).toString().replace(/\.0$/, '') + '%'; }
   function baht(x) { return (Math.round(x) || 0).toLocaleString('en-US') + ' บาท'; }
 
-  window.CF_ENGINE = { metrics, crashStory, incomeDropStory, levelRules, levelGap, ruleLabel, ADEQUACY_LABEL, DRAWDOWN_LABEL, panicCompare, explainStatus, statusPlan, trinityEligibility, stressTest, lessonNumbers, lessonLevel, reserveMin, irregularTip, readinessProfile, criteria, score, status, plan, weeklyTasks, simulate, isProductAllowed, emergencyRule, quizScore, tierOf, recommendedTier, classroomOpenLevel, skipWarning, HORIZON_YEARS, pct, baht, HORIZON_LABEL, technicalLevels, simulatedChart, movingAverage, trendLine, partsIn, explainCalc, roomNumbers, roomQuizResult, lessonStatus, courseProgress, feeGap10y, tryComparePair, vocabShuffle, vocabCounts, vocabAnswer, vocabOpen, plcFV, plcFVFactor, plcTax, plcNetIncome, plcCalc, plcProgress };
+  window.CF_ENGINE = { metrics, crashStory, incomeDropStory, levelRules, levelGap, ruleLabel, ADEQUACY_LABEL, DRAWDOWN_LABEL, panicCompare, explainStatus, statusPlan, trinityEligibility, stressTest, lessonNumbers, lessonLevel, reserveMin, irregularTip, readinessProfile, criteria, score, status, plan, weeklyTasks, simulate, isProductAllowed, emergencyRule, quizScore, tierOf, recommendedTier, classroomOpenLevel, skipWarning, HORIZON_YEARS, pct, baht, HORIZON_LABEL, technicalLevels, simulatedChart, movingAverage, trendLine, partsIn, explainCalc, roomNumbers, roomQuizResult, lessonStatus, courseProgress, feeGap10y, tryComparePair, vocabShuffle, vocabCounts, vocabAnswer, vocabOpen, plcFV, plcFVFactor, plcTax, plcNetIncome, plcCalc, plcCatOpen, plcProgress };
 })();
