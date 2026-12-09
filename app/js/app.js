@@ -1916,7 +1916,7 @@
       <div class="plc-results" aria-live="polite">${plcResults(plcQ)}</div>
     </section>
     <div class="plc-cats" role="list">${PLC.categories.map((c) => { const ls = plcOfCat(c.n), cp = plcProg(ls);
-      const inner = `<span class="plc-ic" aria-hidden="true">${c.icon}</span><b>${esc(c.name)}</b><span class="plc-desc">${esc(c.desc)}</span>`;
+      const inner = `<span class="plc-ic" aria-hidden="true">${c.icon}</span><b>${esc(c.name)}</b>`; // การ์ดหมวด: แสดงเฉพาะชื่อหมวด ไม่มีคำอธิบายใต้หัวข้อ (เจ้าของงานสั่ง 10 ธ.ค. 2569) · คำอธิบายยังอยู่ในหน้าหมวดและใช้ค้นหา
       if (c.ready && !plcOpen(c)) return `<div role="listitem" class="plc-cat off hr" aria-disabled="true">${inner}${PLC_HR}${PLC_LOCK()}</div>`;
       if (c.ready && c.directLesson) { const L = plcLesson(c.directLesson); // หมวดบทเดียว: กดแล้วเปิดหน้าบทตรง ไม่แสดงจำนวนบท/แถบความคืบหน้า
         return `<button role="listitem" class="plc-cat${c.highRisk ? ' hr' : ''}" data-plc="cat" data-cat="${c.n}">${inner}${c.highRisk ? PLC_HR : ''}<span class="tiny plc-cp">อ่านประมาณ ${L.minutes} นาที${S.plc.read[L.id] ? ' · ✓ อ่านแล้ว' : ''}</span></button>`; }
