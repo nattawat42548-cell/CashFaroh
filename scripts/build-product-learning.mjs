@@ -57,6 +57,8 @@ const tableOf = (ls) => {
   return { t: 'table', head: rows[0], rows: rows.slice(1) };
 };
 /** แปลงบรรทัดของหนึ่งส่วนเป็นบล็อก */
+// "ไม่มีความเสี่ยง" ที่ยอมรับ (ไฟล์ทีมหมวด 9 ส่วน C): ในบริบทแก้ความเข้าใจผิด หรือระบุด้านเฉพาะ (ไม่มีความเสี่ยงด้านเครดิต/ด้านราคา)
+const RISK_OK = /ไม่ได้แปลว่า "ไม่มีความเสี่ยง"|ไม่มีความเสี่ยง(?:ด้าน)?(?:เครดิต|ราคา)/g;
 function blocksOf(ls) {
   const out = []; let i = 0, box = null;
   const push = (b) => { if (box) box.body.push(b); else out.push(b); };
@@ -178,7 +180,7 @@ const lessons = starts.map((s, k) => {
   const raw = ls.filter((l) => !/^<!--/.test(l)).join('\n');
   (raw.match(/\[\[[^\]:\s]*/g) || []).forEach((t) => { const k = t.slice(2); if (![...INLINE_TAGS, 'หัวข้อไล่สี', 'การ์ดสี', 'กล่องเตือนเสี่ยงสูง'].includes(k)) console.warn(`⚠ ${m.id}: ป้ายสีไม่รู้จัก "${t}" (แอปจะแสดงเป็นข้อความธรรมดา)`); });
   if (/\[\[(หัวข้อไล่สี|การ์ดสี|กล่องเตือนเสี่ยงสูง)/.test(all)) console.warn(`⚠ ${m.id}: ป้ายหัวข้อไล่สี/การ์ดสีไม่อยู่ต้นบรรทัดหรือรหัสสีผิดรูปแบบ (แอปจะแสดงเป็นข้อความธรรมดา)`);
-  const bad = /การันตี|ได้กำไรแน่นอน|ไม่มีความเสี่ยง/.exec(all + footer); if (bad) fail(`${m.id}: พบคำต้องห้าม "${bad[0]}"`);
+  const bad = /การันตี|ได้กำไรแน่นอน|ไม่มีความเสี่ยง/.exec((all + footer).replace(RISK_OK, '')); // ยกเว้นบริบทแก้ความเข้าใจผิด/ความเสี่ยงเฉพาะด้าน (หมวด 9) if (bad) fail(`${m.id}: พบคำต้องห้าม "${bad[0]}"`);
   return L;
 });
 const ids = new Set(lessons.map((l) => l.id));
