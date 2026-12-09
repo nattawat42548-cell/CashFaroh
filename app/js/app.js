@@ -853,7 +853,6 @@
   /* หน้าลงทุน: หน้าแรกเป็นปุ่มหมวด (S.discover.cat = null) · กดหมวดแล้วเห็นเฉพาะเรื่องนั้น
    * หมวดและไฟล์ความรู้อยู่ใน D.investTopics · เนื้อหาเป็น "สรุปสั้น" ของไฟล์ knowledge ตามตัวอักษร (D.kbSummaries)
    * ฟีเจอร์เดิมอยู่ครบ: กองทุนตามความเสี่ยง + Risk Lock + เปรียบเทียบ (หมวดกองทุนรวม) · ห้องเรียนกราฟ (หมวดห้องเรียนกราฟ) · Jargon Buster · พีระมิด */
-  const JARGON_ALL = ['sr', 'pivot', 'ma', 'nav', 'fee', 'risk', 'pe', 'eps', 'roe', 'dividend', 'yoy', 'marketcap', 'financials', 'margin', 'volatility', 'etf', 'factsheet', 'dca', 'diversify', 'bond', 'equity', 'suitability'];
   const jargonChips = (keys) => `<div class="chips">${keys.map((k) => `<button class="jargon-chip" data-jargon="${k}">${D.jargon[k].word}</button>`).join('')}</div>`;
   const mdLite = (t) => esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\n+/g, '<br>');
   const kbAskText = (title) => `อธิบายเรื่อง "${title}" สำหรับมือใหม่ที่เริ่มลงทุน`; // มีคำว่า "ลงทุน" เสมอ → ผ่านด่านขอบเขต
@@ -1339,7 +1338,7 @@
     const p = P(), lvl = p.riskLevel || C.default_risk_level, t = S.discover.type;
     const list = D.funds.filter((f) => t === 'all' || f.type === t);
     const cmp = S.discover.compare;
-    const topic = D.investTopics.find((x) => x.key === S.discover.cat);
+    const topic = D.investTopics.find((x) => x.key === S.discover.cat && !x.go); // หมวดที่ไม่มีแล้ว (เช่น ค้นคำศัพท์เดิม) → หน้าลงทุน
     if (!topic && S.room.lv != null) {
       if (S.room.lv === 'final') return S.room.ch ? roomReader(p, 'final', S.room.ch) : roomFinal(p);
       const n = +S.room.lv;
@@ -1356,7 +1355,7 @@
       ${protectNote(E.status(p))}
       ${roomLadder(p)}
       <h2 class="sec-title"><span class="glyph">𓉐</span>เครื่องมือ <span class="tiny">ใช้หลังเรียน · เปิดดูได้ทุกเมื่อ</span></h2>
-      <section class="card invest-grid-card" aria-label="เครื่องมือ"><div class="invest-grid">${D.investTopics.map((x) => x.key === 'jargon' ? `<button class="invest-tile fc-tile" data-go="vocab"><span class="ic">🃏</span><b>Flashcard</b><span class="tiny">คำศัพท์การเงิน ${window.CF_VOCAB.total} คำ</span></button>` : `<button class="invest-tile" data-dcat="${x.key}"><span class="ic">${x.icon}</span><b>${esc(x.title)}</b><span class="tiny">${esc(x.sub)}</span></button>`).join('')}</div>
+      <section class="card invest-grid-card" aria-label="เครื่องมือ"><div class="invest-grid">${D.investTopics.map((x) => x.go ? `<button class="invest-tile fc-tile" data-go="${x.go}"><span class="ic">${x.icon}</span><b>${esc(x.title)}</b><span class="tiny">${esc(x.sub)} ${window.CF_VOCAB.total} คำ</span></button>` : `<button class="invest-tile" data-dcat="${x.key}"><span class="ic">${x.icon}</span><b>${esc(x.title)}</b><span class="tiny">${esc(x.sub)}</span></button>`).join('')}</div>
         <p class="tiny" style="margin:12px 0 0">📚 ความรู้รายหมวดเดิม (หุ้นไทย ตราสารหนี้ ETF ต่างประเทศ ภาษี คริปโต เปิดบัญชี) ย้ายไปอยู่ใน "อ่านเพิ่ม" ของแต่ละขั้นในห้องเรียนแล้ว</p></section>
       <h2 class="sec-title"><span class="glyph">𓉴</span>เริ่มเล็ก โตตามฐาน</h2>
       <section class="card">${pyramidGuide(p)}</section>
@@ -1378,8 +1377,6 @@
       <h2 class="sec-title"><span class="glyph">𓏛</span>ความรู้เรื่องกองทุนรวม</h2>${kbCards}`;
     } else if (topic.key === 'chart') {
       body = chartClass();
-    } else if (topic.key === 'jargon') {
-      body = `<section class="card"><p class="small" style="margin:0 0 6px">แตะคำที่ไม่เข้าใจ เพื่อดูความหมายแบบพูดง่ายๆ ตัวอย่าง และแหล่งอ้างอิง</p>${jargonChips(JARGON_ALL)}</section>`;
     }
     return `${hero({ eyebrow: '03 · ลงทุน · เครื่องมือ', title: `${topic.icon} ${topic.title}`, sub: topic.sub })}
       <button class="btn btn-ghost btn-sm" style="margin:0 0 12px" data-dcat="">← กลับหน้าลงทุน</button>
@@ -1899,7 +1896,6 @@
     </section>
     <div class="row between fc-sechead"><h2 class="sec-title" style="margin:0"><span class="glyph">𓏛</span>เลือกตามหมวด</h2><button class="link fc-more" data-fc="cats">ดูทุกหมวด ›</button></div>
     <div class="fc-tiles" role="list">${VOC.cats.slice(0, FC.cats_preview).map(vTile).join('')}</div>
-    <button class="fc-rowbtn" style="margin-top:14px" data-fc="jargon"><span class="fc-ri" aria-hidden="true">🔤</span><span class="fc-rm"><b>ค้นคำศัพท์</b><span>Jargon Buster · แตะคำที่ไม่เข้าใจ ดูความหมายแบบพูดง่ายๆ</span></span><span class="fc-chev" aria-hidden="true">›</span></button>
     <p class="tiny" style="margin-top:12px">* คำศัพท์และตัวอย่างเพื่อการเรียนรู้ ตัวเลขในตัวอย่างเป็นตัวอย่างประกอบ ไม่ใช่ข้อมูลตลาดจริงหรือคำแนะนำให้ลงทุน · ความคืบหน้าเก็บในเครื่องนี้เท่านั้น</p>`;
   }
   /** ทุกหมวด (กด "ดูทุกหมวด") */
@@ -2020,7 +2016,6 @@
       case 'statcat': v.view = 'statcat'; v.statCat = +d.cat; save(); return go('vocab');
       case 'home': v.view = 'home'; save(); return go('vocab');
       case 'cats': v.view = 'cats'; save(); return go('vocab');
-      case 'jargon': S.room.lv = null; S.room.ch = null; S.room.view = null; S.discover.cat = 'jargon'; save(); return go('discover');
       case 'flip': { // แตะการ์ดเพื่อพลิกดูความหมาย / พลิกกลับ (ยังตอบ จำได้/ยังจำไม่ได้ ได้ตามเดิม)
         const card = $app.querySelector('.fc-card'); if (!card || (ss && ss.paused)) return;
         const on = card.classList.toggle('flipped'); card.setAttribute('aria-pressed', on ? 'true' : 'false');

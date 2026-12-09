@@ -451,7 +451,7 @@ score('K32_stress_pyramid', K32, (x) => x.ok);
 // K33 · หน้าลงทุนแบบปุ่มหมวด: 9 หมวด · เนื้อหา = "สรุปสั้น" ของไฟล์ knowledge ตามตัวอักษร (ตรงกับไฟล์ปัจจุบัน) · ฟีเจอร์เดิมอยู่ครบ (กองทุน + Risk Lock + ห้องเรียนกราฟ + Jargon) · ไม่มี NaN
 const K33 = [], TOP = Dd.investTopics, KS = Dd.kbSummaries;
 // v3 (ห้องเรียนฉบับมือใหม่): 9 หมวด → "เครื่องมือ" 3 ปุ่ม · ความรู้รายหมวดเดิมย้ายไป "อ่านเพิ่ม" ของแต่ละขั้น (ตรวจสรุปสั้นครบทุกไฟล์ที่ใช้)
-K33.push({ name: `เครื่องมือ ${TOP.length}: ${TOP.map((x) => x.title).join(' · ')}`, ok: TOP.length === 3 && ['funds', 'chart', 'jargon'].every((k, i) => TOP[i].key === k) });
+K33.push({ name: `เครื่องมือ ${TOP.length}: ${TOP.map((x) => x.title).join(' · ')}`, ok: TOP.length === 3 && ['funds', 'chart', 'vocab'].every((k, i) => TOP[i].key === k) && TOP[2].go === 'vocab' });
 const stale = [];
 for (const n of [...new Set([...TOP.flatMap((x) => x.kb), ...window.CF_ROOM.levels.flatMap((L) => L.more)])]) {
   const d = realIdx.docs.find((x) => x.file.startsWith(n + '-')), k = KS[n];
@@ -470,8 +470,8 @@ for (const [k, v] of Object.entries(PER)) {
   K33.push({ name: `persona ${k}: ปุ่มหมวด ${tiles} · กองทุน ${cards} ใบ ล็อก ${locked}/${wantLocked} (Risk Lock) · ห้องเรียนกราฟ=${chart}`, ok: tiles === 3 && cards === Dd.funds.length && locked === wantLocked && chart && !/NaN|undefined|Infinity/.test(gt + ft + ct) && gt.includes(CFG.min_invest_text) });
 }
 { const v = await appView(PER.sample.data, 'discover', { discover: { cat: 'jargon', type: 'all', compare: [], cls: { sc: 'up', layer: 'trend', guess: {} } } });
-  const n = v.doc.querySelectorAll('.jargon-chip').length, back = /กลับหน้าลงทุน/.test((v.doc.querySelector('[data-dcat=""]') || {}).innerText || ''), bad = /NaN|undefined/.test(v.text); v.done();
-  K33.push({ name: `เครื่องมือค้นคำศัพท์: ${n} คำ · ปุ่มกลับหน้าลงทุน=${back}`, ok: n >= 20 && back && !bad }); }
+  const n = v.doc.querySelectorAll('.jargon-chip').length, main = !!v.doc.querySelector('.invest-grid'), bad = /NaN|undefined/.test(v.text); v.done();
+  K33.push({ name: `หน้าค้นคำศัพท์เดิมตัดออกแล้ว (ซ้ำกับ Flashcard): ข้อมูลเก่าที่ค้างหมวด jargon → กลับหน้าลงทุน (${main}) ไม่แสดงรายการคำ (${n}) · ปุ่ม 📖 Jargon Buster ในบทเรียนยังใช้คลังคำเดิม (${Object.keys(Dd.jargon).length} คำ)`, ok: n === 0 && main && !bad && Object.keys(Dd.jargon).length >= 20 && /data-jargon=/.test(APPSRC) }); }
 { const v = await appView(PER.sample.data, 'discover', { discover: { cat: 'funds', type: 'all', compare: [], cls: { sc: 'up', layer: 'trend', guess: {} } } });
   const h = (v.doc.querySelector('.hero h1, h1') || {}).innerText || '', back = /กลับหน้าลงทุน/.test((v.doc.querySelector('[data-dcat=""]') || {}).innerText || ''); v.done();
   K33.push({ name: `หน้าเทียบกองทุน: หัวข้อ "${h.trim()}" · ปุ่มกลับหน้าลงทุน=${back}`, ok: /🏛️ เทียบกองทุน/.test(h) && back }); }
@@ -1124,11 +1124,11 @@ const clk44 = async (v, sel) => { const b = v.doc.querySelector(sel); if (!b) th
 { const v = await appView(PER.sample.data, 'discover', { vocab: { st: { v001: 'r', v002: 'n' }, sess: {}, hist: [] } }), tile = v.doc.querySelector('.invest-tile[data-go="vocab"]'), tt = tile && tile.innerText, oldJ = v.doc.querySelector('.invest-tile[data-dcat="jargon"]'); v.done();
   const h = await appView(PER.sample.data, 'home'), onHome = !!h.doc.querySelector('.fc-home'); h.done();
   const w = await vview44({ st: { v001: 'r', v002: 'n', v003: 'l' } }), wt = w.doc.querySelector('.screen').innerText, big = [...w.doc.querySelectorAll('.fc-big3 .num')].map((x) => x.innerText).join('/'), prev = w.doc.querySelectorAll('.fc-tiles .fc-tile2').length, back = w.doc.querySelector('.hero [data-go]');
-  await clk44(w, '[data-fc="cats"]'); const allc = w.doc.querySelectorAll('.fc-tiles .fc-tile2').length; await clk44(w, '[data-fc="home"]'); await clk44(w, '[data-fc="jargon"]'); const jg = w.doc.querySelectorAll('.jargon-chip').length; w.done();
+  await clk44(w, '[data-fc="cats"]'); const allc = w.doc.querySelectorAll('.fc-tiles .fc-tile2').length; await clk44(w, '[data-fc="home"]'); const jg = w.doc.querySelector('[data-fc="jargon"]') ? 1 : 0; w.done();
   const x = await appView(PER.sample.data, 'vocab', { vocab: { st: { v001: 'r', zzz: 'r', v002: 'x' }, sess: { all: { key: 'all', ids: ['v001', 'nope'], i: 0, ans: {} } }, hist: 'bad', view: 'card', cur: 'all' } }), xt = x.doc.querySelector('.screen').innerText, xs = vst44(x); x.done();
-  K44.push({ name: `ทางเข้า: ปุ่ม "${tt && tt.replace(/\s+/g, ' ')}" ในเครื่องมือหน้าลงทุนแทน "ค้นคำศัพท์" (ไม่มีการ์ดในหน้าหลัก) · หน้า Flashcard: โหมดพื้นฐาน "ไม่กดดัน ฝึกไปเรื่อยๆ" + สถิติย่อ เจอไปแล้ว/จำได้/ยังจำไม่ได้ ${big} + ดูทั้งหมด · หมวดแสดง ${prev} → ดูทุกหมวด ${allc} · ปุ่มกลับไปหน้าลงทุน · ค้นคำศัพท์ (Jargon Buster) ยังเปิดได้ ${jg} คำ · ข้อมูลผิดรูปแบบถูกล้าง (st ${Object.keys(xs.st).length} · รอบค้าง ${Object.keys(xs.sess).length})`,
+  K44.push({ name: `ทางเข้า: ปุ่ม "${tt && tt.replace(/\s+/g, ' ')}" ในเครื่องมือหน้าลงทุนแทน "ค้นคำศัพท์" (ไม่มีการ์ดในหน้าหลัก) · หน้า Flashcard: โหมดพื้นฐาน "ไม่กดดัน ฝึกไปเรื่อยๆ" + สถิติย่อ เจอไปแล้ว/จำได้/ยังจำไม่ได้ ${big} + ดูทั้งหมด · หมวดแสดง ${prev} → ดูทุกหมวด ${allc} · ปุ่มกลับไปหน้าลงทุน · ไม่มีลิงก์ค้นคำศัพท์เดิม (${jg}) · ข้อมูลผิดรูปแบบถูกล้าง (st ${Object.keys(xs.st).length} · รอบค้าง ${Object.keys(xs.sess).length})`,
     ok: !!tile && /Flashcard/.test(tt) && !oldJ && !onHome && /โหมดพื้นฐาน/.test(wt) && /ไม่กดดัน ฝึกไปเรื่อยๆ/.test(wt) && /แฟลชการ์ด/.test(wt) && /สถิติคำศัพท์ของคุณ/.test(wt) && /ดูทั้งหมด/.test(wt) && big === '3/1/1' && /ยังไม่เจอ 97/.test(wt)
-      && prev === CFG.flashcard.cats_preview && prev < 12 && allc === 12 && back && back.dataset.go === 'discover' && jg >= 20 && /ฝึกจำคำศัพท์การเงิน/.test(xt) && Object.keys(xs.st).join() === 'v001' && !Object.keys(xs.sess).length && Array.isArray(xs.hist) }); }
+      && prev === CFG.flashcard.cats_preview && prev < 12 && allc === 12 && back && back.dataset.go === 'discover' && jg === 0 && /ฝึกจำคำศัพท์การเงิน/.test(xt) && Object.keys(xs.st).join() === 'v001' && !Object.keys(xs.sess).length && Array.isArray(xs.hist) }); }
 { const v = await vview44(); await clk44(v, '[data-fc="start"][data-key="all"]'); const card = v.doc.querySelector('.fc-card'), en = v.doc.querySelector('.fc-front .fc-en').innerText;
   card.click(); await tick44(); const f1 = card.classList.contains('flipped'), ansLeft = !!v.doc.querySelector('[data-fc="ans"]'), st1 = vst44(v).st[VC44.terms.find((t) => t.en === en).id];
   card.click(); await tick44(); const f2 = card.classList.contains('flipped');

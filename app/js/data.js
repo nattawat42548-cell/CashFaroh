@@ -258,7 +258,8 @@ window.CF_DATA = (function () {
   const investTopics = [
     { key: 'funds', icon: '🏛️', title: 'เทียบกองทุน', sub: 'เทียบตามความเสี่ยง มี Risk Lock', kb: ['01', '02', '16', '06'], jargon: ['nav', 'fee', 'risk', 'factsheet', 'dca', 'diversify', 'equity'] },
     { key: 'chart', icon: '📊', title: 'ห้องเรียนกราฟ', sub: 'ฝึกอ่านกราฟ ข้อมูลจำลอง', kb: [], jargon: ['sr', 'pivot', 'ma', 'volatility'] },
-    { key: 'jargon', icon: '🔤', title: 'ค้นคำศัพท์', sub: 'Jargon Buster', kb: [], jargon: [] },
+    // Flashcard คำศัพท์ (หน้า #vocab) แทนหน้าค้นคำศัพท์เดิม · go = ไปหน้าอื่น ไม่ใช่หมวดในหน้าลงทุน
+    { key: 'vocab', icon: '🃏', title: 'Flashcard', sub: 'คำศัพท์การเงิน', go: 'vocab', kb: [], jargon: [] },
   ];
   /* อนิเมชั่นอธิบายของหมวดเดิม (D.explainers) ย้ายไปแสดงใน "อ่านเพิ่ม" ของขั้นห้องเรียนที่ตรงกับไฟล์ความรู้ (step) · เนื้อหาไม่เปลี่ยน */
   const explainTopics = [
