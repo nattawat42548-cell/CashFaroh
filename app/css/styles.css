@@ -472,12 +472,6 @@ details.sess .row { padding: 3px 0; }
 .opt-grid.two { display: grid; grid-template-columns: 1fr 1fr; gap: 0 8px; }
 .opt-grid.two .opt { font-size: 14px; }
 
-/* ---------- เริ่มเล็ก โตตามฐาน ---------- */
-.pyr-tiers { display: flex; flex-direction: column; align-items: center; gap: 4px; }
-.pyr-tiers .pt { text-align: center; padding: 8px 10px; border-radius: 8px; font-size: 13px; border: 1.5px solid var(--sand-3); background: var(--sand-2); }
-.pyr-tiers .pt.ok { border-color: var(--green); background: var(--green-bg); }
-.pyr-tiers .pt.skip { border-style: dashed; color: var(--ink-3); }
-.pyr-tiers .pt.now { box-shadow: 0 0 0 2px var(--green); font-weight: 600; }
 .skip-tag { font-size: 12px; color: var(--red); background: var(--red-bg); border-radius: 6px; padding: 4px 8px; margin-bottom: 8px; }
 
 /* ---------- ห้องเรียนกราฟ (ข้อมูลจำลอง) ---------- */

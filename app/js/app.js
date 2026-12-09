@@ -1357,8 +1357,6 @@
       <h2 class="sec-title"><span class="glyph">𓉐</span>เครื่องมือ <span class="tiny">ใช้หลังเรียน · เปิดดูได้ทุกเมื่อ</span></h2>
       <section class="card invest-grid-card" aria-label="เครื่องมือ"><div class="invest-grid">${D.investTopics.map((x) => x.go ? `<button class="invest-tile fc-tile" data-go="${x.go}"><span class="ic">${x.icon}</span><b>${esc(x.title)}</b><span class="tiny">${esc(x.sub)} ${window.CF_VOCAB.total} คำ</span></button>` : `<button class="invest-tile" data-dcat="${x.key}"><span class="ic">${x.icon}</span><b>${esc(x.title)}</b><span class="tiny">${esc(x.sub)}</span></button>`).join('')}</div>
         <p class="tiny" style="margin:12px 0 0">📚 ความรู้รายหมวดเดิม (หุ้นไทย ตราสารหนี้ ETF ต่างประเทศ ภาษี คริปโต เปิดบัญชี) ย้ายไปอยู่ใน "อ่านเพิ่ม" ของแต่ละขั้นในห้องเรียนแล้ว</p></section>
-      <h2 class="sec-title"><span class="glyph">𓉴</span>เริ่มเล็ก โตตามฐาน</h2>
-      <section class="card">${pyramidGuide(p)}</section>
       ${footer}`;
     }
     const kbCards = topic.kb.map(kbTopicCard).join('');
@@ -1385,14 +1383,6 @@
       ${body}
       ${topic.jargon.length ? `<h2 class="sec-title"><span class="glyph">𓏛</span>Jargon Buster <span class="tiny">แตะคำที่ไม่เข้าใจ</span></h2>${jargonChips(topic.jargon)}` : ''}
           ${footer}`;
-  }
-  /** พีระมิด ฐาน → กลาง → ยอด: แสดงขั้นที่แนะนำตามตัวเลขของผู้ใช้ (คำนวณใน engine) */
-  function pyramidGuide(p) {
-    const rec = E.recommendedTier(p), tiers = C.pyramid.tiers, ri = tiers.indexOf(rec);
-    return `<p class="small" style="margin:0 0 10px">แนะนำให้ไต่ทีละขั้นจากฐาน ขั้นที่เหมาะกับคุณตอนนี้: <b>${rec.th}</b> · ขั้นที่สูงกว่าดูได้ แต่ต้องกดรับทราบความเสี่ยงก่อน</p>
-      <div class="pyr-tiers">${[...tiers].reverse().map((t) => { const i = tiers.indexOf(t), lo = i ? tiers[i - 1].max_risk + 1 : 1;
-        return `<div class="pt ${i <= ri ? 'ok' : 'skip'} ${t === rec ? 'now' : ''}" style="width:${60 + (tiers.length - 1 - i) * 20}%"><b>${t.th}</b> · เสี่ยง ${lo}–${t.max_risk}${t === rec ? ' · แนะนำ' : i > ri ? ' · ⚠️ ข้ามขั้น' : ' ✓'}<div class="tiny">${esc(t.desc)}</div></div>`; }).join('')}</div>
-      <p class="tiny" style="margin:8px 0 0">🔒 Risk Lock ยังทำงานแยกกัน: กองทุนที่เสี่ยงเกินระดับ ${p.riskLevel || C.default_risk_level} ที่คุณรับได้ถูกล็อกเสมอ</p>`;
   }
   const needsSkipAck = (f, p) => E.isProductAllowed(f, p) && !!E.skipWarning(f, p) && !S.skipAck[f.id];
   function fundCard(f, p) {
