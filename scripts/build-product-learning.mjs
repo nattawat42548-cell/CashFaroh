@@ -5,7 +5,7 @@
 //   sections:{intro,concepts,how,formulas?,consider,takeaways,s<n>?}, heads, order, terms, related, refs, refNotes, footer, asOf, calcs}] }
 // บล็อกเนื้อหา: p · ul · ol · table · formula (กล่องสูตร: สูตร + บล็อกถัดมาจนจบกล่อง) · jargon · warn (hi = กล่องเตือนเสี่ยงสูง) · gh (แถบหัวข้อไล่สี) · ccard (การ์ดสี)
 // หัวข้อส่วนที่ไม่ใช่ชื่อมาตรฐาน (เช่น "วิธีที่ 1: Top Down") = ส่วนเนื้อหาเฉพาะบท key "s<เลขส่วน>" · ลำดับแสดงผลอยู่ใน order
-// ป้ายสี [[ชนิด: ข้อความ]]: หัวข้อไล่สี / การ์ดสี #RRGGBB เป็นบล็อก · เน้นสี / ขึ้นเขียว / ลงแดง / ระดับเสี่ยง N เป็นข้อความในบรรทัด (แอปแปลงใน plcInline)
+// ป้ายสี [[ชนิด: ข้อความ]]: หัวข้อไล่สี / การ์ดสี #RRGGBB / กล่องเตือนเสี่ยงสูง เป็นบล็อก · เน้นสี / ขึ้นเขียว / ลงแดง / ระดับเสี่ยง N / ช่องสี #RRGGBB เป็นข้อความในบรรทัด (แอปแปลงใน plcInline)
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -18,7 +18,7 @@ const HIGH_RISK_CATS = [5, 6, 10]; // อนุพันธ์ · DW · Digital 
 const SEC_OF = [[/^บทนำ/, 'intro'], [/^หลักการ/, 'concepts'], [/^วิธีการ/, 'how'], [/^สูตร/, 'formulas'], [/^สิ่งที่ควรรู้/, 'consider'], [/^สรุป/, 'takeaways'], [/^แหล่งอ้างอิง/, 'refs']];
 const ORDER = SEC_OF.map((x) => x[1]);
 const fail = (m) => { console.error('✗ ' + m); process.exit(1); };
-const INLINE_TAGS = ['เน้นสี', 'ขึ้นเขียว', 'ลงแดง', 'ระดับเสี่ยง'];
+const INLINE_TAGS = ['เน้นสี', 'ขึ้นเขียว', 'ลงแดง', 'ระดับเสี่ยง', 'ช่องสี'];
 
 const md = fs.readFileSync(SRC, 'utf8').replace(/\r/g, '');
 const lines = md.split('\n');
@@ -82,8 +82,8 @@ function blocksOf(ls) {
     }
     const hw = l.match(/^\[\[กล่องเตือนเสี่ยงสูง\]\]\s*(.*)$/); // กล่องเตือนเสี่ยงสูง: ทั้งย่อหน้าเป็นกล่องกรอบ coral หนา
     if (hw) { const para = [hw[1]]; i++; while (i < ls.length && ls[i].trim() && !/^(\[\[|- |\d+\.\s|>|\*\*\[|\||###)/.test(ls[i])) para.push(ls[i++].replace(/\s+$/, '')); push({ t: 'warn', hi: true, text: para.join('\n').trim() }); continue; }
-    const gh = l.match(/^\[\[หัวข้อไล่สี:\s*(.+?)\]\]\s*$/);
-    if (gh) { push({ t: 'gh', text: gh[1].trim() }); i++; continue; }
+    const gh = l.match(/^\[\[หัวข้อไล่สี:\s*(.+?)\]\]\s*(.*)$/); // ข้อความต่อท้ายแถบในบรรทัดเดียวกัน (เช่น dw-3) = ย่อหน้าใต้แถบ
+    if (gh) { push({ t: 'gh', text: gh[1].trim() }); i++; if (gh[2].trim()) push({ t: 'p', text: gh[2].trim() }); continue; }
     const cc = l.match(/^\[\[การ์ดสี\s+\\?(#[0-9A-Fa-f]{6})\]\]\s*(.*)$/);
     if (cc) { const para = [cc[2]]; i++; while (i < ls.length && ls[i].trim() && !/^(\[\[|- |\d+\.\s|>|\*\*\[|\|)/.test(ls[i])) para.push(ls[i++].replace(/\s+$/, '')); push({ t: 'ccard', color: cc[1].toUpperCase(), text: para.join('\n').trim() }); continue; }
     const f = l.match(/^\*\*สูตร:\*\*\s*`(.+)`\s*$/);

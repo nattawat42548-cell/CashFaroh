@@ -593,11 +593,12 @@
   }
   /** เงินได้สุทธิของเงินเดือน = รายได้ทั้งปี − ค่าใช้จ่าย (rate ไม่เกิน cap) − ค่าลดหย่อน */
   function plcNetIncome(income, deduct, ex = C.product_learning.salary_expense) { return income - Math.min(income * ex.rate, ex.cap) - deduct; }
-  /** คำนวณตัวอย่าง 1 รายการจาก data (op: sub · add · mul · div · fv · fvf · tax · netinc · diffmul · wsum · pct · mcall) → ข้อความตัวเลขแบบที่แสดงในบท */
+  /** คำนวณตัวอย่าง 1 รายการจาก data (op: sub · add · sum · mul · div · fv · fvf · tax · netinc · diffmul · wsum · pct · mcall) → ข้อความตัวเลขแบบที่แสดงในบท */
   function plcCalc(c) {
     const fmt = (x, dp = 0) => Number(x).toLocaleString('en-US', { minimumFractionDigits: dp, maximumFractionDigits: dp });
     switch (c.op) {
       case 'sub': return fmt(c.a - c.b);
+      case 'sum': return fmt(c.xs.reduce((a, x) => a + x, 0)); // รวมหลายจำนวน (เช่น ความยาวชื่อย่อ DW 5 ส่วน)
       case 'add': { const v = c.a + c.b; return (v < 0 ? '−' : '') + fmt(Math.abs(v)); }
       case 'mul': return fmt(Math.round(c.a * c.b * 100) / 100);
       case 'div': return fmt(c.a / c.b, c.dp || 0);

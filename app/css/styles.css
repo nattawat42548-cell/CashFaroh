@@ -1112,6 +1112,7 @@ details.mini-fold[open] > summary::after { content: ' ▴'; }
 .plc-chip.coral { background: #FFE3DE; color: #A8321F; border: 1px solid #FFB8AB; }
 .plc-chip.mint { background: var(--green-bg); color: #0B7A55; }
 .plc-chip.gold { background: #FFF1CC; color: #7A5200; border: 1px solid #F5D27A; }
+.plc-cell { display: inline-block; background: var(--bg); color: #0B1A2E; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-weight: 700; letter-spacing: .06em; padding: 2px 9px; border-radius: 8px; margin: 0 2px 4px 0; white-space: nowrap; } /* ป้าย [[ช่องสี #RRGGBB: …]] */
 .plc-cat .plc-hr { margin-top: 0; } /* ป้าย "ความเสี่ยงสูง" บนการ์ดหมวด 5, 6, 10 */
 .plc-cat.hr { border-color: #FFB8AB; }
 .plc-list { display: grid; gap: 8px; }

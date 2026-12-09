@@ -428,3 +428,12 @@ curl.exe -s https://cashfaroh.vercel.app/api/health
 - การล็อกการอ่าน (ทีมยังไม่ตัดสินใจ): `config.product_learning.lock_high_risk_until` ค่าเริ่มต้น `null` = ทุกระดับอ่านได้ · ตั้ง `'building'` หรือ `'ready'` แล้วหมวดเสี่ยงสูงจะเปิดเมื่อสถานะความพร้อมถึงระดับนั้น (`E.plcCatOpen`) · ไม่แตะ Risk Lock
 - Flashcard มีแค่ "Bull Market vs. Bear Market" ที่ตรงกับกล่องศัพท์หมวดนี้ · Leverage / Margin Call / Futures / Options ยังไม่มีใน Flashcard จึงใช้นิยามจากไฟล์ทีม
 - K50: 21 → 24 เคส · SW v113
+
+## 30. เรียนรู้ผลิตภัณฑ์ · หมวด 6 DW 5 บท (หมวดความเสี่ยงสูง) (9 ธ.ค. 2569 · ไฟล์ทีม "_1")
+- เนื้อหา: ส่วน F6 ใน `docs/PRODUCT_LEARNING.md` (dw-1…dw-5 ลำดับที่ทีมจัดใหม่) · การ์ดหมวด 6 เปิดแล้ว + ป้าย "ความเสี่ยงสูง" (หมวด 7–10 ยังกำลังจัดทำ) · รวม 36 บท · ตัวอย่างคำนวณ 33 รายการ
+- ทุกบทเริ่มด้วยกล่องเตือนเสี่ยงสูงเหมือนหมวด 5 · ใช้ค่าล็อกการอ่านเดียวกัน (`lock_high_risk_until` ใช้กับทุกหมวดใน `high_risk_cats`)
+- ป้ายใหม่ `[[ช่องสี #RRGGBB: …]]` (ในบรรทัด) → `<b class="plc-cell" style="--bg:#hex">` ชิปมุมโค้ง พื้นตามรหัส ตัวหนังสือ monospace ตัวหนา `#0B1A2E` · ใช้กับชื่อย่อ DW 5 ส่วนใน dw-1 (contrast ต่ำสุด 6.85:1 ที่ `#FF7A66`)
+- builder: `[[หัวข้อไล่สี: …]]` ที่มีข้อความต่อท้ายในบรรทัดเดียวกัน (dw-3 "ปัจจัยสำคัญที่สุด") = แถบ + ย่อหน้าใต้แถบ (หมวด 1–5 ผลเหมือนเดิมทุกไบต์)
+- engine `plcCalc` เพิ่ม op `sum` (ชื่อย่อ 4 + 2 + 1 + 4 + 1 = 12) · ส่วนสูตรเฉพาะ dw-4 (Effective Gearing / Sensitivity 2 สูตรในกล่องเดียว)
+- Flashcard ยังไม่มี Gearing / Time Decay / Implied Volatility / Bid/Offer จึงใช้นิยามจากไฟล์ทีม · คำที่ตรงกับ Flashcard มีแค่ "Volume" (dw-5)
+- K50: 24 → 26 เคส · SW v115
