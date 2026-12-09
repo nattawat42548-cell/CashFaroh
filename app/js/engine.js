@@ -144,7 +144,7 @@
 
   /**
    * สถานะ: Preparing | Building | Investing Ready
-   * 1) เงื่อนไขระดับฐาน (C.hard_rules.preparing) → Preparing + โหมดปกป้อง
+   * 1) เงื่อนไขระดับสร้างรากฐาน (C.hard_rules.preparing) → Preparing + โหมดปกป้อง
    * 2) คะแนน < building_min → Preparing · 3) คะแนน ≥ ready_min และไม่ติดเงื่อนไขสูงสุดกลาง → Investing Ready · อื่น ๆ → Building
    * reasons: เงื่อนไขมาก่อนคะแนนเสมอ · protectCauses: debt (แสดงช่องทางแก้หนี้) / budget (แผนจัดงบ) / score (คะแนนต่ำอย่างเดียว)
    */
@@ -344,28 +344,28 @@
           ? `รายจ่ายรวมผ่อนหนี้เกินรายได้ ${baht(-m.leftover)}/เดือน · ลดรายจ่ายไม่จำเป็นลงอย่างน้อย ${baht(roundUp(-m.leftover + 500, 500))}/เดือน`
           : m.leftover === 0
             ? `รายได้ ${baht(m.income)} ใช้หมดพอดีทุกเดือน · ตั้งงบให้เหลือออมอย่างน้อย ${baht(saveGoal)}/เดือน (${pct(C.min_saving_rate)} ของรายได้)`
-            : `รายได้ ${baht(m.income)} ใช้จ่าย ${baht(m.expenses)} ผ่อนหนี้ ${baht(m.debt)} เหลือ ${baht(m.leftover)}/เดือน · ตั้งเป้าออมอย่างน้อย ${baht(saveGoal)}/เดือน (${pct(C.min_saving_rate)})${p.adequacy === 'borrow' ? ' และจัดงบให้ไม่ต้องกู้หรือรูดบัตรมาใช้จ่าย' : ''}`;
+            : `ตอนนี้เหลือ ${baht(m.leftover)}/เดือน · ตั้งเป้าออมอย่างน้อย ${baht(saveGoal)}/เดือน (${pct(C.min_saving_rate)} ของรายได้)${p.adequacy === 'borrow' ? ' โดยไม่ต้องกู้หรือรูดบัตรมาใช้' : ''}`;
       const maxDebt = m.income * C.max_dti;
       const debt = (p.arrears || p.unpaidCard)
         ? `ปิดยอดค้างชำระ/บัตรที่จ่ายไม่เต็มจำนวนก่อน แล้วโปะหนี้ก้อนที่ดอกเบี้ยสูงสุด (ผ่อนรวมอยู่ ${baht(m.debt)}/เดือน)`
         : m.dsrUnknown
           ? `ผ่อนอยู่ ${baht(m.debt)}/เดือน แต่ยังไม่มีรายได้ · คุยกับเจ้าหนี้เรื่องพักชำระหรือปรับโครงสร้างหนี้ และไม่ก่อหนี้ใหม่`
           : m.debt > 0 && m.dsr > C.max_dti
-            ? `ลดยอดผ่อนต่อเดือนลงอีก ${baht(roundUp(m.debt - maxDebt, 100))} (จาก ${baht(m.debt)} เหลือไม่เกิน ${baht(maxDebt)}) ให้ DSR ไม่เกิน ${pct(C.max_dti)}${m.dsr > protectDsr ? ` (ตอนนี้ ${pct(m.dsr)} เกิน ${pct(protectDsr)} จึงอยู่ระดับฐาน)` : ''}`
+            ? `ลดยอดผ่อนลง ${baht(roundUp(m.debt - maxDebt, 100))}/เดือน (เหลือไม่เกิน ${baht(maxDebt)}) ให้ DSR ไม่เกิน ${pct(C.max_dti)}${m.dsr > protectDsr ? ` · ตอนนี้ ${pct(m.dsr)}` : ''}`
             : m.debt > 0
               ? `ผ่อนอยู่ ${baht(m.debt)}/เดือน (DSR ${pct(m.dsr)}) · โปะก้อนที่ดอกเบี้ยสูงสุดก่อน และไม่ก่อหนี้ใหม่`
               : 'ไม่มีหนี้ผ่อน · รักษาไว้ และหลีกเลี่ยงหนี้ดอกเบี้ยสูง เช่น บัตรเครดิตที่จ่ายไม่เต็มจำนวน';
       const emergency = m.noBurn
         ? `กรอกค่าใช้จ่ายจำเป็นต่อเดือนก่อน แล้วสร้างเงินสำรองอย่างน้อย ${m.emergency_min_months} เดือนของรายจ่าย + ผ่อนหนี้ (ตอนนี้มี ${baht(m.liquid)})`
         : gapMin > 0
-          ? `เพิ่มเงินสำรองอีก ${baht(gapMin)} ให้ถึงขั้นต่ำ ${m.emergency_min_months} เดือนของรายจ่าย + ผ่อนหนี้ (${baht(minAmt)})${m.irregular ? ' เพราะรายได้ไม่แน่นอน' : ''}`
+          ? `เก็บเพิ่มอีก ${baht(gapMin)} ให้ถึงขั้นต่ำ ${m.emergency_min_months} เดือนของรายจ่าย + ผ่อนหนี้ (${baht(minAmt)})${m.irregular ? ' เพราะรายได้ไม่แน่นอน' : ''}`
           : m.emergency_gap > 0
             ? `ถึงขั้นต่ำ ${m.emergency_min_months} เดือนแล้ว · เพิ่มอีก ${baht(m.emergency_gap)} ให้ถึงเป้าหมาย ${m.emergency_target_months} เดือน`
             : `มีเงินสำรอง ${m.emergency_months.toFixed(1)} เดือนแล้ว · แยกบัญชีไว้ ไม่นำไปลงทุน`;
       return [
-        { key: 'budget', title: 'วางแผนรายรับรายจ่าย', detail: budget, go: 'health' },
-        { key: 'debt', title: 'ลดหนี้ดอกเบี้ยสูง', detail: debt, go: 'health' },
-        { key: 'emergency', title: 'สร้างเงินสำรอง', detail: emergency, go: 'health' },
+        { key: 'budget', title: '1. ให้มีเงินเหลือทุกเดือน', detail: budget, go: 'health' },
+        { key: 'debt', title: '2. เคลียร์หนี้ที่กดดัน', detail: debt, go: 'health' },
+        { key: 'emergency', title: '3. เก็บเงินสำรองฉุกเฉิน', detail: emergency, go: 'health' },
       ];
     }
     if (st.key === 'building') {
@@ -441,7 +441,7 @@
       if (ids.has('dsr_high') && !m.dsrUnknown) {
         const lim = C.hard_rules.preparing.find((r) => r.id === 'dsr_high').value;
         const cut = searchMin(m.debt, (v) => R9((m.debt - v) / m.income) <= lim);
-        actions.push({ key: 'dsr', text: `ลดยอดผ่อนต่อเดือนลง ${baht(cut)} (จาก ${baht(m.debt)} เหลือ ${baht(m.debt - cut)}) ให้ DSR ไม่เกิน ${pct(lim)}${plus(gain({ ...p, debt: m.debt - cut }), 'ภาระหนี้ระดับฐาน')}`, cut });
+        actions.push({ key: 'dsr', text: `ลดยอดผ่อนต่อเดือนลง ${baht(cut)} (จาก ${baht(m.debt)} เหลือ ${baht(m.debt - cut)}) ให้ DSR ไม่เกิน ${pct(lim)}${plus(gain({ ...p, debt: m.debt - cut }), 'ภาระหนี้ระดับสร้างรากฐาน')}`, cut });
       }
       if (ids.has('deficit')) {
         const need = Math.floor(-m.leftover) + 1;
@@ -908,7 +908,7 @@
       inflation: L.inflation_example, depositRate: L.deposit_rate_example,
       liquid: m.liquid,
       inflationLossYear: m.liquid * Math.max(0, L.inflation_example - L.deposit_rate_example),
-      // บทระดับฐาน L6 (เงินสำรอง) และ L7 (หนี้) · ใช้ค่าจาก metrics + reserveMin เดิม
+      // บทระดับสร้างรากฐาน L6 (เงินสำรอง) และ L7 (หนี้) · ใช้ค่าจาก metrics + reserveMin เดิม
       income: m.income, expenses: m.expenses, debt: m.debt, noIncome: m.noIncome, noExpenses: m.noExpenses,
       emergencyMonths: m.emergency_months, emergencyMin: m.emergency_min_months, emergencyTarget: m.emergency_target_months,
       irregular: m.irregular, reserveMinAmt: reserve.minAmt, reserveGap: reserve.gapMin,

@@ -58,7 +58,7 @@ globalThis.CF_CONFIG = {
   // เงื่อนไขจำกัดระดับ (ตรวจก่อนคะแนน) · field มาจาก engine.js → facts() · ref = ชื่อคีย์ใน config หรือใน metrics
   // th = เหตุผลภาษาง่ายที่แสดงใน "ทำไมได้ระดับนี้" ({t} = ค่าเกณฑ์) · cause = สาเหตุของโหมดปกป้อง (debt → แสดงช่องทางแก้หนี้ · budget → แผนจัดงบ)
   hard_rules: {
-    // ระดับฐาน (Preparing) + โหมดปกป้อง ถ้าเข้าข้อใดข้อหนึ่ง
+    // ระดับสร้างรากฐาน (Preparing) + โหมดปกป้อง ถ้าเข้าข้อใดข้อหนึ่ง
     preparing: [
       { id: 'no_income', field: 'income', op: '<=', value: 0, cause: 'budget', th: 'ยังไม่มีรายได้ต่อเดือน' },
       { id: 'deficit', field: 'saving_ratio', op: '<=', value: 0, cause: 'budget', skip_if: 'no_income', th: 'รายจ่ายรวมผ่อนหนี้เท่ากับหรือเกินรายได้ (ไม่มีเงินเหลือแต่ละเดือน)' },
@@ -66,7 +66,7 @@ globalThis.CF_CONFIG = {
       { id: 'dsr_high', field: 'dsr', op: '>', value: 0.50, fmt: 'pct', cause: 'debt', th: 'ผ่อนหนี้เกิน {t} ของรายได้' },
       { id: 'borrow', field: 'adequacy', op: '==', value: 'borrow', cause: 'debt', th: 'ต้องกู้ยืมหรือใช้บัตรเครดิตเพื่อให้พอใช้จ่าย' },
     ],
-    // สูงสุดระดับกลาง (Building): คะแนนถึง ready_min ก็ยังไม่เป็น Investing Ready ถ้าเข้าข้อใดข้อหนึ่ง
+    // สูงสุดระดับสร้างตัว (Building): คะแนนถึง ready_min ก็ยังไม่เป็น Investing Ready ถ้าเข้าข้อใดข้อหนึ่ง
     cap_building: [
       { id: 'liquidity_low', field: 'liquidity_months', op: '<', ref: 'emergency_min_months', fmt: 'months', th: 'เงินสำรองยังไม่ถึง {t} ของ (รายจ่าย + ผ่อนหนี้)' },
       { id: 'saving_low', field: 'saving_ratio', op: '<', ref: 'min_saving_rate', fmt: 'pct', th: 'ออมได้ต่ำกว่า {t} ของรายได้' },
@@ -81,7 +81,7 @@ globalThis.CF_CONFIG = {
   // เริ่มเล็ก โตตามฐาน: พีระมิดการลงทุน (แบ่งตามระดับความเสี่ยงกองทุน 1–8)
   pyramid: {
     tiers: [
-      { key: 'base', th: 'ฐาน', max_risk: 3, desc: 'ตลาดเงิน / ตราสารหนี้ภาครัฐ · ผันผวนต่ำ' },
+      { key: 'base', th: 'ฐาน', max_risk: 3, desc: 'ตลาดเงิน / ตราสารหนี้ภาครัฐ · ผันผวนต่ำ', examples: 'กองทุนรวมตลาดเงิน พันธบัตรรัฐบาล' },
       { key: 'mid', th: 'กลาง', max_risk: 5, desc: 'ตราสารหนี้ทั่วไป / กองทุนผสม' },
       { key: 'top', th: 'ยอด', max_risk: 8, desc: 'กองทุนหุ้น / รายหมวด / ทางเลือก · ผันผวนสูง' },
     ],
@@ -95,7 +95,7 @@ globalThis.CF_CONFIG = {
   // ขั้นที่สูงกว่าผู้ใช้ปลดล็อกเองได้หลังตอบรับคำเตือน (บันทึก Audit Log) · ปลดล็อกเพื่อเรียนรู้เท่านั้น ไม่เปลี่ยน Risk Lock / การส่งต่อ Trinity
   classroom: {
     open_by_status: { preparing: 2, building: 4, ready: 6 },
-    open_top: 8, // ระดับยอด + เงื่อนไขขั้นยอดของพีระมิด (top_min_horizon_years + top_drawdown_ok)
+    open_top: 8, // ระดับพร้อมลงทุน + เงื่อนไขขั้นยอดของพีระมิด (top_min_horizon_years + top_drawdown_ok)
     level_pass: 2,      // ควิซท้ายขั้น 3 ข้อ: ถูกเท่านี้ขึ้นไป = ผ่านขั้น (S.room.done)
     level_quiz_total: 3,
     // ตัวเลขตัวอย่างเมื่อยังไม่มีข้อมูลผู้ใช้ ({รายได้} {รายจ่าย} {ผ่อน}) · {เหลือ} {ออม10} {สำรอง3} คำนวณต่อใน engine (E.roomNumbers)
@@ -199,8 +199,8 @@ globalThis.CF_CONFIG = {
   // ความหมายของสถานะ Investing Ready (แสดงทุกหน้าที่แสดงสถานะ) · แยก "ความพร้อมทางการเงิน" ออกจาก "ความเหมาะสมในการลงทุน"
   // ศัพท์ภาษาง่ายสำหรับมือใหม่ (คำง่ายก่อน คำเฉพาะในวงเล็บ) · ใช้ในหน้าหลัก แบบประเมิน ผลประเมิน สุขภาพการเงิน หน้าความพร้อม
   terms: {
-    level: { preparing: 'ระดับฐาน (Preparing)', building: 'ระดับกลาง (Building)', ready: 'ระดับยอด (Investing Ready)' },
-    level_short: { preparing: 'ระดับฐาน', building: 'ระดับกลาง', ready: 'ระดับยอด' },
+    level: { preparing: 'ระดับสร้างรากฐาน (Preparing)', building: 'ระดับสร้างตัว (Building)', ready: 'ระดับพร้อมลงทุน (Investing Ready)' },
+    level_short: { preparing: 'ระดับสร้างรากฐาน', building: 'ระดับสร้างตัว', ready: 'ระดับพร้อมลงทุน' },
     score: 'คะแนนความพร้อมลงทุน (Readiness Score)',
     dsr: 'ผ่อนหนี้ต่อรายได้ (DSR)',
     saving: 'เงินเหลือเก็บต่อรายได้ (อัตราการออม)',
@@ -208,8 +208,8 @@ globalThis.CF_CONFIG = {
     suitability: 'แบบประเมินความเสี่ยงที่รับได้ (Suitability)',
     engine: 'สูตรคำนวณของแอป (Math Rule Engine)',
     simulator: 'เครื่องจำลองเงินออม (Wealth Simulator)',
-    cap_prefix: 'ขึ้นได้สูงสุดระดับกลาง',
-    prep_prefix: 'อยู่ระดับฐานและเปิดโหมดปกป้อง',
+    cap_prefix: 'ขึ้นได้สูงสุดระดับสร้างตัว',
+    prep_prefix: 'อยู่ระดับสร้างรากฐานและเปิดโหมดปกป้อง',
   },
   ready_meaning_text: 'Investing Ready คือ "พร้อมทางการเงินที่จะเริ่มเรียนรู้และลงทุน" ไม่ใช่ผลประเมินความเหมาะสมในการลงทุน (Suitability) ซึ่ง Trinity ต้องประเมินอีกครั้งตามกฎ ก.ล.ต.',
   certificate_not_suitability_text: 'ใบนี้ไม่ใช่ผลแบบประเมินความเหมาะสมในการลงทุน (Suitability Test)',

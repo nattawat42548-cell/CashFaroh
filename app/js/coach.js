@@ -133,7 +133,7 @@ window.CF_COACH = (function () {
     const { m, st, pl } = facts(p);
     const intro = {
       preparing: 'ตอนนี้ยังไม่ใช่จังหวะที่ควรรีบลงทุนครับ เพราะพื้นฐานการเงินยังมีจุดที่ "รั่ว" อยู่ ถ้าลงทุนตอนนี้แล้วเกิดเหตุฉุกเฉิน คุณอาจต้องขายสินทรัพย์ตอนขาดทุน หรือต้องกู้ดอกเบี้ยสูงมาใช้',
-      building: 'คุณมาถูกทางแล้วครับ พื้นฐานหลักไม่ติดเงื่อนไขระดับฐาน แต่ยังมีบางหมวดที่ควรเติมให้เต็มก่อน เปรียบเหมือนการสร้างพีระมิด ต้องวางฐานให้แน่นก่อนจะวางยอดทองคำ',
+      building: 'คุณมาถูกทางแล้วครับ พื้นฐานหลักไม่ติดเงื่อนไขระดับสร้างรากฐาน แต่ยังมีบางหมวดที่ควรเติมให้เต็มก่อน เปรียบเหมือนการสร้างพีระมิด ต้องวางฐานให้แน่นก่อนจะวางยอดทองคำ',
       ready: `ยินดีด้วยครับ คะแนนของคุณถึง ${C.status_bands.ready_min} และไม่ติดเงื่อนไขจำกัดระดับแล้ว ขั้นต่อไปคือรู้ว่ารับความเสี่ยงได้แค่ไหน แล้วเลือกผลิตภัณฑ์ที่ไม่เสี่ยงเกินระดับนั้น`,
     }[st.key];
     return {
@@ -170,10 +170,10 @@ window.CF_COACH = (function () {
     return {
       blocks: [
         { h: 'คะแนนของคุณ', body: `<span class="big">${st.score}</span>/100 → ${statusChip(st)}` },
-        ...(ex.conditions.length ? [{ h: 'เงื่อนไขที่ทำงาน (ตรวจก่อนคะแนน)', body: li(ex.conditions.map((c) => `${c.level === 'preparing' ? 'ระดับฐาน' : 'สูงสุด Building'}: ${c.text}`)) }] : []),
+        ...(ex.conditions.length ? [{ h: 'เงื่อนไขที่ทำงาน (ตรวจก่อนคะแนน)', body: li(ex.conditions.map((c) => `${c.level === 'preparing' ? 'ระดับสร้างรากฐาน' : 'สูงสุด Building'}: ${c.text}`)) }] : []),
         { h: 'คะแนน 6 หมวด', body: `<table class="mini"><tr><th>หมวด</th><th>ได้</th><th>เต็ม</th><th>ขาด</th></tr>${rows}</table>` },
         { h: 'หมวดที่ขาดคะแนนมากที่สุด', body: worst.max - worst.got > 0 ? `<b>${worst.th}</b> ขาด ${worst.max - worst.got} คะแนน` : 'ได้คะแนนเต็มทุกหมวด' },
-        { h: 'ช่วงคะแนน', body: li([`ต่ำกว่า ${C.status_bands.building_min} = Preparing`, `${C.status_bands.building_min}–${C.status_bands.ready_min - 1} = Building`, `${C.status_bands.ready_min} ขึ้นไป และไม่ติดเงื่อนไขสูงสุด Building = Investing Ready`, 'เงื่อนไขระดับฐาน (ไม่มีรายได้ / ไม่มีเงินเหลือ / ค้างชำระ / ผ่อนหนี้เกินครึ่งของรายได้ / ต้องกู้มาใช้จ่าย) ทำให้อยู่ Preparing ไม่ว่าคะแนนเท่าไร']) },
+        { h: 'ช่วงคะแนน', body: li([`ต่ำกว่า ${C.status_bands.building_min} = Preparing`, `${C.status_bands.building_min}–${C.status_bands.ready_min - 1} = Building`, `${C.status_bands.ready_min} ขึ้นไป และไม่ติดเงื่อนไขสูงสุด Building = Investing Ready`, 'เงื่อนไขระดับสร้างรากฐาน (ไม่มีรายได้ / ไม่มีเงินเหลือ / ค้างชำระ / ผ่อนหนี้เกินครึ่งของรายได้ / ต้องกู้มาใช้จ่าย) ทำให้อยู่ Preparing ไม่ว่าคะแนนเท่าไร']) },
       ],
       reasoning: {
         assumptions: ['ตารางคะแนนและเงื่อนไขอยู่ใน config.js (scoring + hard_rules) · เป็นแนวทางทั่วไป ไม่ใช่กฎหมาย'],

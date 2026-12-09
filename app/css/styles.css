@@ -1190,3 +1190,6 @@ details.mini-fold[open] > summary::after { content: ' ▴'; }
 .plc-nav { margin-bottom: 6px; }
 .plc-foot { background: var(--sand-2); margin-top: 14px; }
 .plc-more { margin: 6px 0 0; }
+
+/* การ์ดตัวเลขหน้าสุขภาพ: บรรทัดอธิบายภาษาง่าย (10 ธ.ค. 2569) */
+.gauge-explain { margin: 6px 0 2px; line-height: 1.55; color: var(--ink-2); }
