@@ -82,8 +82,8 @@ function blocksOf(ls) {
     }
     const hw = l.match(/^\[\[กล่องเตือนเสี่ยงสูง\]\]\s*(.*)$/); // กล่องเตือนเสี่ยงสูง: ทั้งย่อหน้าเป็นกล่องกรอบ coral หนา
     if (hw) { const para = [hw[1]]; i++; while (i < ls.length && ls[i].trim() && !/^(\[\[|- |\d+\.\s|>|\*\*\[|\||###)/.test(ls[i])) para.push(ls[i++].replace(/\s+$/, '')); push({ t: 'warn', hi: true, text: para.join('\n').trim() }); continue; }
-    const gh = l.match(/^\[\[หัวข้อไล่สี:\s*(.+?)\]\]\s*(.*)$/); // ข้อความต่อท้ายแถบในบรรทัดเดียวกัน (เช่น dw-3) = ย่อหน้าใต้แถบ
-    if (gh) { push({ t: 'gh', text: gh[1].trim() }); i++; if (gh[2].trim()) push({ t: 'p', text: gh[2].trim() }); continue; }
+    const gh = l.match(/^\[\[หัวข้อไล่สี( coral)?:\s*(.+?)\]\]\s*(.*)$/); // ข้อความต่อท้ายแถบในบรรทัดเดียวกัน (เช่น dw-3) = ย่อหน้าใต้แถบ · coral = แถบเตือนเรื่องที่ต้องระวัง (dr-5)
+    if (gh) { push(gh[1] ? { t: 'gh', text: gh[2].trim(), coral: true } : { t: 'gh', text: gh[2].trim() }); i++; if (gh[3].trim()) push({ t: 'p', text: gh[3].trim() }); continue; }
     const cc = l.match(/^\[\[การ์ดสี\s+\\?(#[0-9A-Fa-f]{6})\]\]\s*(.*)$/);
     if (cc) { const para = [cc[2]]; i++; while (i < ls.length && ls[i].trim() && !/^(\[\[|- |\d+\.\s|>|\*\*\[|\|)/.test(ls[i])) para.push(ls[i++].replace(/\s+$/, '')); push({ t: 'ccard', color: cc[1].toUpperCase(), text: para.join('\n').trim() }); continue; }
     const f = l.match(/^\*\*สูตร:\*\*\s*`(.+)`\s*$/);
@@ -127,6 +127,8 @@ const lessons = starts.map((s, k) => {
   const pre = ls.slice(hi + 1, secIdx[0]), om = pre.map((l) => l.match(/^\*\*ชื่อต้นฉบับ:\*\*\s*(.+?)\s*$/)).find(Boolean), origTitle = om ? om[1] : null, srcAt = pre.findIndex((l) => l.trim() === '**[ข้อมูลแหล่งที่มา]**');
   const source = []; let j = srcAt + 1;
   while (j < pre.length && (!pre[j].trim() || /^\*\*(ชื่อต้นฉบับ|ต้นทาง|เปิดอ่านเมื่อ|หมายเหตุ):\*\*/.test(pre[j]))) { if (pre[j].trim()) source.push(pre[j].trim()); j++; }
+  const urls = ((source.find((x) => x.startsWith('**ต้นทาง:**')) || '').match(/https:\/\/[^\s·]+/g) || []); // URL ต้นทาง (บางบทมี 2 หน้า เช่น dr-1) เก็บเป็น array
+  if (!urls.length) fail(`${m ? m.id : title}: ไม่พบ URL ในบรรทัดต้นทาง`);
   if (origTitle && !source.some((x) => x.startsWith('**ชื่อต้นฉบับ:**'))) source.unshift(`**ชื่อต้นฉบับ:** ${origTitle}`);
   const preBlocks = blocksOf(pre.slice(j));
   const sections = {}, heads = {}; let refs = [], refNotes = [], credit = '', footer = '';
@@ -160,7 +162,7 @@ const lessons = starts.map((s, k) => {
   const plain = (x) => x.replace(/\[\[[^\]:]*:\s*([^\]]*)\]\]/g, '$1').replace(/\*\*/g, '').replace(/\\/g, '').trim();
   const kw = [...custom.map((k) => ls[secIdx[keys.indexOf(k)]].replace(/^### \d · /, '')), ...Object.values(sections).flat().flatMap((b) => b.t === 'gh' ? [b.text] : b.t === 'ccard' ? [(b.text.match(/^\*\*(.+?)\*\*/) || [])[1] || ''] : [])].map(plain).filter(Boolean);
   if (!keys.includes('refs')) fail(`${m.id}: ไม่มีส่วนแหล่งอ้างอิง`);
-  const L = { id: m.id, cat, no, title, origTitle, minutes: m.minutes || minutes, taxYear, highRisk, source, pre: preBlocks, sections, heads, order, kw, terms, related: m.related, refs, refNotes, credit, footer, asOf: asOf ? asOf.trim() : null, calcs };
+  const L = { id: m.id, cat, no, title, origTitle, minutes: m.minutes || minutes, taxYear, highRisk, source, urls, pre: preBlocks, sections, heads, order, kw, terms, related: m.related, refs, refNotes, credit, footer, asOf: asOf ? asOf.trim() : null, calcs };
   // ตรวจตามรูปแบบมาตรฐาน 7 ส่วน · บทที่ใช้หัวข้อเฉพาะ (โครงยืดหยุ่น) ไม่บังคับ หลักการ/วิธีการ แต่ต้องมีส่วนเนื้อหาอย่างน้อย 1 ส่วน
   const miss = ['intro', ...(custom.length ? [] : ['concepts', 'how']), 'consider', 'takeaways', ...custom].filter((x) => !(sections[x] || []).length);
   if (miss.length) fail(`${m.id}: ขาดส่วน ${miss.join(', ')}`);

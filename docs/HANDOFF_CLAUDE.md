@@ -445,3 +445,11 @@ curl.exe -s https://cashfaroh.vercel.app/api/health
 - engine `plcCalc` เพิ่ม op `chg` (% เปลี่ยน มีเครื่องหมาย + / −) · `lev` (ตัวคูณ × %) · `lfv` (มูลค่า L&I ETF หลัง 1 วัน)
 - Flashcard: "TER (Total Expense Ratio)" ผูกกับ "Expense Ratio" (ตัดคำ Total นำหน้า) · Tracking Error / Market Maker ยังไม่มีใน Flashcard
 - K50: 26 → 28 เคส · SW v116
+
+## 32. เรียนรู้ผลิตภัณฑ์ · หมวด 8 DR 5 บท (9 ธ.ค. 2569)
+- เนื้อหา: ส่วน F8 ใน `docs/PRODUCT_LEARNING.md` (dr-1…dr-5) · การ์ดหมวด 8 เปิดแล้ว ไม่มีป้ายความเสี่ยงสูง ไม่มีกล่องเตือนเสี่ยงสูง ไม่มีค่าล็อก · **ไม่มีส่วนสูตร**ทุกบท (ต้นฉบับไม่มีสูตร) · รวม 48 บท (หมวด 9–10 ยังกำลังจัดทำ)
+- ฟิลด์ใหม่ `urls` (array) ของทุกบท อ่านจากบรรทัด `**ต้นทาง:**` (dr-1 มี 2 หน้า คั่นด้วย ` · `) · builder หยุดถ้าบทไหนไม่มี URL
+- ป้ายใหม่ `[[หัวข้อไล่สี coral: …]]` → `{t:'gh', coral:true}` → `.plc-gh.coral` ไล่สี #FF7A66 → #E0503D ตัวหนังสือ #0B1A2E (ใช้ใน dr-5 "ไม่มี Circuit Breaker")
+- Flashcard ที่ผูก: DR, IPO, Capital Gain, ภาษีหัก ณ ที่จ่าย (Withholding Tax), XD, REIT · Market Maker / Circuit Breaker / Ceiling & Floor / Tick Size ยังไม่มีใน Flashcard (ใช้นิยามจากไฟล์ทีม)
+- ชื่อต้นฉบับ dr-1 ใช้ตามบรรทัดในเนื้อหา `ทำความรู้จัก DR (รวมหน้าหมวด "DR")` (ตารางส่วน A เขียน "(+ หน้าหมวด DR)")
+- K50: 28 → 30 เคส · SW v117

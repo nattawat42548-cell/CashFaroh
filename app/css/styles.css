@@ -1171,6 +1171,7 @@ details.mini-fold[open] > summary::after { content: ' ▴'; }
 
 /* ป้ายสีในบทเรียน ([[ชนิด: ข้อความ]] ใน docs/PRODUCT_LEARNING.md) · ใช้โทน CashFaroh บนธีมครีมของแอป · contrast ผ่าน WCAG AA ทุกคู่ (ต่ำสุด 5.4:1) */
 .plc-gh { margin: 16px 0 6px; padding: 9px 14px; border-radius: 12px; background: linear-gradient(90deg, #2FE0A6, #8E7FF7); color: #0B1A2E; font-size: 1rem; font-weight: 700; line-height: 1.5; }
+.plc-gh.coral { background: linear-gradient(90deg, #FF7A66, #E0503D); } /* แถบเตือนเรื่องที่ต้องระวัง (dr-5) */
 .plc-gh + p { margin-top: 4px; }
 .plc-hl { color: #7A5200; background: linear-gradient(transparent 58%, rgba(245, 196, 81, .45) 58%); padding: 0 2px; }
 .plc-up, .plc-down { display: inline-block; padding: 0 8px; border-radius: 999px; color: #0B1A2E; }

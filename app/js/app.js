@@ -1881,7 +1881,7 @@
       case 'table': return `<div class="plc-tbl${b.head.length <= 2 ? ' fit' : ''}" tabindex="0" role="region" aria-label="ตาราง"><table><thead><tr>${b.head.map((h) => `<th>${plcInline(h)}</th>`).join('')}</tr></thead><tbody>${b.rows.map((r) => `<tr>${r.map((c) => `<td>${plcInline(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
       case 'formula': return `<div class="plc-formula"><div class="plc-fl">สูตร</div>${plcFormula(b.expr)}${b.body.map(plcBlock).join('')}</div>`;
       case 'fx': return plcFormula(b.expr); // สูตรที่ 2 ในกล่องสูตรเดียวกัน
-      case 'gh': return `<h3 class="plc-gh">${plcInline(b.text)}</h3>`; // แถบหัวข้อไล่สี (ขั้น/ชั้น/ข้อเรียงกัน)
+      case 'gh': return `<h3 class="plc-gh${b.coral ? ' coral' : ''}">${plcInline(b.text)}</h3>`; // แถบหัวข้อไล่สี (ขั้น/ชั้น/ข้อเรียงกัน)
       case 'ccard': return /^#[0-9A-F]{6}$/i.test(b.color) ? `<div class="plc-ccard" style="--bar:${b.color}">${plcInline(b.text)}</div>` : `<p>${plcInline(b.text)}</p>`; // การ์ดสี: แถบซ้ายตามรหัสสี
       case 'warn': return b.hi ? `<div class="plc-warn hi" role="note" aria-label="คำเตือนความเสี่ยงสูง"><div>${plcInline(b.text)}</div></div>` // กล่องเตือนเสี่ยงสูง (ไอคอน ⚠️ อยู่ในข้อความ)
         : `<div class="plc-warn" role="note"><b class="plc-wi" aria-hidden="true">⚠️</b><div>${plcInline(b.text)}</div></div>`;
