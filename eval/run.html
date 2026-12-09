@@ -883,6 +883,17 @@ for (const k of ['sample', 'A', 'B', 'C']) {
     K41.push({ name: `แผน 3 ข้อ (${pk}) "${key}" → ไปทำ = บทเรียนขั้น ${n}.${c} "${title.slice(0, 40)}" (ไม่ใช่ควิซ) · มีปุ่ม "กลับไปแผน 3 ข้อ" แล้วกลับหน้าเดิมได้`, ok }); v.done();
   }
 }
+{ // 10 ธ.ค. 2569: หน้าขั้น — ขั้น 1/3/5 ไม่มีอ่านเพิ่ม · ขั้น 6 เหลือเฉพาะอนิเมชั่น · ขั้น 2 ไม่มีกล่องเทียบกอง · ขั้น 3 ยังมีเทียบกอง · ขั้น 4/7/8 เหมือนเดิม (ค่าอยู่ใน config.classroom)
+  const got = [];
+  for (let n = 1; n <= 8; n++) {
+    const v = await appView({ ...PER.C.data }, 'discover', { nickSkip: true, room: { lv: n, ch: null, view: null, unlock: 8, done: {}, quiz: {}, read: {}, ld: {}, lq: {}, last: null } }), d = v.doc;
+    got.push({ n, kb: d.querySelectorAll('.room-more .kb-topic').length, xp: d.querySelectorAll('.room-more > :not(.kb-topic):not(.room-more-rest):not(.room-highrisk)').length, more: !!d.querySelector('.room-more'), cmp: !!d.querySelector('.try-cmp') }); v.done();
+  }
+  const g = (n) => got[n - 1], txt = got.map((x) => `${x.n}:ข้อความ${x.kb}/อนิเมชั่น${x.xp}/เทียบ${x.cmp ? '✓' : '✗'}`).join(' ');
+  K41.push({ name: `อ่านเพิ่ม/เทียบกองรายขั้น ${txt}`,
+    ok: [1, 3, 5].every((n) => !g(n).more) && g(6).kb === 0 && g(6).xp > 0 && !g(2).cmp && g(3).cmp && g(4).more && g(4).xp > 0 && !g(7).more /* ขั้น 7 ไม่มีอ่านเพิ่มอยู่แล้ว */ && g(8).more && g(8).xp > 0
+      && JSON.stringify(CFG.classroom.more_hide_text) === '[1,3,5,6]' && JSON.stringify(CFG.classroom.more_hide_anim) === '[1,3,5]' && JSON.stringify(CFG.classroom.compare_hide) === '[2]' });
+}
 score('K41_classroom', K41, (x) => x.ok);
 // K42 · ห้องเรียนฉบับมือใหม่ (v3 → v4 CashFaroh Learning): เรื่องของผู้ใช้ + ชื่อเล่น · 32 บท + บทปิดท้าย 4 บท พร้อมหน้าปก · เครื่องมือ 3 ปุ่ม · ผลเทียบภาษาคน · แบบทดสอบพร้อมลงทุนแทนควิซเดิม
 const K42 = [], RM42 = window.CF_ROOM, PH42 = /\{(ชื่อ|รายได้|รายจ่าย|ผ่อน|เหลือ|ออม10|สำรอง3)\}/, BAD42 = /undefined|NaN|Infinity/;

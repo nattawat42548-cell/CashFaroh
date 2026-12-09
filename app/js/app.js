@@ -1122,9 +1122,10 @@
   /** อ่านเพิ่ม: การ์ดสรุปจากคลังความรู้ (D.kbSummaries มีแหล่งอ้างอิง) · เกิน 4 เรื่อง → 3 การ์ดแรก + "ดูเพิ่มอีก X เรื่อง" */
   function roomMore(L) {
     // อนิเมชั่นของขั้นนี้ + การ์ดสรุปที่อนิเมชั่นยังไม่ครอบคลุม (ไฟล์ความรู้เดียวกัน = ซ้ำ → ตัดการ์ด แล้วย้ายแหล่งอ้างอิงไปท้ายอนิเมชั่น)
-    const tops = D.explainTopics.filter((x) => x.step === L.n && D.explainers[x.key]);
+    // ซ่อนตาม config.classroom.more_hide_text / more_hide_anim (เลขขั้น)
+    const tops = C.classroom.more_hide_anim.includes(L.n) ? [] : D.explainTopics.filter((x) => x.step === L.n && D.explainers[x.key]);
     const srcOf = (t) => D.explainers[t.key].src.filter((k) => L.more.includes(k));
-    const covered = new Set(tops.flatMap(srcOf)), more = L.more.filter((k) => !covered.has(k));
+    const covered = new Set(tops.flatMap(srcOf)), more = C.classroom.more_hide_text.includes(L.n) ? [] : L.more.filter((k) => !covered.has(k));
     if (!more.length && !tops.length) return '';
     const P3 = C.classroom.more_preview, long = more.length > P3 + 1;
     const warn = '<section class="callout protect small room-highrisk">⚠️ เรื่องต่อจากนี้ความเสี่ยงสูงมาก แสดงเพื่อความรู้เท่านั้น ไม่ใช่คำแนะนำให้ลงทุน · ควรมีเงินสำรองครบและเข้าใจความเสี่ยงก่อน</section>';
@@ -1139,6 +1140,7 @@
     const n = L.n, txt = `<p class="small" style="margin:0 0 10px;line-height:1.6">${roomFill(L.tryIt, V)}</p>`;
     if (n === 1) return `<section class="card room-try"><div class="q-sec">🧪 ลองจริงในแอป</div>${txt}<button class="btn btn-green btn-block" data-go="health">ดูสุขภาพการเงินของฉัน →</button></section>`;
     if (n === 8) return `<section class="card room-try"><div class="q-sec">🧪 ลองจริงในแอป</div>${txt}<button class="btn btn-green btn-block" ${roomGoAttrs('final')}>ไปบทปิดท้าย: วางแผนลงทุนครั้งแรก →</button></section>`;
+    if (C.classroom.compare_hide.includes(n)) return ''; // ขั้นที่ไม่แสดงกล่องเทียบกอง (config)
     const r = E.tryComparePair(D.funds, n, p, S.skipAck), simSteps = [5, 6, 7];
     if (r.none) return simSteps.includes(n) ? `<section class="card room-try"><div class="q-sec">🧪 ลองจริงในแอป</div>${txt}<button class="btn btn-green btn-block" data-go="sim">📈 ลองในแท็บจำลอง →</button></section>` : ''; // ไม่มีคู่ให้เทียบ → ไม่แสดงกล่องเทียบ
     const sim = simSteps.includes(n) ? '<button class="btn btn-ghost btn-block" style="margin-top:8px" data-go="sim">📈 ลองในแท็บจำลอง →</button>' : '';
