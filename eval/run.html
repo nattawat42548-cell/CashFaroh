@@ -852,8 +852,8 @@ K41.push({ name: 'sw.js แคช classroom.js', ok: SWSRC.includes('./js/classr
 const OPEN41 = { sample: CFG.classroom.open_by_status.building, A: CFG.classroom.open_by_status.building, B: CFG.classroom.open_by_status.preparing, C: CFG.classroom.open_top };
 for (const k of ['sample', 'A', 'B', 'C']) {
   const pd = PER[k].data, want = E.classroomOpenLevel(pd);
-  const w = await appView(pd, 'discover'), open = w.doc.querySelectorAll('.room-step:not(.warn)').length, lock = w.doc.querySelectorAll('.room-step.warn').length; // 10 ธ.ค. 2569: ไม่มีกุญแจแล้ว ขั้นสูงกว่าที่แนะนำ = .warn (⚠️ + pop-up เตือนความเสี่ยง)
-  K41.push({ name: `persona ${k} (${E.status(pd).key}): เปิด ${open} ขั้น ขั้นที่ต้องรับทราบความเสี่ยงก่อน ${lock} ขั้น (engine ${want} · คาด ${OPEN41[k]})`, ok: open === want && want === OPEN41[k] && open + lock === 8 });
+  const w = await appView(pd, 'discover'), open = w.doc.querySelectorAll('.room-step.open').length, lock = w.doc.querySelectorAll('.room-step.lock').length; // ไอคอนล็อกกลับมาตามเดิม (เจ้าของงานสั่ง 10 ธ.ค. 2569) · แตะแล้วขึ้น pop-up เตือนความเสี่ยง
+  K41.push({ name: `persona ${k} (${E.status(pd).key}): เปิด ${open} ขั้น ล็อก ${lock} ขั้น (engine ${want} · คาด ${OPEN41[k]})`, ok: open === want && want === OPEN41[k] && open + lock === 8 });
   w.done();
 }
 { // ปลดล็อกเอง: ขั้นที่ล็อก → หน้าเตือน → ยอมรับ → เปิดถึงขั้นนั้น + Audit Log · Risk Lock ไม่เปลี่ยน
@@ -863,17 +863,17 @@ for (const k of ['sample', 'A', 'B', 'C']) {
   sheet.querySelector('[data-act="room-unlock"]').click(); await new Promise((r) => setTimeout(r, 150));
   const st = JSON.parse(w.f.contentWindow.localStorage.getItem(APPKEY)), lvlPage = w.doc.querySelector('.room-ch[data-chcard="6.1"]'); // v3: หน้าขั้นแสดงการ์ดบท
   w.doc.querySelector('[data-act="room-back"]').click(); await new Promise((r) => setTimeout(r, 120));
-  const open = w.doc.querySelectorAll('.room-step:not(.warn)').length;
+  const open = w.doc.querySelectorAll('.room-step.open').length;
   K41.push({ name: `ปลดล็อกขั้น 6 เอง: มีหน้าเตือนถามยอมรับความเสี่ยง=${askOk} · เปิดอ่านขั้น 6=${!!lvlPage} · บันได 1–${open} · Audit Log="${(st.audit[0] || {}).q}" · riskLevel ไม่เปลี่ยน=${st.profile.riskLevel === CFG.default_risk_level}`,
     ok: askOk && !!lvlPage && open === 6 && st.room.unlock === 6 && /ปลดล็อกห้องเรียน/.test((st.audit[0] || {}).q || '') && st.profile.riskLevel === CFG.default_risk_level });
   w.done();
 }
 { // 10 ธ.ค. 2569: หน้าลงทุนไม่มีกุญแจในห้องเรียน → ⚠️ + pop-up ให้กดรับทราบ · Risk Lock กองทุนยังอยู่ · แผน 3 ข้อ "ไปทำ" → บทเรียน + กลับแผน
   const w = await appView(PER.B.data, 'discover'), steps = [...w.doc.querySelectorAll('.room-step')];
-  const noLock = steps.every((b) => !b.querySelector('svg') && !b.classList.contains('lock')) && !/🔒 ขั้นที่ล็อก/.test(w.doc.body.innerText);
-  steps.find((b) => b.classList.contains('warn')).click(); await wait(150);
+  const locked = steps.filter((b) => b.classList.contains('lock')), noLock = locked.length > 0 && locked.every((b) => !!b.querySelector('svg')); // มีไอคอนกุญแจในขั้นที่ล็อก
+  locked[0].click(); await wait(150);
   const sh = w.doc.querySelector('.sheet'), popOk = !!sh && /คำเตือนความเสี่ยง/.test(sh.innerText) && /รับทราบความเสี่ยง และเข้าเรียน/.test(sh.innerText); w.done();
-  K41.push({ name: `ห้องเรียน (B): ไม่มีกุญแจ=${noLock} · แตะขั้นที่สูงกว่าแนะนำ → pop-up คำเตือนความเสี่ยงให้กดรับทราบ=${popOk} · Risk Lock กองทุนยังเป็น hard rule`, ok: noLock && popOk && /if \(!E\.isProductAllowed\(f, P\(\)\)\) return toast/.test(APPSRC) });
+  K41.push({ name: `ห้องเรียน (B): ขั้นที่ล็อกมีไอคอนกุญแจ=${noLock} · แตะขั้นที่สูงกว่าแนะนำ → pop-up คำเตือนความเสี่ยงให้กดรับทราบ=${popOk} · Risk Lock กองทุนยังเป็น hard rule`, ok: noLock && popOk && /if \(!E\.isProductAllowed\(f, P\(\)\)\) return toast/.test(APPSRC) });
   for (const [pk, key, n, c] of [['B', 'debt', 1, 4], ['B', 'emergency', 1, 3], ['B', 'budget', 1, 1], ['sample', 'learn', 1, 6]]) {
     const v = await appView({ ...PER[pk].data }, 'mylevel', { nickSkip: true }), b = [...v.doc.querySelectorAll('[aria-label="แผน 3 ข้อของคุณ"] [data-fromplan]')].find((x) => x.dataset.room === String(n) && x.dataset.ch === String(c));
     let ok = !!b, title = '';

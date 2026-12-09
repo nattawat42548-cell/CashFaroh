@@ -1158,12 +1158,12 @@
       <p class="small" style="margin:8px 0 4px;line-height:1.6">หลักสูตรปูพื้นฐานการลงทุนสำหรับมือใหม่ เรียนไล่จากความเสี่ยงต่ำไปสูงตามระดับความเสี่ยงกองทุนรวม 1–8 · มีแบบทดสอบท้ายบททุกบท</p>
       <p class="tiny" style="margin:0 0 10px">${esc(C.terms.level_short[st.key])}ของคุณเปิดให้ถึงขั้น ${base}${S.room.unlock > base ? ` · คุณรับทราบความเสี่ยงแล้วถึงขั้น ${S.room.unlock}` : ''}</p>
       <div class="room-steps" role="list">${ROOM.levels.map((L) => { const ok = L.n <= open, s = pr.steps[L.n - 1], dn = s.key === 'done', k = s.done, t = s.total;
-        return `<button role="listitem" class="room-step open f${L.n}${ok ? '' : ' warn'}${dn ? ' done' : ''}" style="height:${40 + L.n * 9}px" data-room="${L.n}" aria-label="ขั้น ${L.n} ${esc(L.title)} ${t} บท${ok ? (dn ? ' เรียนจบแล้ว' : k ? ` เรียนจบ ${k} จาก ${t} บท` : '') : ' สูงกว่าระดับที่แนะนำ แตะเพื่ออ่านคำเตือนความเสี่ยง'}">${ok ? (dn ? '<i>✓</i>' : k ? `<em class="rs-prog">${k}/${t}</em>` : '') : '<i class="rs-warn" aria-hidden="true">⚠️</i>'}<b>${L.n}</b></button>`; }).join('')}</div>
+        return `<button role="listitem" class="room-step ${ok ? `open f${L.n}` : 'lock'}${dn ? ' done' : ''}" style="height:${40 + L.n * 9}px" data-room="${L.n}" aria-label="ขั้น ${L.n} ${esc(L.title)} ${t} บท${ok ? (dn ? ' เรียนจบแล้ว' : k ? ` เรียนจบ ${k} จาก ${t} บท` : '') : ' ล็อกอยู่ แตะเพื่ออ่านคำเตือนความเสี่ยง'}">${ok ? (dn ? '<i>✓</i>' : k ? `<em class="rs-prog">${k}/${t}</em>` : '') : I.lock}<b>${L.n}</b></button>`; }).join('')}</div>
       <div class="room-legend tiny"><span>← เสี่ยงต่ำ</span><span>เสี่ยงสูง →</span></div>
       ${started ? `<p class="tiny" style="margin:8px 0 0">เรียนจบแล้ว ${pr.done}/${pr.total} บท · ${pr.pct}%</p>` : ''}
       ${goL ? `<button class="btn btn-green btn-block" style="margin-top:12px" data-room="${go.n}" data-ch="${go.c}">${started ? 'เรียนต่อ' : 'เริ่มเรียน'}: ขั้น ${go.n} · ${esc(goL.title)} →</button>` : '<p class="tiny" style="margin:10px 0 0">เรียนครบทุกขั้นที่เปิดแล้ว ✓</p>'}
       <button class="btn btn-ghost btn-block room-final-btn" style="margin-top:8px" data-room="final">🎓 บทปิดท้าย: วางแผนลงทุนครั้งแรก</button>
-      <p class="tiny" style="margin:8px 0 0">⚠️ ขั้นที่สูงกว่าระดับที่แนะนำ แตะแล้วจะมีคำเตือนความเสี่ยงให้กดรับทราบก่อนเข้าเรียน · เพื่อการเรียนรู้เท่านั้น กองทุนที่เสี่ยงเกินระดับที่คุณรับได้ยังเลือกไม่ได้ (Risk Lock)</p>
+      <p class="tiny" style="margin:8px 0 0">🔒 ขั้นที่ล็อก แตะแล้วจะมีคำเตือนความเสี่ยงให้กดรับทราบก่อนเข้าเรียน · เพื่อการเรียนรู้เท่านั้น กองทุนที่เสี่ยงเกินระดับที่คุณรับได้ยังเลือกไม่ได้ (Risk Lock)</p>
     </section>`;
   }
   const roomBack = (lbl = `← ${ROOM.title} · หน้ารวมบทเรียน`, act = 'room-back') => `<button class="btn btn-ghost btn-sm" style="margin:0 0 12px" data-act="${act}">${lbl}</button>`;
@@ -1176,7 +1176,7 @@
     const L = ROOM.levels.find((x) => x.n === n); if (!L) { S.room.lv = null; return discover(); }
     const open = roomOpen(p), nextL = ROOM.levels.find((x) => x.n === n + 1), V = E.roomNumbers(p), s = courseProg().steps[n - 1];
     const head = `${hero({ eyebrow: `${ROOM.title} · ขั้น ${n}/${ROOM.levels.length}`, title: L.title, sub: L.description })}${roomBack()}${riskBar(n)}`;
-    if (n > open) return `${head}<div class="callout gold small">⚠️ ขั้นนี้สูงกว่าระดับที่แนะนำสำหรับคุณ · อ่านคำเตือนความเสี่ยงและกดรับทราบก่อนเข้าเรียน</div><button class="btn btn-gold btn-block" data-room="${n}">อ่านคำเตือนความเสี่ยง</button>`;
+    if (n > open) return `${head}<div class="callout gold small">🔒 ขั้นนี้ยังล็อกตามระดับความพร้อมของคุณ · อ่านคำเตือนความเสี่ยงและกดรับทราบก่อนเข้าเรียน</div><button class="btn btn-gold btn-block" data-room="${n}">อ่านคำเตือนความเสี่ยง</button>`;
     return `${head}
       ${n > E.classroomOpenLevel(p) ? '<div class="callout gold small" style="margin-bottom:12px">⚠️ ขั้นนี้สูงกว่าระดับที่แนะนำ คุณรับทราบความเสี่ยงแล้ว · อ่านเพื่อเรียนรู้ ไม่ใช่คำแนะนำให้ลงทุน</div>' : ''}
       <section class="card room-intro step-about">
@@ -1191,7 +1191,7 @@
       ${roomMore(L)}
       ${roomTry(p, L, V)}
       <details class="card tiny lesson-src"><summary>📚 แหล่งอ้างอิง</summary><p style="margin:6px 0 0">${esc(ROOM.source)}${L.more.length ? ` · ฐานความรู้ CashFaroh เรื่องที่ ${L.more.map(esc).join(', ')}` : ''} · ตัวเลขในตัวอย่างเป็นตัวเลขสมมติเพื่อการเรียนรู้</p></details>
-      ${nextL ? `<button class="btn ${nextL.n <= open ? 'btn-green' : 'btn-ghost'} btn-block" data-room="${nextL.n}">${nextL.n <= open ? '' : '⚠️ '}${nextLabel(n)} →</button>` : `<button class="btn btn-green btn-block" data-room="final">🎓 ไปบทปิดท้าย: วางแผนลงทุนครั้งแรก →</button>`}
+      ${nextL ? `<button class="btn ${nextL.n <= open ? 'btn-green' : 'btn-ghost'} btn-block" data-room="${nextL.n}">${nextL.n <= open ? '' : '🔒 '}${nextLabel(n)} →</button>` : `<button class="btn btn-green btn-block" data-room="final">🎓 ไปบทปิดท้าย: วางแผนลงทุนครั้งแรก →</button>`}
       ${roomFoot}`;
   }
   const secCard = (ic, title, html, cls = '', id = '') => `<section class="card room-sec ${cls}"${id ? ` id="${id}"` : ''}><div class="rs-head"><span class="rs-ic" aria-hidden="true">${ic}</span><h2>${title}</h2></div>${html}</section>`;
@@ -1211,7 +1211,7 @@
     const prevL = ch.n > 1 ? [n, ch.n - 1] : n > 1 ? [n - 1, roomUnit(n - 1).chapters.length] : null;
     const nx = ch.nextLesson, nextAttrs = nx.id === 'final' ? 'data-room="final"' : nx.stepNumber === n ? `data-rch="${n}:${nx.lessonNumber}"` : `data-room="${nx.stepNumber}" data-ch="${nx.lessonNumber}"`;
     const nextLocked = nx.id !== 'final' && nx.stepNumber > roomOpen(p);
-    const nextTxt = nx.id === 'final' ? '🎓 บทปิดท้าย →' : `${nextLocked ? '⚠️ ' : ''}บทถัดไป →`;
+    const nextTxt = nx.id === 'final' ? '🎓 บทปิดท้าย →' : `${nextLocked ? '🔒 ' : ''}บทถัดไป →`;
     return `${hero({ eyebrow: `${ROOM.title} · ขั้น ${n} · บทที่ ${ch.n}/${t}`, title: L.title })}<div class="room-reader room-lesson">
       ${S.room.fromPlan && S.room.fromPlan.at === `${n}:${ch.n}` ? `<button class="btn btn-gold btn-sm plan-back" style="margin:0 8px 12px 0" data-act="plan-back">← กลับไปแผน 3 ข้อ</button>` : ''}${roomBack(`← ขั้น ${n} · ทั้งหมด ${t} บท`, 'room-ch-back')}
       ${roomCover(n, ch, true)}
