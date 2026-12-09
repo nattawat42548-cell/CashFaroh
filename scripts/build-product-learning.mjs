@@ -170,8 +170,9 @@ const lessons = starts.map((s, k) => {
   if (credit !== CREDIT) fail(`${m.id}: ไม่มีข้อความ "${CREDIT}"`);
   if (!footer) fail(`${m.id}: ไม่มีข้อความท้ายบท`);
   if (minutes && m.minutes !== minutes) fail(`${m.id}: นาทีอ่านในป้าย (${minutes}) ไม่ตรงตาราง (${m.minutes})`);
-  if (HIGH_RISK_CATS.includes(cat) && !(preBlocks[0] && preBlocks[0].t === 'warn' && preBlocks[0].hi)) fail(`${m.id}: หมวดเสี่ยงสูงต้องเริ่มด้วย [[กล่องเตือนเสี่ยงสูง]] ใต้หัวบท ก่อนส่วนที่ 1`);
-  if (HIGH_RISK_CATS.includes(cat) !== highRisk) fail(`${m.id}: ป้าย [ความเสี่ยงสูง] ในบรรทัดป้ายบทต้องมีเฉพาะหมวด ${HIGH_RISK_CATS.join(', ')}`);
+  // ความเสี่ยงสูง: ทุกบทในหมวด 5, 6, 10 + บทเดี่ยวที่ทีมติดป้าย [ความเสี่ยงสูง] (เช่น et-7 L&I ETF) → ต้องเริ่มด้วยกล่องเตือนเสี่ยงสูง · บทที่ไม่มีป้ายห้ามมีกล่องนี้
+  if (HIGH_RISK_CATS.includes(cat) && !highRisk) fail(`${m.id}: บทในหมวดเสี่ยงสูง (${HIGH_RISK_CATS.join(', ')}) ต้องมีป้าย [ความเสี่ยงสูง] ในบรรทัดป้ายบท`);
+  if (highRisk !== !!(preBlocks[0] && preBlocks[0].t === 'warn' && preBlocks[0].hi)) fail(`${m.id}: บทที่มีป้าย [ความเสี่ยงสูง] ต้องเริ่มด้วย [[กล่องเตือนเสี่ยงสูง]] ใต้หัวบท (และบทอื่นห้ามมี)`);
   const raw = ls.filter((l) => !/^<!--/.test(l)).join('\n');
   (raw.match(/\[\[[^\]:\s]*/g) || []).forEach((t) => { const k = t.slice(2); if (![...INLINE_TAGS, 'หัวข้อไล่สี', 'การ์ดสี', 'กล่องเตือนเสี่ยงสูง'].includes(k)) console.warn(`⚠ ${m.id}: ป้ายสีไม่รู้จัก "${t}" (แอปจะแสดงเป็นข้อความธรรมดา)`); });
   if (/\[\[(หัวข้อไล่สี|การ์ดสี|กล่องเตือนเสี่ยงสูง)/.test(all)) console.warn(`⚠ ${m.id}: ป้ายหัวข้อไล่สี/การ์ดสีไม่อยู่ต้นบรรทัดหรือรหัสสีผิดรูปแบบ (แอปจะแสดงเป็นข้อความธรรมดา)`);
