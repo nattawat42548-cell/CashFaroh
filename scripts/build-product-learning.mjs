@@ -32,14 +32,18 @@ const rowsOf = (startRe) => {
 };
 const categories = rowsOf(/^# ส่วน C/).map(([n, icon, name, desc]) => ({ n: +n, id: 'c' + n, icon, name, desc, ready: false, highRisk: HIGH_RISK_CATS.includes(+n) }));
 if (categories.length !== 10 || categories.some((c, i) => c.n !== i + 1)) fail(`การ์ดหมวดต้องมี 10 ใบเรียง 1–10 (พบ ${categories.length})`);
-const meta = rowsOf(/^\*\*บทในหมวด/).map(([id, title, min, rel]) => ({ id, title, minutes: +min, related: rel.split(',').map((s) => s.trim()).filter(Boolean) }));
+const metaRows = lines.map((l, i) => (/^\*\*บทในหมวด/.test(l) ? i : -1)).filter((i) => i >= 0)
+  .flatMap((i) => rowsOf(new RegExp('^' + lines[i].replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '$')));
+const meta = metaRows.map(([id, title, min, rel]) => ({ id, title, minutes: +min, related: rel.split(',').map((s) => s.trim()).filter(Boolean) }));
 
 /* ---------- ส่วน F: เนื้อหาบท ---------- */
 const fStart = lines.findIndex((l) => /^# ส่วน F/.test(l));
 if (fStart < 0) fail('ไม่พบ "# ส่วน F"');
 const body = lines.slice(fStart + 1);
-// แบ่งบทด้วยบรรทัดป้าย `[หมวด n · บทที่ n.m]`
-const starts = body.map((l, i) => (/^`\[หมวด \d+ · บทที่ [\d.]+\]`/.test(l) ? i : -1)).filter((i) => i >= 0);
+// แบ่งบทด้วยบรรทัดป้าย `[หมวด n · บทที่ n.m]` หรือ `[หมวด n · บท xx-n]` · บทจบที่ป้ายบทถัดไปหรือหัวข้อ "# ส่วน ..." ถัดไป
+const TAG = /^`\[หมวด \d+ · (บทที่ [\d.]+|บท [a-z]+-\d+)\]`/;
+const starts = body.map((l, i) => (TAG.test(l) ? i : -1)).filter((i) => i >= 0);
+const endOf = (s, nxt) => { let e = nxt ?? body.length; for (let i = s + 1; i < e; i++) if (/^# /.test(body[i])) { e = i; break; } return e; };
 if (!starts.length) fail('ไม่พบบทเรียนในส่วน F');
 
 const isTable = (l) => l.startsWith('|');
@@ -73,13 +77,15 @@ function blocksOf(ls) {
     }
     const f = l.match(/^\*\*สูตร:\*\*\s*`(.+)`\s*$/);
     if (f && box && box.t === 'formula' && !box.expr) { box.expr = f[1]; i++; continue; }
+    if (f && box && box.t === 'formula') { box.body.push({ t: 'fx', expr: f[1] }); i++; continue; } // สูตรที่ 2 ในกล่องเดียวกัน
     if (isTable(l)) { const tl = []; while (i < ls.length && isTable(ls[i])) tl.push(ls[i++]); push(tableOf(tl)); continue; }
     if (/^- /.test(l)) { const items = []; while (i < ls.length && /^- /.test(ls[i])) items.push(ls[i++].slice(2).trim()); push({ t: 'ul', items }); continue; }
     if (/^\d+\.\s+/.test(l)) {
       const items = [];
-      while (i < ls.length && (/^\d+\.\s+/.test(ls[i]) || /^\s{2,}- /.test(ls[i]) || (!ls[i].trim() && /^(\d+\.\s+|\s{2,}- )/.test(ls[i + 1] || '')))) {
+      while (i < ls.length && (/^\d+\.\s+/.test(ls[i]) || /^\s{2,}(- |\|)/.test(ls[i]) || (!ls[i].trim() && /^(\d+\.\s+|\s{2,}- )/.test(ls[i + 1] || '')))) {
         const x = ls[i];
         if (/^\d+\.\s+/.test(x)) items.push({ text: x.replace(/^\d+\.\s+/, '').trim(), sub: [] });
+        else if (/^\s{2,}\|/.test(x)) { const tl = []; while (i < ls.length && /^\s{2,}\|/.test(ls[i])) tl.push(ls[i++].trim()); items[items.length - 1].table = tableOf(tl); continue; } // ตารางซ้อนในข้อ
         else if (x.trim()) items[items.length - 1].sub.push(x.trim().slice(2));
         i++;
       }
@@ -93,8 +99,9 @@ function blocksOf(ls) {
 }
 
 const lessons = starts.map((s, k) => {
-  const ls = body.slice(s, starts[k + 1] ?? body.length);
-  const tag = ls[0], no = tag.match(/บทที่ ([\d.]+)/)[1], cat = +tag.match(/หมวด (\d+)/)[1];
+  const ls = body.slice(s, endOf(s, starts[k + 1]));
+  const tag = ls[0], cat = +tag.match(/หมวด (\d+)/)[1], tm = tag.match(/บทที่ ([\d.]+)/);
+  const no = tm ? tm[1] : `${cat}.${+tag.match(/บท [a-z]+-(\d+)/)[1]}`;
   const minutes = +((tag.match(/อ่านประมาณ (\d+) นาที/) || [])[1] || 0), taxYear = tag.includes('[ข้อมูลเปลี่ยนตามปีภาษี]');
   const hi = ls.findIndex((l) => l.startsWith('## ')), title = ls[hi].slice(3).trim();
   const m = meta.find((x) => x.title === title); if (!m) fail(`ชื่อบท "${title}" ไม่อยู่ในตารางบทของส่วน C`);

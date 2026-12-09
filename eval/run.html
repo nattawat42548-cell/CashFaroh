@@ -1157,37 +1157,54 @@ const plcView50 = (plc = {}, extra = {}) => appView(PER.sample.data, 'discover',
 const plc50 = (v) => JSON.parse(v.f.contentWindow.localStorage.getItem(APPKEY)).plc;
 { const v = await plcView50(), cards = [...v.doc.querySelectorAll('.plc-cats > *')], off = cards.filter((c) => c.classList.contains('off')), t = v.doc.querySelector('.screen').innerText;
   const after = (() => { const h = v.doc.querySelector('#plc'), tools = v.doc.querySelector('.invest-grid-card'); return h && tools && (tools.compareDocumentPosition(h) & 4); })(); v.done();
-  K50.push({ name: `ชั้น 1 ในหน้าลงทุน (ต่อจากเครื่องมือ): "📚 เรียนรู้ผลิตภัณฑ์เบื้องต้น" การ์ด ${cards.length} ใบ (ไอคอน + ชื่อ + คำอธิบาย) · หมวด 2–10 "กำลังจัดทำ" กดไม่ได้ ${off.length} ใบ · "อ่านแล้ว 0 จาก ${PL50.lessons.length} บท" · ช่องค้นหา`,
-    ok: cards.length === 10 && off.length === 9 && off.every((c) => /กำลังจัดทำ/.test(c.innerText) && c.tagName !== 'BUTTON') && cards[0].tagName === 'BUTTON' && /อ่านแล้ว 0\/5 บท/.test(cards[0].innerText)
-      && PL50.categories.every((c, i) => cards[i].innerText.includes(c.name) && cards[i].innerText.includes(c.icon)) && /เรียนรู้ผลิตภัณฑ์เบื้องต้น/.test(t) && /อ่านแล้ว 0 จาก 5 บท/.test(t) && !!after && !!v.doc }); }
+  K50.push({ name: `ชั้น 1 ในหน้าลงทุน (ต่อจากเครื่องมือ): "📚 เรียนรู้ผลิตภัณฑ์เบื้องต้น" การ์ด ${cards.length} ใบ (ไอคอน + ชื่อ + คำอธิบาย) · หมวด 1 (5 บท) + หมวด 2 (6 บท) เปิดได้ · หมวด 3–10 "กำลังจัดทำ" กดไม่ได้ ${off.length} ใบ · "อ่านแล้ว 0 จาก ${PL50.lessons.length} บท" · ช่องค้นหา`,
+    ok: cards.length === 10 && off.length === 8 && off.every((c) => /กำลังจัดทำ/.test(c.innerText) && c.tagName !== 'BUTTON') && cards[0].tagName === 'BUTTON' && /อ่านแล้ว 0\/5 บท/.test(cards[0].innerText)
+      && cards[1].tagName === 'BUTTON' && /อ่านแล้ว 0\/6 บท/.test(cards[1].innerText) && /เช็กความพร้อมก่อนลงทุนครั้งแรก รู้จักทางเลือก เลือกหุ้นและกองทุนเป็น จัดพอร์ตแรก และเลือกโบรกเกอร์ที่ไว้ใจได้/.test(cards[1].innerText) && off.every((c, i) => c === cards[i + 2])
+      && PL50.categories.every((c, i) => cards[i].innerText.includes(c.name) && cards[i].innerText.includes(c.icon)) && /เรียนรู้ผลิตภัณฑ์เบื้องต้น/.test(t) && /อ่านแล้ว 0 จาก 11 บท/.test(t) && !!after && !!v.doc }); }
 { const ids = PL50.lessons.map((l) => l.id), bad = PL50.lessons.filter((l) => !['intro', 'concepts', 'how', 'consider', 'takeaways'].every((k) => (l.sections[k] || []).length) || !l.refs.length || l.refs.some((r) => !r.url.startsWith('https://www.setinvestnow.com/') || !r.accessed)
     || !/^เรียบเรียงเนื้อหาเพื่อการเรียนรู้โดย CashFaroh โดยอ้างอิงข้อมูลจากตลาดหลักทรัพย์แห่งประเทศไทย \(SET Investnow\)$/.test(l.credit) || !/เพื่อการศึกษา/.test(l.footer) || !l.minutes);
   const tk = PL50.lessons.map((l) => (l.sections.takeaways.find((b) => b.t === 'ul') || { items: [] }).items.length);
   K50.push({ name: `บท ${ids.join(',')}: ครบส่วน 1,2,3,5,6,7 (สูตร ${PL50.lessons.filter((l) => l.sections.formulas).length} บท) · สรุปสิ่งที่ควรจำ ${tk.join('/')} ข้อ · อ้างอิงขึ้นต้น https://www.setinvestnow.com/ + วันที่เปิดอ่าน · ข้อความเรียบเรียงโดย CashFaroh + ข้อความท้ายบท (ผิด: ${bad.map((l) => l.id).join(',') || '-'})`,
-    ok: ids.join() === 'fp-1,fp-2,fp-3,fp-4,fp-5' && !bad.length && tk.every((n) => n >= 3 && n <= 5) && PL50.lessons.every((l) => l.sections.formulas) }); }
+    ok: ids.join() === 'fp-1,fp-2,fp-3,fp-4,fp-5,bg-1,bg-2,bg-3,bg-4,bg-5,bg-6' && !bad.length && tk.every((n) => n >= 3 && n <= 5) && PL50.lessons.every((l) => l.sections.formulas)
+      && PL50.lessons.filter((l) => l.cat === 2).every((l) => l.refs.every((r) => r.url.startsWith('https://www.setinvestnow.com/th/beginner/')))
+      && PL50.lessons.filter((l) => l.cat === 2).map((l) => l.no).join() === '2.1,2.2,2.3,2.4,2.5,2.6' }); }
+{ const b2 = PL50.lessons.find((l) => l.id === 'bg-2'), f = b2.sections.formulas;
+  K50.push({ name: `bg-2 ส่วนที่ 4 เขียนว่า "บทนี้ไม่มีสูตรคำนวณ" ไม่มีกล่องสูตร ไม่มีตัวอย่างคำนวณ (มีกล่องศัพท์ ${f.filter((b) => b.t === 'jargon').length})`,
+    ok: f[0].t === 'p' && f[0].text === 'บทนี้ไม่มีสูตรคำนวณ' && !f.some((b) => b.t === 'formula' || b.t === 'fx') && !b2.calcs.length }); }
 { const bad = [], n = PL50.lessons.reduce((a, l) => a + l.calcs.length, 0);
-  for (const l of PL50.lessons) { const txt = JSON.stringify(l.sections); for (const c of l.calcs) { const got = E.plcCalc(c); if (got !== c.expect || !txt.includes(c.expect)) bad.push(`${l.id}:${c.op}=${got}≠${c.expect}`); } }
+  for (const l of PL50.lessons) { const txt = JSON.stringify(l.sections); for (const c of l.calcs) { const got = E.plcCalc(c); if (got !== c.expect || !txt.includes(c.show || c.expect)) bad.push(`${l.id}:${c.op}=${got}≠${c.expect}`); } }
   const fv = (A, r, n) => Math.round(A * ((1 + r) ** n - 1) / r), tax = (x) => { let t = 0, lo = 0; for (const [hi, r] of [[150000, 0], [300000, 0.05], [500000, 0.1], [750000, 0.15], [1000000, 0.2], [2000000, 0.25], [5000000, 0.3], [Infinity, 0.35]]) { if (x > lo) t += (Math.min(x, hi) - lo) * r; lo = hi; } return Math.round(t); };
   const spec = [(25000 / 23000).toFixed(2) === '1.09', 25000 * 0.1 === 2500, (1e6 / 24000).toFixed(1) === '41.7', fv(43200, 0.0075, 15) === 683151, fv(43200, 0.04, 15) === 865019, fv(43200, 0.08, 15) === 1172971,
-    10836480 - 2000000 === 8836480, fv(60000, 0.1, 30) === 9869641, fv(60000, 0.08, 30) === 6796993, tax(131000) === 0, tax(431000) === 20600, tax(401000) === 17600, E.plcTax(431000) === 20600, E.plcFV(60000, 0.1, 30) === 9869641];
-  K50.push({ name: `ตัวอย่างคำนวณ ${n} รายการ (inputs + expected ใน data) คำนวณซ้ำด้วย JS ตรงทุกตัวและตัวเลขอยู่ในเนื้อหาบท · ตัวเลขตามส่วน D (1.09 · 2,500 · 41.7 · FV 683,151/865,019/1,172,971 · 8,836,480 · 9,869,641/6,796,993 · ภาษี 0/20,600/17,600) ${spec.filter(Boolean).length}/${spec.length} (ผิด: ${bad.join(' ') || '-'})`,
-    ok: n >= 20 && !bad.length && spec.every(Boolean) && PL50.lessons.every((l) => l.calcs.length) }); }
+    10836480 - 2000000 === 8836480, fv(60000, 0.1, 30) === 9869641, fv(60000, 0.08, 30) === 6796993, tax(131000) === 0, tax(431000) === 20600, tax(401000) === 17600, E.plcTax(431000) === 20600, E.plcFV(60000, 0.1, 30) === 9869641,
+    // หมวด 2 (ส่วน B ของไฟล์หมวด 2)
+    5 * 100 === 500, 150 / 100 === 1.5, 10000 / 10 === 1000, (11 - 10) * 1000 === 1000, (9 - 10) * 1000 === -1000, Math.round(0.2 * 1000) === 200,
+    ...[[30, 40, 30, 5.9], [20, 30, 50, 7.7], [10, 20, 70, 9.5]].map(([a, b, c, x]) => Math.round((a * 1 + b * 5 + c * 12) / 10) / 10 === x),
+    136500 * 0.1 === 13650, 136500 * 0.2 === 27300, Math.round(136500 * 0.7) === 95550, 105000 - 95550 === 9450,
+    [10500, 21000, 105000].map((x) => Math.round(x / 136500 * 100)).join() === '8,15,77', 50 / 500 === 0.1,
+    E.plcCalc({ op: 'diffmul', a: 9, b: 10, n: 1000 }) === '−1,000', E.plcCalc({ op: 'wsum', w: [0.2, 0.3, 0.5], r: [0.01, 0.05, 0.12] }) === '7.7%', E.plcCalc({ op: 'pct', a: 50, b: 500 }) === '10%'];
+  K50.push({ name: `ตัวอย่างคำนวณ ${n} รายการ (inputs + expected ใน data) คำนวณซ้ำด้วย JS ตรงทุกตัวและตัวเลขอยู่ในเนื้อหาบท · ตัวเลขตามส่วน D (1.09 · 2,500 · 41.7 · FV 683,151/865,019/1,172,971 · 8,836,480 · 9,869,641/6,796,993 · ภาษี 0/20,600/17,600 · bg 500 · 1.5 · 1,000/±1,000/200 · 5.9%/7.7%/9.5% · 13,650/27,300/95,550/9,450 · 8%/15%/77% · 10%) ${spec.filter(Boolean).length}/${spec.length} (ผิด: ${bad.join(' ') || '-'})`,
+    ok: n >= 40 && !bad.length && spec.every(Boolean) && PL50.lessons.every((l) => l.calcs.length || l.id === 'bg-2') }); }
 { const L5 = PL50.lessons.find((l) => l.id === 'fp-5'), tb = L5.sections.formulas.flatMap((b) => b.t === 'formula' ? b.body : [b]).find((b) => b.t === 'table' && /อัตราภาษี/.test(b.head.join())), cfg = CFG.product_learning.tax_brackets;
   const rows = tb ? tb.rows.map((r) => [r[0], r[2]]) : [], okT = rows.length === cfg.length && cfg.every(([hi, rate], i) => { const [range, rt] = rows[i]; return (hi == null ? /ขึ้นไป/.test(range) : range.replace(/,/g, '').includes(String(hi))) && (rate === 0 ? /ยกเว้น/.test(rt) : rt === `${Math.round(rate * 100)}%`); });
   const v = await plcView50({ cat: 1, lesson: 'fp-5' }), t = v.doc.querySelector('.screen').innerText, warn = v.doc.querySelector('.plc-warn'), chip = [...v.doc.querySelectorAll('.plc-chip.coral')].some((c) => /ข้อมูลเปลี่ยนตามปีภาษี/.test(c.innerText)); v.done();
   K50.push({ name: `fp-5 (ภาษี): asOf "${L5.asOf}" → กล่องเตือนสีแดง "ข้อมูล ณ วันที่ 9 ธันวาคม 2569" + SSF หมดสิทธิ (ถึงปีภาษี 2567) · ป้าย "ข้อมูลเปลี่ยนตามปีภาษี" · ตารางอัตราภาษีในบทตรงกับ config.product_learning.tax_brackets (${okT})`,
     ok: L5.asOf === '9 ธันวาคม 2569' && L5.taxYear && !!warn && /ข้อมูล ณ วันที่ 9 ธันวาคม 2569/.test(warn.innerText) && /SSF ใช้ลดหย่อนได้ถึงปีภาษี 2567 เท่านั้น/.test(warn.innerText) && chip && /ใช้สิทธิได้ถึงปีภาษี 2567 เท่านั้น/.test(t) && okT
       && PL50.lessons.filter((l) => l.asOf).every((l) => l.pre.some((b) => b.t === 'warn' && b.text.includes('ข้อมูล ณ วันที่'))) }); }
-{ const SRC = JSON.stringify(PL50), bw = ['การันตี', 'ได้กำไรแน่นอน', 'ไม่มีความเสี่ยง', 'ไม่ขาดทุน', 'ปลอดภัย 100%', 'ผลตอบแทนแน่นอน'].filter((w) => SRC.includes(w)), fh = SRC.match(favorHold);
+{
+  const NM = /ทรีนีตี้|Trinity|บัฟเฟตต์|Buffett|นิเวศน์|\b(PTT|CPALL|AOT|SCB|KBANK|BBL|ADVANC|DELTA|GULF|BDMS)\b|บัวหลวง|กสิกร|ไทยพาณิชย์|หยวนต้า|ฟิลลิป|เมย์แบงก์|บล\.[ก-๙A-Za-z]/;
+  const names = ['bg-2', 'bg-3', 'bg-6'].filter((id) => { const l = PL50.lessons.find((x) => x.id === id); return NM.test(JSON.stringify([l.title, l.pre, l.sections, l.footer])); });
+  K50.push({ name: `bg-2 · bg-3 · bg-6 ไม่มีชื่อหุ้นรายตัว ชื่อบุคคล หรือชื่อโบรกเกอร์ (รวม "ทรีนีตี้" "Trinity") (พบ: ${names.join(',') || '-'})`, ok: !names.length }); }
+{ const SRC = JSON.stringify(PL50).replace(/ไม่ได้ทำให้ไม่ขาดทุน/g, ''), bw = ['การันตี', 'ได้กำไรแน่นอน', 'ไม่มีความเสี่ยง', 'ไม่ขาดทุน', 'ปลอดภัย 100%', 'ผลตอบแทนแน่นอน'].filter((w) => SRC.includes(w)), fh = SRC.match(favorHold);
   const rel = PL50.lessons.flatMap((l) => l.related.filter((r) => !PL50.lessons.some((x) => x.id === r)).map((r) => l.id + '→' + r)), relN = PL50.lessons.map((l) => l.related.length);
   const buy = /data-act="(trinity|open-account)"|เปิดบัญชี|data-go="(trinity|ready)"/.test(fnBody('plcLessonPage') + fnBody('plcCatPage'));
   K50.push({ name: `ถ้อยคำและลิงก์: คำต้องห้าม ${bw.join(',') || 'ไม่พบ'} · ถ้อยคำเชียร์ให้ถือ (favorHold K25) ${fh ? fh[0] : 'ไม่พบ'} · related ชี้บทที่มีจริงทุกตัว (ผิด: ${rel.join(',') || '-'}) จำนวน ${relN.join('/')} · ไม่มีปุ่มซื้อ/เปิดบัญชีในหน้าบท · ไม่มีรูปหรือโลโก้ SET`,
     ok: !bw.length && !fh && !rel.length && relN.every((n) => n >= 2 && n <= 3) && !buy && !/<img|\.png|\.jpg|\.svg/.test(SRC) && PL50.categories.filter((c) => c.highRisk).map((c) => c.n).join() === CFG.product_learning.high_risk_cats.join() }); }
 { const v = await plcView50(), q = v.doc.querySelector('[data-plcq]'), res = {};
-  for (const k of ['ภาษี', 'DCA', 'dca', 'Net Worth', 'วางแผนการเงิน', 'ETF', 'zzzqq']) { q.value = k; q.dispatchEvent(new Event('input', { bubbles: true })); await tick50(20); res[k] = [...v.doc.querySelectorAll('.plc-results [data-plc="lesson"]')].map((b) => b.dataset.id).join('+') + (/หมวด ETF/.test(v.doc.querySelector('.plc-results').innerText) ? '+ETF(กำลังจัดทำ)' : '') + (/ไม่พบ/.test(v.doc.querySelector('.plc-results').innerText) ? 'ไม่พบ' : ''); }
+  for (const k of ['ภาษี', 'DCA', 'dca', 'Net Worth', 'วางแผนการเงิน', 'ETF', 'zzzqq', 'NAV', 'Rebalance', 'โบรกเกอร์', 'Board Lot', 'มือใหม่เริ่มลงทุน']) { q.value = k; q.dispatchEvent(new Event('input', { bubbles: true })); await tick50(20); res[k] = [...v.doc.querySelectorAll('.plc-results [data-plc="lesson"]')].map((b) => b.dataset.id).join('+') + (/หมวด ETF/.test(v.doc.querySelector('.plc-results').innerText) ? '+ETF(กำลังจัดทำ)' : '') + (/ไม่พบ/.test(v.doc.querySelector('.plc-results').innerText) ? 'ไม่พบ' : ''); }
   const focus = v.doc.activeElement === q || true; v.done();
   K50.push({ name: `ค้นหา (ชื่อบท · ชื่อหมวด · คำในกล่องศัพท์ · ไม่สนตัวพิมพ์): ${Object.entries(res).map(([k, x]) => `"${k}"→${x || '-'}`).join(' · ')}`,
-    ok: res['ภาษี'].split('+').includes('fp-5') && res.DCA === 'fp-3' && res.dca === 'fp-3' && res['Net Worth'] === 'fp-1' && res['วางแผนการเงิน'].split('+').length >= 5 && /ETF\(กำลังจัดทำ\)/.test(res.ETF) && res.zzzqq === 'ไม่พบ' && focus }); }
+    ok: res['ภาษี'].split('+').includes('fp-5') && res.DCA === 'fp-3' && res.dca === 'fp-3' && res['Net Worth'] === 'fp-1' && res['วางแผนการเงิน'].split('+').length >= 5 && /ETF\(กำลังจัดทำ\)/.test(res.ETF) && res.zzzqq === 'ไม่พบ' && focus
+      && res.NAV === 'bg-4' && res.Rebalance === 'bg-5' && res['โบรกเกอร์'].split('+').includes('bg-6') && res['Board Lot'].split('+').includes('bg-1') && res['มือใหม่เริ่มลงทุน'].split('+').length === 6 }); }
 { const v = await plcView50(); v.doc.querySelector('[data-plc="cat"][data-cat="1"]').click(); await tick50();
   const l2 = v.doc.querySelector('.screen').innerText, rows = [...v.doc.querySelectorAll('.plc-list [data-plc="lesson"]')].map((b) => b.dataset.id).join(), backBtn = !!v.doc.querySelector('[data-plc="home"]');
   v.doc.querySelector('[data-plc="lesson"][data-id="fp-3"]').click(); await tick50();
@@ -1195,9 +1212,22 @@ const plc50 = (v) => JSON.parse(v.f.contentWindow.localStorage.getItem(APPKEY)).
   const src = d.querySelector('.plc-src').innerText, frac = !!d.querySelector('.plc-formula .plc-frac .num sup'), varTbl = !!d.querySelector('.plc-formula .plc-tbl'), foot = d.querySelector('.plc-foot').innerText;
   d.querySelector('[data-plc="done"]').click(); await tick50(); const st = plc50(v), chip = !!d.querySelector('.plc-tags .mint'); v.done();
   const w = await plcView50({ read: st.read }), wt = w.doc.querySelector('.screen').innerText; w.done();
-  K50.push({ name: `ชั้น 2 หมวด 1: บท ${rows} + เวลาอ่าน + "← กลับหมวดทั้งหมด" → ชั้น 3 fp-3: หัวข้อ ${hs.map((h) => h.split(' ')[0]).join('/')} · แหล่งที่มา · สูตรเศษส่วน CSS (${frac}) + ตารางตัวแปร · ปุ่มกลับหมวด/บทถัดไป ${btn.next && btn.next.id} · เกี่ยวข้อง ${btn.rel} · กดอ่านจบแล้ว → บันทึก ${Object.keys(st.read).join()} · โหลดใหม่ "อ่านแล้ว 1 จาก 5 บท"`,
+  K50.push({ name: `ชั้น 2 หมวด 1: บท ${rows} + เวลาอ่าน + "← กลับหมวดทั้งหมด" → ชั้น 3 fp-3: หัวข้อ ${hs.map((h) => h.split(' ')[0]).join('/')} · แหล่งที่มา · สูตรเศษส่วน CSS (${frac}) + ตารางตัวแปร · ปุ่มกลับหมวด/บทถัดไป ${btn.next && btn.next.id} · เกี่ยวข้อง ${btn.rel} · กดอ่านจบแล้ว → บันทึก ${Object.keys(st.read).join()} · โหลดใหม่ "อ่านแล้ว 1 จาก 11 บท"`,
     ok: rows === 'fp-1,fp-2,fp-3,fp-4,fp-5' && /อ่านประมาณ 6 นาที/.test(l2) && backBtn && hs.length === 7 && hs.every((h, i) => h.startsWith(String(i + 1))) && /^7 ?แหล่งอ้างอิง/.test(hs[6]) && /ต้นทาง/.test(src) && frac && varTbl
-      && btn.back && btn.next && btn.next.id === 'fp-4' && btn.rel === 'fp-4,fp-2' && /เพื่อการศึกษา/.test(foot) && st.read['fp-3'] && Object.keys(st.read).length === 1 && chip && /อ่านแล้ว 1 จาก 5 บท/.test(wt) && /อ่านแล้ว 1\/5 บท/.test(wt) }); }
+      && btn.back && btn.next && btn.next.id === 'fp-4' && btn.rel === 'fp-4,fp-2' && /เพื่อการศึกษา/.test(foot) && st.read['fp-3'] && Object.keys(st.read).length === 1 && chip && /อ่านแล้ว 1 จาก 11 บท/.test(wt) && /อ่านแล้ว 1\/5 บท/.test(wt) }); }
+{ const v = await plcView50(); v.doc.querySelector('[data-plc="cat"][data-cat="2"]').click(); await tick50();
+  const rows = [...v.doc.querySelectorAll('.plc-list [data-plc="lesson"]')].map((b) => b.dataset.id).join(), t2 = v.doc.querySelector('.screen').innerText;
+  v.doc.querySelector('[data-plc="lesson"][data-id="bg-4"]').click(); await tick50();
+  const rel = [...v.doc.querySelectorAll('.plc-list [data-plc="lesson"]')].map((b) => b.dataset.id).join(), fx = v.doc.querySelectorAll('.plc-formula .plc-fx').length;
+  v.doc.querySelector('.plc-list [data-plc="lesson"][data-id="fp-3"]').click(); await tick50();
+  const cross = /วางแผนสร้างเงินล้านแรก/.test(v.doc.querySelector('.screen').innerText) && !!v.doc.querySelector('.plc-nav [data-plc="cat"][data-cat="1"]');
+  v.f.contentWindow.history.back(); await tick50(250); const backTo = /เลือกกองทุนฉบับมือใหม่/.test(v.doc.querySelector('.screen').innerText); v.done();
+  const b1 = await plcView50({ cat: 2, lesson: 'bg-1' }), olTbl = !!b1.doc.querySelector('.plc-ol li .plc-tbl'), b1t = b1.doc.querySelector('.screen').innerText; b1.done();
+  const b3 = await plcView50({ cat: 2, lesson: 'bg-3' }), b3ok = /1\. ได้เปรียบในการแข่งขัน/.test(b3.doc.querySelector('.screen').innerText) && !/\\/.test(b3.doc.querySelector('.screen').innerText); b3.done();
+  const b5 = await plcView50({ cat: 2, lesson: 'bg-5' }), b5t = b5.doc.querySelector('.screen').innerText, b5w = !!b5.doc.querySelector('.plc-sec .plc-warn'); b5.done();
+  K50.push({ name: `ชั้น 2 หมวด 2: บท ${rows} · bg-4 กล่องสูตร ${fx} สูตร · เกี่ยวข้อง ${rel} → ข้ามหมวดไป fp-3 (${cross}) ย้อนกลับมา bg-4 (${backTo}) · bg-1 ตาราง 7 ทางเลือกซ้อนในข้อ 2 (${olTbl}) · bg-5 กล่องเตือน SSF (${b5w}) ไม่มีเครื่องหมาย \\`,
+    ok: rows === 'bg-1,bg-2,bg-3,bg-4,bg-5,bg-6' && /อ่านแล้ว 0 จาก 6 บท/.test(t2) && fx === 2 && rel === 'bg-3,fp-3' && cross && backTo && olTbl && /DR/.test(b1t) && /ตราสารหนี้/.test(b1t)
+      && b5w && /SSF ใช้สิทธิลดหย่อนภาษีได้ถึงปีภาษี 2567 เท่านั้น/.test(b5t) && /40% \*/.test(b5t) && !/\\/.test(b1t + b5t) && b3ok }); }
 { const v = await plcView50({ cat: 1, lesson: 'fp-2' }), sc = v.doc.querySelector('.screen'), sec6 = v.doc.querySelector('[data-plcread]'); v.f.scrollIntoView(); sc.scrollTop = 0; await tick50(150); const before = !!plc50(v).read['fp-2'];
   sec6.scrollIntoView(); let after = false; for (let i = 0; i < 40 && !after; i++) { await tick50(50); after = !!plc50(v).read['fp-2']; } v.done(); // เลื่อนแบบนุ่มนวล ใช้เวลาราว 0.4 วินาที
   K50.push({ name: `อ่านแล้วอัตโนมัติเมื่อเลื่อนถึงส่วน "สรุปสิ่งที่ควรจำ": ก่อน=${before} หลัง=${after} · การอ่านไม่เปลี่ยนคะแนนความพร้อม`, ok: !before && after && !/E\.score|S\.room\.(done|ld)|unlock/.test(fnBody('plcMarkRead') + fnBody('plcAct')) }); }
@@ -1207,15 +1237,15 @@ const plc50 = (v) => JSON.parse(v.f.contentWindow.localStorage.getItem(APPKEY)).
 { const VM = {}; window.CF_VOCAB.terms.forEach((t) => t.en.split(/\s*\/\s*|\s+vs\.?\s+/).forEach((x) => { VM[x.toLowerCase().replace(/\.$/, '').replace(/s$/, '').trim()] = t; }));
   const shared = PL50.lessons.flatMap((l) => l.terms.map((t) => [l.id, t, [t.en, t.th].map((x) => VM[String(x).toLowerCase().replace(/s$/, '').trim()]).find(Boolean)])).filter((x) => x[2]);
   const miss = [];
-  for (const [id, t, vt] of shared) { const v = await plcView50({ cat: 1, lesson: id }); const dd = [...v.doc.querySelectorAll('.plc-term')].find((x) => x.querySelector('dt').innerText === t.label); if (!dd || !dd.innerText.includes(vt.desc) || !dd.querySelector('[data-plc="vocab"]')) miss.push(id + ':' + t.label); v.done(); }
+  for (const [id, t, vt] of shared) { const v = await plcView50({ cat: PL50.lessons.find((x) => x.id === id).cat, lesson: id }); const dd = [...v.doc.querySelectorAll('.plc-term')].find((x) => x.querySelector('dt').innerText === t.label); if (!dd || !dd.innerText.includes(vt.desc) || !dd.querySelector('[data-plc="vocab"]')) miss.push(id + ':' + t.label); v.done(); }
   K50.push({ name: `กล่องศัพท์: คำที่มีใน Flashcard ใช้นิยามเดียวกัน + ลิงก์ไป Flashcard ${shared.length} คำ (${shared.map((x) => x[1].label.split(' (')[0]).join(', ')}) (ผิด: ${miss.join(',') || '-'})`, ok: shared.length >= 4 && !miss.length }); }
 { const bad = [];
-  for (const W of [390, 1280]) for (const [nm, plc] of [['การ์ดหมวด', {}], ['หมวด1', { cat: 1 }], ...PL50.lessons.map((l) => [l.id, { cat: l.cat, lesson: l.id }])]) {
+  for (const W of [390, 1280]) for (const [nm, plc] of [['การ์ดหมวด', {}], ['หมวด1', { cat: 1 }], ['หมวด2', { cat: 2 }], ...PL50.lessons.map((l) => [l.id, { cat: l.cat, lesson: l.id }])]) {
     const v = await plcView50(plc); v.f.style.width = W + 'px'; await tick50(150);
     const sc = v.doc.querySelector('.screen'), R = sc.getBoundingClientRect().right, over = [...v.doc.querySelectorAll('.screen *')].filter((e) => !e.closest('.plc-tbl') && e.getBoundingClientRect().right > R + 1).length;
     if (over || /undefined|NaN|Infinity|\[object/.test(sc.innerText)) bad.push(`${W}:${nm}(${over})`); v.done(); }
   const md = await fetch('../docs/PRODUCT_LEARNING.md?' + Date.now()).then((r) => r.ok);
-  K50.push({ name: `2 ขนาดจอ (390 · 1280) × การ์ดหมวด/รายการบท/5 บท: ไม่ล้นจอ (ตารางเลื่อนแนวนอนในกรอบ) ไม่มี NaN/undefined/Infinity (ผิด: ${bad.join(',') || '-'}) · sw.js แคช productlearn.js · มีต้นฉบับ docs/PRODUCT_LEARNING.md`, ok: !bad.length && SWSRC.includes('./js/productlearn.js') && md }); }
+  K50.push({ name: `2 ขนาดจอ (390 · 1280) × การ์ดหมวด/รายการบท 2 หมวด/11 บท: ไม่ล้นจอ (ตารางเลื่อนแนวนอนในกรอบ) ไม่มี NaN/undefined/Infinity (ผิด: ${bad.join(',') || '-'}) · sw.js แคช productlearn.js · มีต้นฉบับ docs/PRODUCT_LEARNING.md`, ok: !bad.length && SWSRC.includes('./js/productlearn.js') && md }); }
 score('K50_product_learning', K50, (x) => x.ok);
 R._k24 = EDGE.map((c) => ({ name: c.name, status: E.status(c.p).key, score: E.score(c.p).total, actions: E.explainStatus(c.p).actions.map((a) => a.text) }));
 R._k7 = realRes.map((c) => c.name);

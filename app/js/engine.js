@@ -604,6 +604,9 @@
       case 'fvf': return fmt(plcFVFactor(c.r, c.n), c.dp || 2);
       case 'tax': return fmt(plcTax(c.net));
       case 'netinc': return fmt(plcNetIncome(c.income, c.deduct));
+      case 'diffmul': { const v = Math.round((c.a - c.b) * c.n * 100) / 100; return (v < 0 ? '−' : '') + fmt(Math.abs(v)); } // (ขาย − ซื้อ) × หน่วย · ติดลบใช้เครื่องหมายลบ U+2212
+      case 'wsum': return fmt(c.w.reduce((a, w, i) => a + w * c.r[i], 0) * 100, c.dp ?? 1) + '%'; // ค่าเฉลี่ยถ่วงน้ำหนัก (สัดส่วน × ผลตอบแทน) เป็น %
+      case 'pct': return fmt((c.a / c.b) * 100, c.dp || 0) + '%';
       default: return null;
     }
   }

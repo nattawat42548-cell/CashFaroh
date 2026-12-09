@@ -1140,6 +1140,10 @@ details.mini-fold[open] > summary::after { content: ' ▴'; }
 .plc-tbl th, .plc-tbl td { padding: 8px 10px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; line-height: 1.55; }
 .plc-tbl th { background: var(--sand); font-weight: 700; white-space: nowrap; }
 .plc-tbl tr:last-child td { border-bottom: 0; }
+/* ตาราง 2 คอลัมน์ (ตัวแปร · สมมติฐาน · ทางเลือก) พอดีจอ ไม่ต้องเลื่อนแนวนอน */
+.plc-tbl.fit table { min-width: 0; }
+.plc-tbl.fit th { white-space: normal; }
+.plc-tbl.fit td:first-child { min-width: 6.5em; }
 .plc-formula { border: 2px solid #2FE0A6; background: #F2FCF8; border-radius: 16px; padding: 14px; margin: 10px 0 14px; }
 .plc-fl { font-family: var(--num); font-size: .72rem; font-weight: 700; letter-spacing: .14em; color: #0B7A55; margin-bottom: 6px; }
 .plc-fx { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 10px; text-align: center; font-size: 1.08rem; font-weight: 700; padding: 10px 4px 14px; line-height: 1.5; }

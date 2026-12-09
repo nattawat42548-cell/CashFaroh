@@ -1845,6 +1845,7 @@
       .replace(/`([^`]+)`/g, '<code>$1</code>')
       .replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')
       .replace(/(https:\/\/[^\s<]+[^\s<.,)])/g, '<a href="$1" target="_blank" rel="noopener">$1</a>')
+      .replace(/\\([*.])/g, '$1') // ตัวหนีของ markdown เช่น \* และ 1\.
       .replace(/\n/g, '<br>');
   }
   /** สูตร: ส่วน "(ตัวตั้ง) ÷ (ตัวหาร)" ท้ายสูตรแสดงเป็นเศษส่วนด้วย CSS · ^n เป็นตัวยก */
@@ -1864,9 +1865,10 @@
     switch (b.t) {
       case 'p': return `<p>${plcInline(b.text)}</p>`;
       case 'ul': return `<ul class="plc-ul">${b.items.map((x) => `<li>${plcInline(x)}</li>`).join('')}</ul>`;
-      case 'ol': return `<ol class="plc-ol">${b.items.map((x) => `<li>${plcInline(x.text)}${x.sub.length ? `<ul class="plc-ul">${x.sub.map((s) => `<li>${plcInline(s)}</li>`).join('')}</ul>` : ''}</li>`).join('')}</ol>`;
-      case 'table': return `<div class="plc-tbl" tabindex="0" role="region" aria-label="ตาราง"><table><thead><tr>${b.head.map((h) => `<th>${plcInline(h)}</th>`).join('')}</tr></thead><tbody>${b.rows.map((r) => `<tr>${r.map((c) => `<td>${plcInline(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+      case 'ol': return `<ol class="plc-ol">${b.items.map((x) => `<li>${plcInline(x.text)}${x.table ? plcBlock(x.table) : ''}${x.sub.length ? `<ul class="plc-ul">${x.sub.map((s) => `<li>${plcInline(s)}</li>`).join('')}</ul>` : ''}</li>`).join('')}</ol>`;
+      case 'table': return `<div class="plc-tbl${b.head.length <= 2 ? ' fit' : ''}" tabindex="0" role="region" aria-label="ตาราง"><table><thead><tr>${b.head.map((h) => `<th>${plcInline(h)}</th>`).join('')}</tr></thead><tbody>${b.rows.map((r) => `<tr>${r.map((c) => `<td>${plcInline(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
       case 'formula': return `<div class="plc-formula"><div class="plc-fl">สูตร</div>${plcFormula(b.expr)}${b.body.map(plcBlock).join('')}</div>`;
+      case 'fx': return plcFormula(b.expr); // สูตรที่ 2 ในกล่องสูตรเดียวกัน
       case 'warn': return `<div class="plc-warn" role="note"><b class="plc-wi" aria-hidden="true">⚠️</b><div>${plcInline(b.text)}</div></div>`;
       case 'jargon': return `<div class="plc-jargon"><div class="plc-jh">📖 Jargon Buster · ศัพท์ในบทนี้</div><dl>${b.terms.map((t) => { const v = plcVocabOf(t);
         return `<div class="plc-term"><dt>${esc(t.label)}</dt><dd>${v ? `${esc(v.th)}: ${esc(v.desc)} <span class="plc-same tiny">นิยามเดียวกับ Flashcard</span> <button class="link" data-plc="vocab" data-cat="${v.cat}">🃏 ฝึกคำนี้ใน Flashcard</button>` : plcInline(t.def)}</dd></div>`; }).join('')}</dl></div>`;
