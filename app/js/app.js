@@ -1843,7 +1843,11 @@
       .replace(/`([^`]+)`/g, '<code>$1</code>')
       .replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')
       .replace(/(https:\/\/[^\s<]+[^\s<.,)])/g, '<a href="$1" target="_blank" rel="noopener">$1</a>')
-      .replace(/\\([*.])/g, '$1') // ตัวหนีของ markdown เช่น \* และ 1\.
+      .replace(/\\([*.#])/g, '$1') // ตัวหนีของ markdown เช่น \* และ 1\.
+      .replace(/\[\[เน้นสี:\s*([^\[\]]+?)\]\]/g, '<b class="plc-hl">$1</b>') // ป้ายสีในบรรทัด
+      .replace(/\[\[ขึ้นเขียว:\s*([^\[\]]+?)\]\]/g, '<b class="plc-up">$1</b>')
+      .replace(/\[\[ลงแดง:\s*([^\[\]]+?)\]\]/g, '<b class="plc-down">$1</b>')
+      .replace(/\[\[การ์ดสี[^\[\]]*\]\]\s*/g, '').replace(/\[\[(?:[^\[\]:]*:\s*)?([^\[\]]*)\]\]/g, '$1').replace(/\[\[|\]\]/g, '') // ป้ายผิดรูปแบบ → ข้อความธรรมดา ไม่มีวงเล็บ [[ ]]
       .replace(/\n/g, '<br>');
   }
   /** สูตร: ส่วน "(ตัวตั้ง) ÷ (ตัวหาร)" ท้ายสูตรแสดงเป็นเศษส่วนด้วย CSS · ^n เป็นตัวยก */
@@ -1851,14 +1855,14 @@
     const sup = (s) => esc(s).replace(/\^([A-Za-z0-9]+)/g, '<sup>$1</sup>');
     const eq = expr.indexOf(' = '); if (eq < 0) return `<div class="plc-fx">${sup(expr)}</div>`;
     const lhs = expr.slice(0, eq), rhs = expr.slice(eq + 3);
-    const m = rhs.match(/^(.*?)\(((?:[^()]|\([^()]*\))*)\)\s*÷\s*\(([^()]*)\)\s*$/);
+    const m = rhs.match(/^(.*?)\(((?:[^()]|\([^()]*\))*)\)\s*÷\s*\(((?:[^()]|\([^()]*\))*)\)\s*$/);
     const right = m ? `${m[1] ? `<span>${sup(m[1].trim())}</span> ` : ''}<span class="plc-frac" role="math" aria-label="${esc(m[2])} หารด้วย ${esc(m[3])}"><span class="num">${sup(m[2])}</span><span class="den">${sup(m[3])}</span></span>` : `<span>${sup(rhs)}</span>`;
     return `<div class="plc-fx"><span class="plc-lhs">${sup(lhs)}</span><span class="plc-eq">=</span>${right}</div>`;
   }
   /** คำในกล่องศัพท์ที่มีใน Flashcard (CF_VOCAB) → ใช้นิยามเดียวกับ Flashcard */
   const plcVocabKey = (s) => plcNorm(s).replace(/s$/, '');
-  const PLC_VMAP = (() => { const m = {}; (window.CF_VOCAB.terms || []).forEach((t) => t.en.split(/\s*\/\s*|\s+vs\.?\s+/).forEach((x) => { if (x.trim()) m[plcVocabKey(x.replace(/\.$/, ''))] = t; })); return m; })();
-  const plcVocabOf = (term) => [term.en, term.th, term.label].map((x) => PLC_VMAP[plcVocabKey(x)]).find(Boolean) || null;
+  const PLC_VMAP = (() => { const m = {}; (window.CF_VOCAB.terms || []).forEach((t) => t.en.split(/\s+\/\s+|\s+vs\.?\s+/).forEach((x) => { if (x.trim()) m[plcVocabKey(x.replace(/\.$/, ''))] = t; })); return m; })();
+  const plcVocabOf = (term) => [term.en, term.th, term.label].flatMap((x) => [PLC_VMAP[plcVocabKey(x)], PLC_VMAP[plcVocabKey(x + ' ratio')]]).find(Boolean) || null; // "P/E" = "P/E Ratio"
   function plcBlock(b) {
     switch (b.t) {
       case 'p': return `<p>${plcInline(b.text)}</p>`;
@@ -1867,6 +1871,8 @@
       case 'table': return `<div class="plc-tbl${b.head.length <= 2 ? ' fit' : ''}" tabindex="0" role="region" aria-label="ตาราง"><table><thead><tr>${b.head.map((h) => `<th>${plcInline(h)}</th>`).join('')}</tr></thead><tbody>${b.rows.map((r) => `<tr>${r.map((c) => `<td>${plcInline(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
       case 'formula': return `<div class="plc-formula"><div class="plc-fl">สูตร</div>${plcFormula(b.expr)}${b.body.map(plcBlock).join('')}</div>`;
       case 'fx': return plcFormula(b.expr); // สูตรที่ 2 ในกล่องสูตรเดียวกัน
+      case 'gh': return `<h3 class="plc-gh">${plcInline(b.text)}</h3>`; // แถบหัวข้อไล่สี (ขั้น/ชั้น/ข้อเรียงกัน)
+      case 'ccard': return /^#[0-9A-F]{6}$/i.test(b.color) ? `<div class="plc-ccard" style="--bar:${b.color}">${plcInline(b.text)}</div>` : `<p>${plcInline(b.text)}</p>`; // การ์ดสี: แถบซ้ายตามรหัสสี
       case 'warn': return `<div class="plc-warn" role="note"><b class="plc-wi" aria-hidden="true">⚠️</b><div>${plcInline(b.text)}</div></div>`;
       case 'jargon': return `<div class="plc-jargon"><div class="plc-jh">📖 Jargon Buster · ศัพท์ในบทนี้</div><dl>${b.terms.map((t) => { const v = plcVocabOf(t);
         return `<div class="plc-term"><dt>${esc(t.label)}</dt><dd>${v ? `${esc(v.th)}: ${esc(v.desc)} <span class="plc-same tiny">นิยามเดียวกับ Flashcard</span> <button class="link" data-plc="vocab" data-cat="${v.cat}">🃏 ฝึกคำนี้ใน Flashcard</button>` : plcInline(t.def)}</dd></div>`; }).join('')}</dl></div>`;
@@ -1903,10 +1909,10 @@
         : `<div role="listitem" class="plc-cat off" aria-disabled="true" aria-label="${esc(c.name)} กำลังจัดทำ">${inner}<span class="plc-chip gray">กำลังจัดทำ</span></div>`; }).join('')}</div>
     <p class="tiny" style="margin:10px 0 0">${esc(PLC.credit)} · เนื้อหาเพื่อการศึกษา ไม่ใช่คำแนะนำการลงทุนเฉพาะบุคคล · การอ่านไม่นับคะแนนความพร้อม</p>`;
   }
-  /** ผลค้นหา: ชื่อบท · ชื่อหมวด · คำในกล่องศัพท์ (ไทย/อังกฤษ ไม่สนตัวพิมพ์) */
+  /** ผลค้นหา: ชื่อบท · ชื่อต้นฉบับ · ชื่อหมวด · คำในกล่องศัพท์ · หัวข้อเฉพาะบท/แถบไล่สี/ชื่อการ์ดสี (ไทย/อังกฤษ ไม่สนตัวพิมพ์) */
   function plcResults(q) {
     const k = plcNorm(q); if (!k) return '';
-    const hit = PLC.lessons.filter((l) => plcNorm([l.title, l.origTitle, plcCat(l.cat).name, ...l.terms.flatMap((t) => [t.label, t.th, t.en])].join(' | ')).includes(k));
+    const hit = PLC.lessons.filter((l) => plcNorm([l.title, l.origTitle, plcCat(l.cat).name, ...l.terms.flatMap((t) => [t.label, t.th, t.en]), ...(l.kw || [])].join(' | ')).includes(k));
     const soon = PLC.categories.filter((c) => !c.ready && plcNorm(c.name + ' ' + c.desc).includes(k));
     if (!hit.length && !soon.length) return `<p class="small plc-none">ไม่พบบทที่ตรงกับ "${esc(q)}"</p>`;
     return `<p class="tiny" style="margin:8px 0 4px">พบ ${hit.length} บท</p>${hit.map((l) => `<button class="plc-row" data-plc="lesson" data-id="${l.id}"><span class="plc-rn">${l.no}</span><span class="plc-rt"><b>${esc(l.title)}</b><span class="tiny">${plcCat(l.cat).icon} ${esc(plcCat(l.cat).name)} · อ่านประมาณ ${l.minutes} นาที</span></span>${S.plc.read[l.id] ? '<span class="plc-ok" aria-label="อ่านแล้ว">✓</span>' : ''}<span class="plc-chev" aria-hidden="true">›</span></button>`).join('')}
@@ -1926,9 +1932,10 @@
   function plcLessonPage(L) {
     const c = plcCat(L.cat), ls = plcOfCat(L.cat), next = ls[ls.indexOf(L) + 1], read = !!S.plc.read[L.id];
     const SEC = [['intro', 'บทนำ'], ['concepts', 'หลักการสำคัญ'], ['how', 'วิธีการทำงาน'], ['formulas', 'สูตรและตัวอย่างคำนวณ'], ['consider', 'สิ่งที่ควรรู้ก่อนตัดสินใจ'], ['takeaways', 'สรุปสิ่งที่ควรจำ']];
-    const secs = SEC.filter(([k]) => L.sections[k]).map(([k, def], i) => `<section class="card plc-sec" data-sec="${k}"${k === 'takeaways' ? ` data-plcread="${L.id}"` : ''}>
+    const keys = L.order || SEC.map(([k]) => k).filter((k) => L.sections[k]), def = Object.fromEntries(SEC); // ลำดับส่วนตามไฟล์ (หัวข้อเฉพาะบท s<n> แสดงตามชื่อในไฟล์)
+    const secs = keys.map((k) => [k, def[k]]).map(([k, def], i) => `<section class="card plc-sec" data-sec="${k}"${k === 'takeaways' ? ` data-plcread="${L.id}"` : ''}>
         <h2><span class="plc-no">${i + 1}</span>${esc(L.heads[k] || def)}</h2>${L.sections[k].map(plcBlock).join('')}</section>`).join('');
-    const refs = `<section class="card plc-sec" data-sec="refs"><h2><span class="plc-no">${SEC.filter(([k]) => L.sections[k]).length + 1}</span>แหล่งอ้างอิง</h2>
+    const refs = `<section class="card plc-sec" data-sec="refs"><h2><span class="plc-no">${keys.length + 1}</span>แหล่งอ้างอิง</h2>
         <ul class="plc-ul">${L.refs.map((r) => `<li>${esc(r.by)}. "${esc(r.title)}" <a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.url)}</a> (เปิดอ่าน ${esc(r.accessed)})</li>`).join('')}</ul>
         ${L.refNotes.map((x) => `<p class="small">${plcInline(x)}</p>`).join('')}<p class="small plc-credit">${esc(L.credit)}</p></section>`;
     const rel = L.related.map(plcLesson).filter(Boolean).slice(0, 3);
