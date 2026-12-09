@@ -60,8 +60,8 @@
 
 | บท | URL | เปิดอ่าน |
 |---|---|---|
-| mf-1 กองทุนรวมมีกี่แบบ เรียงตามความเสี่ยง 1–8 (ต้นฉบับ: "รู้จักประเภทกองทุน") | https://www.setinvestnow.com/th/mutualfund/types-of-mutual-funds | 9 ธ.ค. 2569 20:03 |
-| mf-2 NAV ราคาต่อหน่วยของกองทุน อ่านยังไง (ต้นฉบับ: "ลงทุนกองทุนรวมต้องเข้าใจ NAV") | https://www.setinvestnow.com/th/mutualfund/understanding-nav | 9 ธ.ค. 2569 20:04 |
+| mf-1 กองทุนรวมมีกี่แบบ (ต้นฉบับ: "รู้จักประเภทกองทุน") | https://www.setinvestnow.com/th/mutualfund/types-of-mutual-funds | 9 ธ.ค. 2569 20:03 |
+| mf-2 NAV คืออะไร (ต้นฉบับ: "ลงทุนกองทุนรวมต้องเข้าใจ NAV") | https://www.setinvestnow.com/th/mutualfund/understanding-nav | 9 ธ.ค. 2569 20:04 |
 | mf-3 เลือกกองทุนที่ใช่ ด้วยหลัก S-R-F (ต้นฉบับ: "เทคนิคเลือกกองทุนรวม") | https://www.setinvestnow.com/th/mutualfund/how-to-pick-mutual-funds | 9 ธ.ค. 2569 20:04 |
 | mf-4 ซื้อกองทุนแล้ว ดูยังไงว่าผลงานดี (ต้นฉบับ: "ติดตามผลการดำเนินงานของกองทุน") | https://www.setinvestnow.com/th/mutualfund/checking-funds-performance | 9 ธ.ค. 2569 20:04 |
 | mf-5 กองทุนลดหย่อนภาษี SSF และ RMF ต่างกันยังไง (ต้นฉบับ: "SSF & RMF คู่หูกองทุนประหยัดภาษี") | https://www.setinvestnow.com/th/mutualfund/ssf-rmf-tax-saving-investments | 9 ธ.ค. 2569 20:03 |
