@@ -641,7 +641,7 @@
     save(); AS.done = true;
   }
   function assessResult() {
-    const p = P(), st = E.status(p), m = E.metrics(p), rec = E.recommendedTier(p);
+    const p = P(), st = E.status(p), m = E.metrics(p);
     return `${hero({ eyebrow: 'ผลการประเมิน', title: 'พีระมิดความพร้อมของคุณ', back: 'home' })}
       <section class="card lift egypt" style="text-align:center">
         <div style="display:flex;justify-content:center">${pyramidSVG(st.score, st.key)}</div>
@@ -656,8 +656,6 @@
       ${protectNote(st, 'assess')}
       ${irregularTipCard(p)}
       ${whyCard(p)}
-      <section class="card"><h2><span class="glyph">𓉴</span>เริ่มเล็ก โตตามฐาน</h2>
-        <p class="small" style="margin:0">ขั้นที่แนะนำตอนนี้: <b>${rec.th}</b> (กองทุนความเสี่ยงไม่เกินระดับ ${rec.max_risk}) · ${esc(rec.desc)}</p></section>
       ${p.quizCorrect == null || p.quizCorrect < C.quiz_pass ? `<section class="callout lapis small"><b>📝 แบบทดสอบพร้อมลงทุน ${C.quiz_total} ข้อ</b> อยู่ในบทปิดท้ายห้องเรียน (แท็บลงทุน) ${p.quizCorrect == null ? 'ยังไม่ได้ทำ' : `ล่าสุดถูก ${p.quizCorrect}/${C.quiz_total}`} · ต้องผ่านจึงจะถึง${esc(C.terms.level.ready)}<br><button class="btn btn-lapis btn-sm" style="margin-top:8px" data-room="final" data-test="1">ไปบทปิดท้าย →</button></section>` : ''}
       ${p.horizon === 'lt1' ? '<div class="callout gold small">💡 เป้าหมายของคุณต้องใช้เงินภายใน 1 ปี แนะนำให้ "ออม" ในที่ความเสี่ยงต่ำและถอนได้ทันทีแทนการลงทุน</div>' : ''}
       <div class="grid2" style="margin-top:12px">
