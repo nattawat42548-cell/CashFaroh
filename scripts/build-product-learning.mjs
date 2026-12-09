@@ -117,8 +117,8 @@ const lessons = starts.map((s, k) => {
   // ก่อนส่วน 1: ชื่อต้นฉบับ (ถ้าทีมตั้งชื่อบทใหม่) + ข้อมูลแหล่งที่มา + กล่องเตือน
   const pre = ls.slice(hi + 1, secIdx[0]), om = pre.map((l) => l.match(/^\*\*ชื่อต้นฉบับ:\*\*\s*(.+?)\s*$/)).find(Boolean), origTitle = om ? om[1] : null, srcAt = pre.findIndex((l) => l.trim() === '**[ข้อมูลแหล่งที่มา]**');
   const source = []; let j = srcAt + 1;
-  while (j < pre.length && (!pre[j].trim() || /^\*\*(ต้นทาง|เปิดอ่านเมื่อ|หมายเหตุ):\*\*/.test(pre[j]))) { if (pre[j].trim()) source.push(pre[j].trim()); j++; }
-  if (origTitle) source.unshift(`**ชื่อต้นฉบับ:** ${origTitle}`);
+  while (j < pre.length && (!pre[j].trim() || /^\*\*(ชื่อต้นฉบับ|ต้นทาง|เปิดอ่านเมื่อ|หมายเหตุ):\*\*/.test(pre[j]))) { if (pre[j].trim()) source.push(pre[j].trim()); j++; }
+  if (origTitle && !source.some((x) => x.startsWith('**ชื่อต้นฉบับ:**'))) source.unshift(`**ชื่อต้นฉบับ:** ${origTitle}`);
   const preBlocks = blocksOf(pre.slice(j));
   const sections = {}, heads = {}; let refs = [], refNotes = [], credit = '', footer = '';
   secIdx.forEach((a, q) => {
