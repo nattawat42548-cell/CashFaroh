@@ -1168,6 +1168,18 @@ const plc50 = (v) => JSON.parse(v.f.contentWindow.localStorage.getItem(APPKEY)).
     ok: ids.join() === 'fp-1,fp-2,fp-3,fp-4,fp-5,bg-1,bg-2,bg-3,bg-4,bg-5,bg-6' && !bad.length && tk.every((n) => n >= 3 && n <= 5) && PL50.lessons.every((l) => l.sections.formulas)
       && PL50.lessons.filter((l) => l.cat === 2).every((l) => l.refs.every((r) => r.url.startsWith('https://www.setinvestnow.com/th/beginner/')))
       && PL50.lessons.filter((l) => l.cat === 2).map((l) => l.no).join() === '2.1,2.2,2.3,2.4,2.5,2.6' }); }
+{ const NEW = { 'fp-1': ['เริ่มวางแผนการเงิน ก้าวแรกของมือใหม่', 'เทคนิคการวางแผนการเงินฉบับมือใหม่'], 'fp-2': ['เงินเดือนไม่มาก ก็เริ่มออมได้', 'เคล็ดลับการวางแผนการเงินสำหรับมนุษย์เงินเดือน'], 'fp-3': ['เส้นทางสู่เงินล้านแรก', 'วางแผนสร้างเงินล้านแรก'],
+    'fp-4': ['เตรียมเงินเกษียณ ให้พอใช้ตลอดชีวิต', 'วางแผนเกษียณยังไง มีเงินใช้ไปทั้งชาติ'], 'fp-5': ['วางแผนภาษีให้ถูกต้อง เหลือเงินเก็บมากขึ้น', 'เทคนิควางแผนภาษี ให้มีเงินเหลือเก็บ'] }, bad = [];
+  for (const [id, [nw, og]] of Object.entries(NEW)) { const l = PL50.lessons.find((x) => x.id === id); if (!l || l.title !== nw || l.origTitle !== og || !l.refs.every((r) => r.title !== nw && r.title.replace(/การ/g, '') === og.replace(/การ/g, '')) || !l.source[0].includes(og)) bad.push(id); }
+  const v = await plcView50({ cat: 1, lesson: 'fp-3', read: { 'fp-1': 1, 'fp-3': 2 } }), d = v.doc, h = d.querySelector('.screen').innerText, src = d.querySelector('.plc-src').innerText, refs = d.querySelector('[data-sec="refs"]').innerText;
+  const relT = [...d.querySelectorAll('.plc-list .plc-row b')].map((b) => b.innerText).join('|'), nextT = d.querySelector('.plc-nav [data-plc="lesson"]').dataset.id; v.done();
+  const c = await plcView50({ cat: 1, read: { 'fp-1': 1, 'fp-3': 2 } }), rows = [...c.doc.querySelectorAll('.plc-list .plc-row b')].map((b) => b.innerText), ct = c.doc.querySelector('.screen').innerText; c.done();
+  const s = await plcView50(), q = s.doc.querySelector('[data-plcq]'), res = {};
+  for (const k of ['วางแผนสร้างเงินล้านแรก', 'มนุษย์เงินเดือน', 'เงินเดือนไม่มาก']) { q.value = k; q.dispatchEvent(new Event('input', { bubbles: true })); await tick50(20); res[k] = [...s.doc.querySelectorAll('.plc-results [data-plc="lesson"]')].map((b) => b.dataset.id + ':' + b.querySelector('b').innerText).join('+'); } s.done();
+  K50.push({ name: `ชื่อบทใหม่หมวด 1 (id เดิม): data ${bad.join(',') || 'ตรง'} · รายการบท ${rows.length} ชื่อใหม่ · หน้าอ่าน fp-3 "เส้นทางสู่เงินล้านแรก" + กล่องแหล่งที่มา "ชื่อต้นฉบับ: วางแผนสร้างเงินล้านแรก" · อ้างอิงคงชื่อต้นฉบับ · เกี่ยวข้อง ${relT} · อ่านแล้วเดิมอยู่ครบ (2/5) · ค้นชื่อเดิม ${Object.entries(res).map(([k, x]) => `"${k}"→${x}`).join(' · ')}`,
+    ok: !bad.length && rows.join() === Object.values(NEW).map((x) => x[0]).join() && /เส้นทางสู่เงินล้านแรก/.test(h) && /ชื่อต้นฉบับ: วางแผนสร้างเงินล้านแรก/.test(src) && /"วางแผนสร้างเงินล้านแรก"/.test(refs)
+      && relT === 'เตรียมเงินเกษียณ ให้พอใช้ตลอดชีวิต|เงินเดือนไม่มาก ก็เริ่มออมได้' && nextT === 'fp-4' && /อ่านแล้ว 2 จาก 5 บท/.test(ct)
+      && res['วางแผนสร้างเงินล้านแรก'] === 'fp-3:เส้นทางสู่เงินล้านแรก' && res['มนุษย์เงินเดือน'] === 'fp-2:เงินเดือนไม่มาก ก็เริ่มออมได้' && res['เงินเดือนไม่มาก'] === 'fp-2:เงินเดือนไม่มาก ก็เริ่มออมได้' }); }
 { const b2 = PL50.lessons.find((l) => l.id === 'bg-2'), f = b2.sections.formulas;
   K50.push({ name: `bg-2 ส่วนที่ 4 เขียนว่า "บทนี้ไม่มีสูตรคำนวณ" ไม่มีกล่องสูตร ไม่มีตัวอย่างคำนวณ (มีกล่องศัพท์ ${f.filter((b) => b.t === 'jargon').length})`,
     ok: f[0].t === 'p' && f[0].text === 'บทนี้ไม่มีสูตรคำนวณ' && !f.some((b) => b.t === 'formula' || b.t === 'fx') && !b2.calcs.length }); }
@@ -1220,7 +1232,7 @@ const plc50 = (v) => JSON.parse(v.f.contentWindow.localStorage.getItem(APPKEY)).
   v.doc.querySelector('[data-plc="lesson"][data-id="bg-4"]').click(); await tick50();
   const rel = [...v.doc.querySelectorAll('.plc-list [data-plc="lesson"]')].map((b) => b.dataset.id).join(), fx = v.doc.querySelectorAll('.plc-formula .plc-fx').length;
   v.doc.querySelector('.plc-list [data-plc="lesson"][data-id="fp-3"]').click(); await tick50();
-  const cross = /วางแผนสร้างเงินล้านแรก/.test(v.doc.querySelector('.screen').innerText) && !!v.doc.querySelector('.plc-nav [data-plc="cat"][data-cat="1"]');
+  const cross = /เส้นทางสู่เงินล้านแรก/.test(v.doc.querySelector('.screen').innerText) && !!v.doc.querySelector('.plc-nav [data-plc="cat"][data-cat="1"]');
   v.f.contentWindow.history.back(); await tick50(250); const backTo = /เลือกกองทุนฉบับมือใหม่/.test(v.doc.querySelector('.screen').innerText); v.done();
   const b1 = await plcView50({ cat: 2, lesson: 'bg-1' }), olTbl = !!b1.doc.querySelector('.plc-ol li .plc-tbl'), b1t = b1.doc.querySelector('.screen').innerText; b1.done();
   const b3 = await plcView50({ cat: 2, lesson: 'bg-3' }), b3ok = /1\. ได้เปรียบในการแข่งขัน/.test(b3.doc.querySelector('.screen').innerText) && !/\\/.test(b3.doc.querySelector('.screen').innerText); b3.done();

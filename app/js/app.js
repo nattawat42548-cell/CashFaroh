@@ -1906,7 +1906,7 @@
   /** ผลค้นหา: ชื่อบท · ชื่อหมวด · คำในกล่องศัพท์ (ไทย/อังกฤษ ไม่สนตัวพิมพ์) */
   function plcResults(q) {
     const k = plcNorm(q); if (!k) return '';
-    const hit = PLC.lessons.filter((l) => plcNorm([l.title, plcCat(l.cat).name, ...l.terms.flatMap((t) => [t.label, t.th, t.en])].join(' | ')).includes(k));
+    const hit = PLC.lessons.filter((l) => plcNorm([l.title, l.origTitle, plcCat(l.cat).name, ...l.terms.flatMap((t) => [t.label, t.th, t.en])].join(' | ')).includes(k));
     const soon = PLC.categories.filter((c) => !c.ready && plcNorm(c.name + ' ' + c.desc).includes(k));
     if (!hit.length && !soon.length) return `<p class="small plc-none">ไม่พบบทที่ตรงกับ "${esc(q)}"</p>`;
     return `<p class="tiny" style="margin:8px 0 4px">พบ ${hit.length} บท</p>${hit.map((l) => `<button class="plc-row" data-plc="lesson" data-id="${l.id}"><span class="plc-rn">${l.no}</span><span class="plc-rt"><b>${esc(l.title)}</b><span class="tiny">${plcCat(l.cat).icon} ${esc(plcCat(l.cat).name)} · อ่านประมาณ ${l.minutes} นาที</span></span>${S.plc.read[l.id] ? '<span class="plc-ok" aria-label="อ่านแล้ว">✓</span>' : ''}<span class="plc-chev" aria-hidden="true">›</span></button>`).join('')}

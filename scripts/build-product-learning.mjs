@@ -1,7 +1,7 @@
 // สร้าง app/js/productlearn.js (window.CF_PLC) จาก docs/PRODUCT_LEARNING.md
 // ใช้: node scripts/build-product-learning.mjs          → เขียนไฟล์
 //      node scripts/build-product-learning.mjs --check  → ตรวจว่าไฟล์ในแอปตรงกับเอกสาร (ไม่เขียน)
-// โครงข้อมูล: { credit, categories:[{n,id,icon,name,desc,ready,highRisk}], lessons:[{id,cat,no,title,minutes,taxYear,source,pre,
+// โครงข้อมูล: { credit, categories:[{n,id,icon,name,desc,ready,highRisk}], lessons:[{id,cat,no,title,origTitle,minutes,taxYear,source,pre,
 //   sections:{intro,concepts,how,formulas?,consider,takeaways}, heads, terms, related, refs, refNotes, footer, asOf, calcs}] }
 // บล็อกเนื้อหา: p · ul · ol · table · formula (กล่องสูตร: สูตร + บล็อกถัดมาจนจบกล่อง) · jargon · warn
 import fs from 'node:fs';
@@ -12,7 +12,9 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SRC = path.join(root, 'docs/PRODUCT_LEARNING.md'), OUT = path.join(root, 'app/js/productlearn.js');
 const CREDIT = 'เรียบเรียงเนื้อหาเพื่อการเรียนรู้โดย CashFaroh โดยอ้างอิงข้อมูลจากตลาดหลักทรัพย์แห่งประเทศไทย (SET Investnow)';
 const HIGH_RISK_CATS = [5, 6, 10]; // อนุพันธ์ · DW · Digital Asset: ทุกบทต้องมีกล่องเตือนสีแดง
-const SEC_KEYS = { 1: 'intro', 2: 'concepts', 3: 'how', 4: 'formulas', 5: 'consider', 6: 'takeaways', 7: 'refs' };
+// ส่วนของบทระบุด้วยชื่อหัวข้อ (ไม่ใช่เลข) เพราะบทที่ต้นฉบับไม่มีสูตรจะไม่มีส่วน "สูตรและตัวอย่างคำนวณ" และเลขส่วนถัดไปเลื่อนขึ้น
+const SEC_OF = [[/^บทนำ/, 'intro'], [/^หลักการ/, 'concepts'], [/^วิธีการ/, 'how'], [/^สูตร/, 'formulas'], [/^สิ่งที่ควรรู้/, 'consider'], [/^สรุป/, 'takeaways'], [/^แหล่งอ้างอิง/, 'refs']];
+const ORDER = SEC_OF.map((x) => x[1]);
 const fail = (m) => { console.error('✗ ' + m); process.exit(1); };
 
 const md = fs.readFileSync(SRC, 'utf8').replace(/\r/g, '');
@@ -107,17 +109,20 @@ const lessons = starts.map((s, k) => {
   const m = meta.find((x) => x.title === title); if (!m) fail(`ชื่อบท "${title}" ไม่อยู่ในตารางบทของส่วน C`);
   const calcs = ls.filter((l) => /^<!-- calc /.test(l)).map((l) => JSON.parse(l.replace(/^<!-- calc /, '').replace(/ -->$/, '')));
   const secIdx = ls.map((l, i) => (/^### \d · /.test(l) ? i : -1)).filter((i) => i >= 0);
-  // ก่อนส่วน 1: ข้อมูลแหล่งที่มา + กล่องเตือน
-  const pre = ls.slice(hi + 1, secIdx[0]), srcAt = pre.findIndex((l) => l.trim() === '**[ข้อมูลแหล่งที่มา]**');
+  // ก่อนส่วน 1: ชื่อต้นฉบับ (ถ้าทีมตั้งชื่อบทใหม่) + ข้อมูลแหล่งที่มา + กล่องเตือน
+  const pre = ls.slice(hi + 1, secIdx[0]), om = pre.map((l) => l.match(/^\*\*ชื่อต้นฉบับ:\*\*\s*(.+?)\s*$/)).find(Boolean), origTitle = om ? om[1] : null, srcAt = pre.findIndex((l) => l.trim() === '**[ข้อมูลแหล่งที่มา]**');
   const source = []; let j = srcAt + 1;
   while (j < pre.length && (!pre[j].trim() || /^\*\*(ต้นทาง|เปิดอ่านเมื่อ|หมายเหตุ):\*\*/.test(pre[j]))) { if (pre[j].trim()) source.push(pre[j].trim()); j++; }
+  if (origTitle) source.unshift(`**ชื่อต้นฉบับ:** ${origTitle}`);
   const preBlocks = blocksOf(pre.slice(j));
   const sections = {}, heads = {}; let refs = [], refNotes = [], credit = '', footer = '';
   secIdx.forEach((a, q) => {
-    const h = ls[a].match(/^### (\d) · (.+)$/), n = +h[1], key = SEC_KEYS[n];
+    const h = ls[a].match(/^### (\d) · (.+)$/), key = (SEC_OF.find(([re]) => re.test(h[2].trim())) || [])[1];
+    if (!key) fail(`${m.id}: หัวข้อส่วน "${h[2]}" ไม่รู้จัก`);
+    if (+h[1] !== q + 1) fail(`${m.id}: เลขส่วน "${ls[a]}" ไม่เรียงต่อกัน`);
     let seg = ls.slice(a + 1, secIdx[q + 1] ?? ls.length);
     heads[key] = h[2].trim();
-    if (n === 7) {
+    if (key === 'refs') {
       const fi = seg.findIndex((l) => l.trim() === '**[ข้อความท้ายบท]**');
       if (fi >= 0) { footer = seg.slice(fi + 1).filter((l) => l.trim() && l.trim() !== '---').join(' ').trim(); seg = seg.slice(0, fi); }
       seg.map((l) => l.replace(/\s+$/, '')).filter((l) => l.trim()).forEach((l) => {
@@ -133,7 +138,10 @@ const lessons = starts.map((s, k) => {
   const all = JSON.stringify(sections) + JSON.stringify(preBlocks);
   const warn = preBlocks.find((b) => b.t === 'warn'), asOf = warn && (warn.text.match(/ข้อมูล ณ วันที่ ([^:*]+)/) || [])[1];
   const terms = [...preBlocks, ...Object.values(sections).flat()].flatMap((b) => b.t === 'jargon' ? b.terms : b.t === 'formula' ? b.body.filter((x) => x.t === 'jargon').flatMap((x) => x.terms) : []);
-  const L = { id: m.id, cat, no, title, minutes: m.minutes || minutes, taxYear, source, pre: preBlocks, sections, heads, terms, related: m.related, refs, refNotes, credit, footer, asOf: asOf ? asOf.trim() : null, calcs };
+  const keys = secIdx.map((a) => (SEC_OF.find(([re]) => re.test(ls[a].replace(/^### \d · /, ''))) || [])[1]);
+  if (keys.join() !== ORDER.filter((k) => keys.includes(k)).join() || keys.length !== new Set(keys).size) fail(`${m.id}: ลำดับส่วนผิด ${keys.join(',')}`);
+  if (!keys.includes('refs')) fail(`${m.id}: ไม่มีส่วนแหล่งอ้างอิง`);
+  const L = { id: m.id, cat, no, title, origTitle, minutes: m.minutes || minutes, taxYear, source, pre: preBlocks, sections, heads, terms, related: m.related, refs, refNotes, credit, footer, asOf: asOf ? asOf.trim() : null, calcs };
   // ตรวจตามรูปแบบมาตรฐาน 7 ส่วน
   const miss = ['intro', 'concepts', 'how', 'consider', 'takeaways'].filter((x) => !(sections[x] || []).length);
   if (miss.length) fail(`${m.id}: ขาดส่วน ${miss.join(', ')}`);
