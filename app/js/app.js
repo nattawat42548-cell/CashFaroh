@@ -320,8 +320,7 @@
 
     <div class="icon-grid big" role="list" aria-label="ฟังก์ชันของแอป">
       ${grid.map(([r, ic, t, sub, c]) => `<button role="listitem" class="ig ${c}" data-go="${r}"><span class="ig-ic">${ic}</span><span class="ig-t">${t}</span><span class="ig-s">${sub}</span></button>`).join('')}
-    </div>
-    ${fcHomeCard()}`;
+    </div>`;
   }
 
   /* =================== แต่ละระดับคืออะไร (แตะป้ายระดับที่หน้าหลัก) · บอกความหมาย ไม่บอกเกณฑ์ =================== */
@@ -1357,7 +1356,7 @@
       ${protectNote(E.status(p))}
       ${roomLadder(p)}
       <h2 class="sec-title"><span class="glyph">𓉐</span>เครื่องมือ <span class="tiny">ใช้หลังเรียน · เปิดดูได้ทุกเมื่อ</span></h2>
-      <section class="card invest-grid-card" aria-label="เครื่องมือ"><div class="invest-grid">${D.investTopics.map((x) => `<button class="invest-tile" data-dcat="${x.key}"><span class="ic">${x.icon}</span><b>${esc(x.title)}</b><span class="tiny">${esc(x.sub)}</span></button>`).join('')}</div>
+      <section class="card invest-grid-card" aria-label="เครื่องมือ"><div class="invest-grid">${D.investTopics.map((x) => x.key === 'jargon' ? `<button class="invest-tile fc-tile" data-go="vocab"><span class="ic">🃏</span><b>Flashcard</b><span class="tiny">คำศัพท์การเงิน ${window.CF_VOCAB.total} คำ</span></button>` : `<button class="invest-tile" data-dcat="${x.key}"><span class="ic">${x.icon}</span><b>${esc(x.title)}</b><span class="tiny">${esc(x.sub)}</span></button>`).join('')}</div>
         <p class="tiny" style="margin:12px 0 0">📚 ความรู้รายหมวดเดิม (หุ้นไทย ตราสารหนี้ ETF ต่างประเทศ ภาษี คริปโต เปิดบัญชี) ย้ายไปอยู่ใน "อ่านเพิ่ม" ของแต่ละขั้นในห้องเรียนแล้ว</p></section>
       <h2 class="sec-title"><span class="glyph">𓉴</span>เริ่มเล็ก โตตามฐาน</h2>
       <section class="card">${pyramidGuide(p)}</section>
@@ -1866,50 +1865,48 @@
       <div class="fc-cat tiny">📂 หมวด ${t.cat} · ${esc(vCat(t.cat).name)}</div>`;
   }
 
-  /** การ์ดทางเข้า Flashcard ที่หน้าหลัก */
-  function fcHomeCard() {
-    const c = E.vocabCounts(vDeckIds('all'), S.vocab.st), ss = S.vocab.sess.all;
-    return `<section class="card fc-home" aria-label="Flashcard คำศัพท์การเงิน">
-      <div class="row between" style="gap:8px"><h2 style="margin:0">🃏 Flashcard คำศัพท์การเงิน</h2><span class="pill fc-st r">${FCT.r} ${c.r}/${c.total}</span></div>
-      <p class="tiny" style="margin:4px 0 8px">${VOC.total} คำ ${VOC.cats.length} หมวด · ดูคำอังกฤษ นึกความหมาย แล้วพลิกการ์ด · สุ่มสลับทุกหมวด หรือเลือกตามหมวด</p>
-      ${c.seen ? vBar(c) : ''}
-      <button class="btn btn-lapis btn-block" style="margin-top:10px" data-go="vocab">${ss ? `▶ เรียนต่อ ข้อ ${ss.i + 1}/${ss.ids.length}` : 'ฝึกคำศัพท์ →'}</button></section>`;
-  }
   function vocab() {
     const v = S.vocab;
     if (v.view === 'card' && v.sess[v.cur]) return vCard(v.sess[v.cur]);
     if (v.view === 'sum' && v.cur && v.cur !== 'review') return vSummary(v.cur);
     if (v.view === 'stats') return vStats();
+    if (v.view === 'cats') return vCats();
     if (v.view === 'statcat' && vCat(v.statCat)) return vStatCat(+v.statCat);
     return vHome();
   }
-  /** หน้าแรก Flashcard: ภาพรวม 100 คำ · โหมดพื้นฐาน · ทบทวน · เลือกตามหมวด */
+  /** ปุ่มหมวด (การ์ดไอคอน) · ไอคอนอยู่ใน config.flashcard.cat_icons */
+  const vTile = (k) => { const ids = vDeckIds(k.id), cc = E.vocabCounts(ids, S.vocab.st), ss = S.vocab.sess[k.id];
+    return `<button role="listitem" class="fc-tile2" data-fc="${ss ? 'resume' : 'start'}" data-key="${k.id}" aria-label="หมวด ${k.n} ${esc(k.name)} ${ids.length} คำ ${FCT.r} ${cc.r} คำ${ss ? ` ค้างข้อ ${ss.i + 1}` : ''}">
+      <span class="fc-ti" aria-hidden="true">${FC.cat_icons[k.n - 1] || '📘'}</span><b>${esc(k.name)}</b><span class="tiny">${ids.length} คำ${cc.r ? ` · ${FCT.r} ${cc.r}` : ''}${ss ? ` · ค้างข้อ ${ss.i + 1}` : ''}</span></button>`; };
+  /** หน้าแรก Flashcard: โหมดพื้นฐาน · สถิติย่อ (ดูทั้งหมด) · เลือกตามหมวด (แสดง config.flashcard.cats_preview หมวด · ดูทุกหมวด) */
   function vHome() {
     const all = vDeckIds('all'), c = E.vocabCounts(all, S.vocab.st), ss = S.vocab.sess.all, nNot = vNotYet(all).length;
-    const resume = Object.values(S.vocab.sess).filter((x) => x.key !== 'all');
-    return `${hero({ eyebrow: 'FLASHCARD · คำศัพท์การเงิน', title: 'ฝึกจำคำศัพท์การเงิน', sub: `${VOC.total} คำ ${VOC.cats.length} หมวด · ดูคำภาษาอังกฤษ นึกความหมาย แล้วพลิกการ์ดดูคำตอบ`, back: 'home' })}
-    <section class="card fc-overview">
-      <div class="row between"><h2 style="margin:0">ความจำของคุณ</h2><b class="num">${c.pct}%</b></div>
-      ${vBar(c)}${vLegend(c)}
-      <button class="btn btn-ghost btn-sm btn-block" style="margin-top:10px" data-fc="stats">📊 ดูสถิติคำศัพท์</button>
+    const resume = Object.values(S.vocab.sess).filter((x) => x.key !== 'all' && !/^c\d+$/.test(x.key)), unseen = c.total - c.seen, w = (x) => (x / Math.max(1, c.total)) * 100;
+    return `${hero({ eyebrow: 'FLASHCARD · คำศัพท์การเงิน', title: 'ฝึกจำคำศัพท์การเงิน', sub: `${VOC.total} คำ ${VOC.cats.length} หมวด · ดูคำภาษาอังกฤษ นึกความหมาย แล้วพลิกการ์ดดูคำตอบ`, back: 'discover' })}
+    <h2 class="fc-sec">โหมดพื้นฐาน <span>ไม่กดดัน ฝึกไปเรื่อยๆ</span></h2>
+    <button class="fc-rowbtn" data-fc="${ss ? 'resume' : 'start'}" data-key="all"><span class="fc-ri" aria-hidden="true">🃏</span>
+      <span class="fc-rm"><b>แฟลชการ์ด</b><span>${ss ? `ค้างไว้ที่ข้อ ${ss.i + 1}/${ss.ids.length} · แตะเพื่อเรียนต่อ` : `พลิกดูคำแปล ไม่จับเวลา · ${VOC.total} คำ สุ่มสลับทุกหมวด`}</span>
+      ${ss ? `<span class="progress-mini"><i style="width:${(ss.i / ss.ids.length) * 100}%"></i></span>` : ''}</span><span class="fc-chev" aria-hidden="true">›</span></button>
+    ${ss ? '<button class="link fc-newround" data-fc="start" data-key="all" data-confirm="1">เริ่มรอบใหม่ (สุ่มลำดับใหม่)</button>' : ''}
+    ${nNot ? `<button class="fc-rowbtn" data-fc="sum" data-key="all"><span class="fc-ri n" aria-hidden="true">🔁</span><span class="fc-rm"><b>ทบทวนคำที่ยังจำไม่ได้</b><span>${nNot} คำ · ดูรายการพร้อมความหมาย แล้วทบทวนเฉพาะคำเหล่านี้</span></span><span class="fc-chev" aria-hidden="true">›</span></button>` : ''}
+    ${resume.map((x) => `<button class="fc-rowbtn" data-fc="resume" data-key="${x.key}"><span class="fc-ri" aria-hidden="true">⏸</span><span class="fc-rm"><b>${vDeckName(x.key)}</b><span>ค้างไว้ข้อ ${x.i + 1}/${x.ids.length} · แตะเพื่อเรียนต่อ</span></span><span class="fc-chev" aria-hidden="true">›</span></button>`).join('')}
+    <section class="card fc-statcard">
+      <div class="row between"><h2 style="margin:0">สถิติคำศัพท์ของคุณ</h2><button class="link fc-more" data-fc="stats">ดูทั้งหมด ›</button></div>
+      <div class="fc-big3"><div class="s"><b class="num">${c.seen}</b><span>เจอไปแล้ว</span></div><div class="r"><b class="num">${c.r}</b><span>${FCT.r}</span></div><div class="n"><b class="num">${c.n}</b><span>${FCT.n}</span></div></div>
+      <div class="small fc-ratio">สัดส่วนความจำ <span class="muted">จาก ${c.total} คำในคลัง</span></div>
+      <div class="fc-stack big" role="img" aria-label="${FCT.r} ${c.r} คำ · ${FCT.l} ${c.l} คำ · ${FCT.n} ${c.n} คำ · ยังไม่เจอ ${unseen} คำ จาก ${c.total} คำ"><i class="r" style="width:${w(c.r)}%"></i><i class="l" style="width:${w(c.l)}%"></i><i class="n" style="width:${w(c.n)}%"></i>${unseen ? `<em>ยังไม่เจอ ${unseen}</em>` : ''}</div>
+      <div class="fc-legend tiny"><span><b class="dot r"></b>${FCT.r}</span><span><b class="dot l"></b>${FCT.l}</span><span><b class="dot n"></b>${FCT.n}</span></div>
     </section>
-    <section class="card fc-mode">
-      <h2 style="margin:0 0 4px">🃏 โหมดพื้นฐาน: ${VOC.total} คำ</h2>
-      <p class="small" style="margin:0 0 10px">สุ่มสลับคำจากทุก ${VOC.cats.length} หมวด แต่ละคำขึ้นครั้งเดียวต่อรอบ · เริ่มรอบใหม่จะสุ่มลำดับใหม่</p>
-      ${ss ? `<div class="fc-resume tiny">ค้างไว้ที่ข้อ ${ss.i + 1}/${ss.ids.length}</div><div class="progress-mini"><i style="width:${(ss.i / ss.ids.length) * 100}%"></i></div>
-        <button class="btn btn-green btn-block" data-fc="resume" data-key="all">▶ เรียนต่อ ข้อ ${ss.i + 1}/${ss.ids.length}</button>
-        <button class="btn btn-ghost btn-block btn-sm" style="margin-top:8px" data-fc="start" data-key="all" data-confirm="1">เริ่มรอบใหม่ (สุ่มลำดับใหม่)</button>`
-        : `<button class="btn btn-green btn-block" data-fc="start" data-key="all">เริ่มฝึก ${VOC.total} คำ →</button>`}
-    </section>
-    ${nNot ? `<section class="card fc-review-card"><div class="row between"><h2 style="margin:0">🔁 คำที่ยังจำไม่ได้</h2><span class="pill fc-st n">${nNot} คำ</span></div>
-      <p class="small" style="margin:4px 0 10px">ดูรายการพร้อมความหมาย แล้วทบทวนเฉพาะคำเหล่านี้</p>
-      <button class="btn btn-ghost btn-block" data-fc="sum" data-key="all">ดูรายการและทบทวน →</button></section>` : ''}
-    ${resume.length ? `<section class="card"><h2 style="margin:0 0 8px">⏸ รอบที่ค้างไว้</h2>${resume.map((x) => `<button class="btn btn-ghost btn-block btn-sm fc-resume-btn" data-fc="resume" data-key="${x.key}">${vDeckName(x.key)} · ข้อ ${x.i + 1}/${x.ids.length} ▶</button>`).join('')}</section>` : ''}
-    <h2 class="sec-title"><span class="glyph">𓏛</span>เลือกตามหมวด <span class="tiny">${VOC.cats.length} หมวด · สุ่มลำดับในหมวด</span></h2>
-    <div class="fc-cats" role="list">${VOC.cats.map((k) => { const ids = vDeckIds(k.id), cc = E.vocabCounts(ids, S.vocab.st);
-      return `<button role="listitem" class="fc-catbtn" data-fc="${S.vocab.sess[k.id] ? 'resume' : 'start'}" data-key="${k.id}" aria-label="หมวด ${k.n} ${esc(k.name)} ${ids.length} คำ จำได้ ${cc.r} คำ">
-        <span class="fc-cn">${k.n}</span><span class="fc-cm"><b>${esc(k.name)}</b><span class="tiny">${ids.length} คำ · ${FCT.r} ${cc.r}/${ids.length}${S.vocab.sess[k.id] ? ` · ค้างข้อ ${S.vocab.sess[k.id].i + 1}` : ''}</span>${vBar(cc)}</span><span class="fc-go" aria-hidden="true">›</span></button>`; }).join('')}</div>
+    <div class="row between fc-sechead"><h2 class="sec-title" style="margin:0"><span class="glyph">𓏛</span>เลือกตามหมวด</h2><button class="link fc-more" data-fc="cats">ดูทุกหมวด ›</button></div>
+    <div class="fc-tiles" role="list">${VOC.cats.slice(0, FC.cats_preview).map(vTile).join('')}</div>
+    <button class="fc-rowbtn" style="margin-top:14px" data-fc="jargon"><span class="fc-ri" aria-hidden="true">🔤</span><span class="fc-rm"><b>ค้นคำศัพท์</b><span>Jargon Buster · แตะคำที่ไม่เข้าใจ ดูความหมายแบบพูดง่ายๆ</span></span><span class="fc-chev" aria-hidden="true">›</span></button>
     <p class="tiny" style="margin-top:12px">* คำศัพท์และตัวอย่างเพื่อการเรียนรู้ ตัวเลขในตัวอย่างเป็นตัวอย่างประกอบ ไม่ใช่ข้อมูลตลาดจริงหรือคำแนะนำให้ลงทุน · ความคืบหน้าเก็บในเครื่องนี้เท่านั้น</p>`;
+  }
+  /** ทุกหมวด (กด "ดูทุกหมวด") */
+  function vCats() {
+    return `${hero({ eyebrow: 'FLASHCARD · เลือกตามหมวด', title: 'ทุกหมวด', sub: `${VOC.cats.length} หมวด ${VOC.total} คำ · สุ่มลำดับในหมวด` })}
+    <button class="btn btn-ghost btn-sm" style="margin:0 0 12px" data-fc="home">← หน้า Flashcard</button>
+    <div class="fc-tiles" role="list">${VOC.cats.map(vTile).join('')}</div>`;
   }
   /** การ์ด 1 ใบ: ด้านหน้า = คำอังกฤษ + ให้นึกความหมาย · เลือก ยังจำไม่ได้/จำได้ → พลิกดูด้านหลัง → คำถัดไป */
   function vCard(ss) {
@@ -1925,16 +1922,18 @@
       <p class="small">ความคืบหน้าบันทึกไว้แล้ว ออกจากหน้านี้แล้วกลับมาเรียนต่อได้</p>
       <button class="btn btn-green btn-block" data-fc="play">▶ เรียนต่อ</button><button class="btn btn-ghost btn-block" style="margin-top:8px" data-fc="exit">ออกไปก่อน</button></section></div>`;
     return `<div class="fc-screen">${top}
-      <div class="fc-card${ans ? ' flipped' : ''}" data-fcid="${id}">
+      <div class="fc-card${ans ? ' flipped' : ''}" data-fcid="${id}" data-fc="flip" role="button" tabindex="0" aria-pressed="${ans ? 'true' : 'false'}" aria-label="การ์ดคำศัพท์ ${esc(t.en)} · แตะเพื่อพลิกดูความหมาย">
         <div class="fc-inner">
           <section class="fc-face fc-front" ${ans ? 'aria-hidden="true"' : ''}>
             <div class="fc-en">${esc(t.en)}</div>
             <div class="fc-kind">FINANCIAL TERM</div>
             <p class="fc-hint">ลองนึกดูว่าคำศัพท์นี้มีความหมายว่าอะไร</p>
+            <span class="fc-tap tiny">👆 แตะการ์ดเพื่อพลิกดูความหมาย</span>
           </section>
           <section class="fc-face fc-back" ${ans ? '' : 'aria-hidden="true"'}>
             <div class="fc-yours" data-fcyours>${ans ? `คุณตอบว่า: <b class="fc-c ${ans}">${FCT[ans]}</b>` : ''}</div>
             ${vDetail(t)}
+            <span class="fc-tap tiny">↺ แตะการ์ดเพื่อพลิกกลับ</span>
           </section>
         </div>
       </div>
@@ -1999,7 +1998,7 @@
         // พลิกการ์ดในหน้าเดิม (ไม่วาดหน้าใหม่ ให้เห็นการพลิก)
         const card = $app.querySelector('.fc-card'), btns = $app.querySelector('[data-fcbtns]');
         if (!card || !btns) return render();
-        card.classList.add('flipped');
+        card.classList.add('flipped'); card.setAttribute('aria-pressed', 'true');
         card.querySelector('.fc-front').setAttribute('aria-hidden', 'true'); card.querySelector('.fc-back').removeAttribute('aria-hidden');
         card.querySelector('[data-fcyours]').innerHTML = `คุณตอบว่า: <b class="fc-c ${d.a}">${FCT[d.a]}</b>`;
         btns.innerHTML = `<button class="btn btn-gold btn-block" data-fc="next">${ss.i === ss.ids.length - 1 ? 'ดูสรุปผล →' : 'คำถัดไป →'}</button>`;
@@ -2020,6 +2019,14 @@
       case 'stats': v.view = 'stats'; save(); return go('vocab');
       case 'statcat': v.view = 'statcat'; v.statCat = +d.cat; save(); return go('vocab');
       case 'home': v.view = 'home'; save(); return go('vocab');
+      case 'cats': v.view = 'cats'; save(); return go('vocab');
+      case 'jargon': S.room.lv = null; S.room.ch = null; S.room.view = null; S.discover.cat = 'jargon'; save(); return go('discover');
+      case 'flip': { // แตะการ์ดเพื่อพลิกดูความหมาย / พลิกกลับ (ยังตอบ จำได้/ยังจำไม่ได้ ได้ตามเดิม)
+        const card = $app.querySelector('.fc-card'); if (!card || (ss && ss.paused)) return;
+        const on = card.classList.toggle('flipped'); card.setAttribute('aria-pressed', on ? 'true' : 'false');
+        card.querySelector('.fc-front').toggleAttribute('aria-hidden', on); card.querySelector('.fc-back').toggleAttribute('aria-hidden', !on);
+        return;
+      }
       default: return undefined;
     }
   }
@@ -2081,6 +2088,8 @@
 
   /* =================== Events =================== */
   $app.addEventListener('toggle', (e) => { const d = e.target; if (d.dataset && d.dataset.fold) FOLD[d.dataset.fold] = d.open; }, true);
+  // การ์ด Flashcard เป็นปุ่มพลิก: กด Enter/เว้นวรรค ก็พลิกได้
+  $app.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches && e.target.matches('.fc-card[data-fc="flip"]')) { e.preventDefault(); fcAct({ fc: 'flip' }); } });
   $app.addEventListener('click', (e) => {
     const t = e.target.closest('[data-qwhy],[data-go],[data-act],[data-ask],[data-why],[data-jargon],[data-fund],[data-qo],[data-qm],[data-ftype],[data-extra],[data-ret],[data-persona],[data-suit],[data-lq],[data-pq],[data-lesson],[data-dcat],[data-room],[data-lqz],[data-rch],[data-cls],[data-layer],[data-cguess],[data-xstart],[data-xgo],[data-xfin],[data-xclose],[data-xclip],[data-xpick],[data-xscam],[data-fc]');
     if (!t) return;
