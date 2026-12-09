@@ -44,8 +44,8 @@
 | บท | URL | เปิดอ่าน |
 |---|---|---|
 | st-1 รู้จักหุ้น 6 แบบ และสไตล์ที่ใช่ของเรา (ต้นฉบับ: "สไตล์หุ้น สไตล์ลงทุน") | https://www.setinvestnow.com/th/stock/investment-styles | 9 ธ.ค. 2569 19:18 |
-| st-2 วิเคราะห์หุ้น 2 ทาง: จากภาพใหญ่ หรือจากตัวหุ้น (ต้นฉบับ: "เลือกหุ้นให้โดนใจ") | https://www.setinvestnow.com/th/stock/how-to-pick-right-stocks | 9 ธ.ค. 2569 19:18 |
-| st-3 ลงทุนก้อนเดียวจับจังหวะ หรือทยอยลงทุนทุกเดือน (ต้นฉบับ: "กลยุทธ์ลงทุนหุ้น") | https://www.setinvestnow.com/th/stock/investment-strategies | 9 ธ.ค. 2569 19:19 |
+| st-2 2 วิธีเริ่มหาหุ้นที่น่าสนใจ (ต้นฉบับ: "เลือกหุ้นให้โดนใจ") | https://www.setinvestnow.com/th/stock/how-to-pick-right-stocks | 9 ธ.ค. 2569 19:18 |
+| st-3 ซื้อหุ้นก้อนใหญ่ทีเดียว หรือซื้อทีละน้อยทุกเดือน (ต้นฉบับ: "กลยุทธ์ลงทุนหุ้น") | https://www.setinvestnow.com/th/stock/investment-strategies | 9 ธ.ค. 2569 19:19 |
 | st-4 ถือหุ้นกี่ตัวดี และขายเมื่อไร (ต้นฉบับ: "เทคนิคบริหารพอร์ตหุ้น") | https://www.setinvestnow.com/th/stock/portfolio-management-tips | 9 ธ.ค. 2569 19:20 |
 | st-5 อ่านดัชนีหุ้นไทยให้เป็น (ต้นฉบับ: "รู้จัก SET Index") | https://www.setinvestnow.com/th/stock/what-is-set-index | 9 ธ.ค. 2569 19:20 |
 | st-6 หุ้นปันผล: ดูอะไรก่อนเลือก (ต้นฉบับ: "เลือกหุ้นแบบไหน ได้รับปันผลตลอด") | https://www.setinvestnow.com/th/stock/how-to-pick-dividend-stock | 9 ธ.ค. 2569 19:23 |
