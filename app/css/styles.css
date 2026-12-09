@@ -1131,6 +1131,7 @@ details.mini-fold[open] > summary::after { content: ' ▴'; }
 .plc-src { background: #fff; border: 1px dashed var(--line); margin-bottom: 12px; word-break: break-word; }
 .plc-sec { background: #fff; }
 .plc-sec h2 { display: flex; align-items: center; gap: 10px; margin: 0 0 10px; font-size: 1.08rem; }
+.plc-sec h2 .plc-chip { margin-left: 6px; vertical-align: middle; font-size: .72rem; font-weight: 600; white-space: nowrap; } /* ชิปต่อท้ายหัวข้อ (da-1 สิ่งที่ควรรู้ก่อนตัดสินใจ) */
 .plc-no { flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--green); color: #fff; font-family: var(--num); font-size: .95rem; }
 .plc-sec p, .plc-sec li { line-height: 1.75; }
 .plc-sec p { margin: 0 0 10px; }

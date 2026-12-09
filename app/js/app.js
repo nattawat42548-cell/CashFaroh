@@ -1917,6 +1917,8 @@
     <div class="plc-cats" role="list">${PLC.categories.map((c) => { const ls = plcOfCat(c.n), cp = plcProg(ls);
       const inner = `<span class="plc-ic" aria-hidden="true">${c.icon}</span><b>${esc(c.name)}</b><span class="plc-desc">${esc(c.desc)}</span>`;
       if (c.ready && !plcOpen(c)) return `<div role="listitem" class="plc-cat off hr" aria-disabled="true">${inner}${PLC_HR}${PLC_LOCK()}</div>`;
+      if (c.ready && c.directLesson) { const L = plcLesson(c.directLesson); // หมวดบทเดียว: กดแล้วเปิดหน้าบทตรง ไม่แสดงจำนวนบท/แถบความคืบหน้า
+        return `<button role="listitem" class="plc-cat${c.highRisk ? ' hr' : ''}" data-plc="cat" data-cat="${c.n}">${inner}${c.highRisk ? PLC_HR : ''}<span class="tiny plc-cp">อ่านประมาณ ${L.minutes} นาที${S.plc.read[L.id] ? ' · ✓ อ่านแล้ว' : ''}</span></button>`; }
       return c.ready ? `<button role="listitem" class="plc-cat${c.highRisk ? ' hr' : ''}" data-plc="cat" data-cat="${c.n}">${inner}${c.highRisk ? PLC_HR : ''}<span class="tiny plc-cp">อ่านแล้ว ${cp.done}/${cp.total} บท</span><span class="progress-mini"><i style="width:${cp.pct}%"></i></span></button>`
         : `<div role="listitem" class="plc-cat off" aria-disabled="true" aria-label="${esc(c.name)} กำลังจัดทำ">${inner}<span class="plc-chip gray">กำลังจัดทำ</span></div>`; }).join('')}</div>
     <p class="tiny" style="margin:10px 0 0">${esc(PLC.credit)} · เนื้อหาเพื่อการศึกษา ไม่ใช่คำแนะนำการลงทุนเฉพาะบุคคล · การอ่านไม่นับคะแนนความพร้อม</p>`;
@@ -1933,6 +1935,7 @@
   /** ชั้น 2: รายการบทในหมวด */
   function plcCatPage(n) {
     const c = plcCat(n), ls = plcOfCat(n), pr = plcProg(ls);
+    if (c.directLesson) return plcLessonPage(plcLesson(c.directLesson)); // หมวดบทเดียว ไม่มีหน้ารายการ
     return `${hero({ eyebrow: `เรียนรู้ผลิตภัณฑ์เบื้องต้น · หมวด ${c.n}`, title: `${c.icon} ${esc(c.name)}`, sub: esc(c.desc) })}
     <button class="btn btn-ghost btn-sm" style="margin:0 0 12px" data-plc="home">← กลับหมวดทั้งหมด</button>
     <section class="card plc-top"><div class="row between small"><span>อ่านแล้ว <b>${pr.done}</b> จาก ${pr.total} บท</span><b class="num">${pr.pct}%</b></div>
@@ -1942,24 +1945,25 @@
   }
   /** ชั้น 3: หน้าอ่านบท (แหล่งที่มา → ส่วน 1–7 → อ่านจบแล้ว → บทถัดไป/บทที่เกี่ยวข้อง → ข้อความท้ายบท) */
   function plcLessonPage(L) {
-    const c = plcCat(L.cat), ls = plcOfCat(L.cat), next = ls[ls.indexOf(L) + 1], read = !!S.plc.read[L.id];
+    const c = plcCat(L.cat), ls = plcOfCat(L.cat), next = ls[ls.indexOf(L) + 1], read = !!S.plc.read[L.id], direct = c.directLesson === L.id;
+    const back = direct ? '<button class="btn btn-ghost btn-sm" style="margin:0 0 10px" data-plc="home">← กลับหมวดทั้งหมด</button>' : `<button class="btn btn-ghost btn-sm" style="margin:0 0 10px" data-plc="cat" data-cat="${c.n}">← กลับหมวด${esc(c.name)}</button>`;
     const SEC = [['intro', 'บทนำ'], ['concepts', 'หลักการสำคัญ'], ['how', 'วิธีการทำงาน'], ['formulas', 'สูตรและตัวอย่างคำนวณ'], ['consider', 'สิ่งที่ควรรู้ก่อนตัดสินใจ'], ['takeaways', 'สรุปสิ่งที่ควรจำ']];
     const keys = L.order || SEC.map(([k]) => k).filter((k) => L.sections[k]), def = Object.fromEntries(SEC); // ลำดับส่วนตามไฟล์ (หัวข้อเฉพาะบท s<n> แสดงตามชื่อในไฟล์)
     const secs = keys.map((k) => [k, def[k]]).map(([k, def], i) => `<section class="card plc-sec" data-sec="${k}"${k === 'takeaways' ? ` data-plcread="${L.id}"` : ''}>
-        <h2><span class="plc-no">${i + 1}</span>${esc(L.heads[k] || def)}</h2>${L.sections[k].map(plcBlock).join('')}</section>`).join('');
+        <h2><span class="plc-no">${i + 1}</span><span>${plcInline(L.heads[k] || def)}</span></h2>${L.sections[k].map(plcBlock).join('')}</section>`).join('');
     const refs = `<section class="card plc-sec" data-sec="refs"><h2><span class="plc-no">${keys.length + 1}</span>แหล่งอ้างอิง</h2>
         <ul class="plc-ul">${L.refs.map((r) => `<li>${esc(r.by)}. "${esc(r.title)}"${r.kind ? ` (${esc(r.kind)})` : ''} <a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.url)}</a> (เปิดอ่าน ${esc(r.accessed)})</li>`).join('')}</ul>
         ${L.refNotes.map((x) => `<p class="small">${plcInline(x)}</p>`).join('')}<p class="small plc-credit">${esc(L.credit)}</p></section>`;
     const rel = L.related.map(plcLesson).filter(Boolean).slice(0, 3);
     return `${hero({ eyebrow: `หมวด ${c.n} · ${esc(c.name)} · บทที่ ${L.no}`, title: esc(L.title), sub: `อ่านประมาณ ${L.minutes} นาที` })}
-    <button class="btn btn-ghost btn-sm" style="margin:0 0 10px" data-plc="cat" data-cat="${c.n}">← กลับหมวด${esc(c.name)}</button>
+    ${back}
     <div class="plc-tags">${L.highRisk ? PLC_HR : ''}${L.taxYear ? '<span class="plc-chip coral">ข้อมูลเปลี่ยนตามปีภาษี</span>' : ''}${read ? '<span class="plc-chip mint">✓ อ่านแล้ว</span>' : ''}</div>
     ${L.pre.filter((b) => b.hi).map(plcBlock).join('')}
     <section class="callout small plc-src"><b>ข้อมูลแหล่งที่มา</b><br>${L.source.map(plcInline).join('<br>')}</section>
     ${L.pre.filter((b) => !b.hi).map(plcBlock).join('')}
     ${secs}${refs}
     <div class="plc-done" data-plcdone>${read ? '<span class="plc-chip mint">✓ อ่านบทนี้แล้ว</span>' : `<button class="btn btn-green btn-block" data-plc="done" data-id="${L.id}">อ่านจบแล้ว ✓</button>`}</div>
-    <div class="grid2 plc-nav"><button class="btn btn-ghost" data-plc="cat" data-cat="${c.n}">← กลับหมวด${esc(c.name)}</button>${next ? `<button class="btn btn-gold" data-plc="lesson" data-id="${next.id}">บทถัดไป →</button>` : `<button class="btn btn-gold" data-plc="home">หมวดทั้งหมด →</button>`}</div>
+    ${direct ? '<div class="plc-nav"><button class="btn btn-ghost btn-block" data-plc="home">← กลับหมวดทั้งหมด</button></div>' : `<div class="grid2 plc-nav"><button class="btn btn-ghost" data-plc="cat" data-cat="${c.n}">← กลับหมวด${esc(c.name)}</button>${next ? `<button class="btn btn-gold" data-plc="lesson" data-id="${next.id}">บทถัดไป →</button>` : `<button class="btn btn-gold" data-plc="home">หมวดทั้งหมด →</button>`}</div>`}
     ${rel.length ? `<h2 class="sec-title"><span class="glyph">𓏛</span>บทที่เกี่ยวข้อง</h2><div class="plc-list">${rel.map((r) => `<button class="plc-row" data-plc="lesson" data-id="${r.id}"><span class="plc-rn">${r.no}</span><span class="plc-rt"><b>${esc(r.title)}</b><span class="tiny">อ่านประมาณ ${r.minutes} นาที</span></span>${S.plc.read[r.id] ? '<span class="plc-ok" aria-label="อ่านแล้ว">✓</span>' : ''}<span class="plc-chev" aria-hidden="true">›</span></button>`).join('')}</div>` : ''}
     <section class="callout small plc-foot" role="note">${esc(L.footer)}</section>`;
   }
@@ -1979,7 +1983,7 @@
   }
   function plcAct(d) {
     switch (d.plc) {
-      case 'cat': return plcCat(d.cat) && plcCat(d.cat).ready && plcOpen(plcCat(d.cat)) ? plcNav(+d.cat, null) : undefined;
+      case 'cat': { const c = plcCat(d.cat); if (!c || !c.ready || !plcOpen(c)) return undefined; return c.directLesson ? (plcLOpen(plcLesson(c.directLesson)) ? plcNav(c.n, c.directLesson) : undefined) : plcNav(c.n, null); } // หมวดบทเดียว → หน้าบทตรง
       case 'lesson': { const L = plcLesson(d.id); return L && plcLOpen(L) ? plcNav(L.cat, L.id) : undefined; }
       case 'home': plcNav(null, null); { const h = $app.querySelector('#plc'); if (h) h.scrollIntoView(); } return undefined;
       case 'done': plcMarkRead(d.id); plcShowRead(); return toast('บันทึกว่าอ่านบทนี้แล้ว');

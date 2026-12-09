@@ -1,7 +1,7 @@
 // สร้าง app/js/productlearn.js (window.CF_PLC) จาก docs/PRODUCT_LEARNING.md
 // ใช้: node scripts/build-product-learning.mjs          → เขียนไฟล์
 //      node scripts/build-product-learning.mjs --check  → ตรวจว่าไฟล์ในแอปตรงกับเอกสาร (ไม่เขียน)
-// โครงข้อมูล: { credit, categories:[{n,id,icon,name,desc,ready,highRisk}], lessons:[{id,cat,no,title,origTitle,minutes,taxYear,highRisk,source,pre,
+// โครงข้อมูล: { credit, categories:[{n,id,icon,name,desc,ready,highRisk,directLesson?}], lessons:[{id,cat,no,title,origTitle,minutes,taxYear,highRisk,source,pre,
 //   sections:{intro,concepts,how,formulas?,consider,takeaways,s<n>?}, heads, order, terms, related, refs, refNotes, footer, asOf, calcs}] }
 // บล็อกเนื้อหา: p · ul · ol · table · formula (กล่องสูตร: สูตร + บล็อกถัดมาจนจบกล่อง) · jargon · warn (hi = กล่องเตือนเสี่ยงสูง) · gh (แถบหัวข้อไล่สี) · ccard (การ์ดสี)
 // หัวข้อส่วนที่ไม่ใช่ชื่อมาตรฐาน (เช่น "วิธีที่ 1: Top Down") = ส่วนเนื้อหาเฉพาะบท key "s<เลขส่วน>" · ลำดับแสดงผลอยู่ใน order
@@ -35,7 +35,8 @@ const rowsOf = (startRe) => {
   }
   return out;
 };
-const categories = rowsOf(/^# ส่วน C/).map(([n, icon, name, desc]) => ({ n: +n, id: 'c' + n, icon, name, desc, ready: false, highRisk: HIGH_RISK_CATS.includes(+n) }));
+// สถานะ "… · เปิดบท <id> ทันที" = หมวดบทเดียว กดการ์ดแล้วเปิดหน้าบทตรง ไม่มีหน้ารายการ (directLesson · หมวด 10)
+const categories = rowsOf(/^# ส่วน C/).map(([n, icon, name, desc, st]) => { const dl = (st || '').match(/เปิดบท ([a-z]+-\d+) ทันที/); return { n: +n, id: 'c' + n, icon, name, desc, ready: false, highRisk: HIGH_RISK_CATS.includes(+n), ...(dl ? { directLesson: dl[1] } : {}) }; });
 if (categories.length !== 10 || categories.some((c, i) => c.n !== i + 1)) fail(`การ์ดหมวดต้องมี 10 ใบเรียง 1–10 (พบ ${categories.length})`);
 const metaRows = lines.map((l, i) => (/^\*\*บทในหมวด/.test(l) ? i : -1)).filter((i) => i >= 0)
   .flatMap((i) => rowsOf(new RegExp('^' + lines[i].replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '$')));
@@ -188,6 +189,7 @@ if (ids.size !== lessons.length) fail('id บทซ้ำ');
 lessons.forEach((l) => { const b = l.related.filter((r) => !ids.has(r)); if (b.length) fail(`${l.id}: related ชี้ไปบทที่ไม่มี ${b.join(',')}`); });
 if (meta.some((m) => !ids.has(m.id))) fail('ตารางบทในส่วน C มีบทที่ยังไม่มีเนื้อหาในส่วน F');
 categories.forEach((c) => { c.ready = lessons.some((l) => l.cat === c.n); });
+categories.filter((c) => c.directLesson).forEach((c) => { const ls = lessons.filter((l) => l.cat === c.n); if (ls.length !== 1 || ls[0].id !== c.directLesson) fail(`หมวด ${c.n}: directLesson ${c.directLesson} ต้องเป็นบทเดียวของหมวด (พบ ${ls.map((l) => l.id).join(',') || 'ไม่มี'})`); });
 
 const data = { credit: CREDIT, categories, lessons };
 const out = `/* สร้างอัตโนมัติจาก docs/PRODUCT_LEARNING.md ด้วย scripts/build-product-learning.mjs · ห้ามแก้ไฟล์นี้ตรง ๆ */\nwindow.CF_PLC = ${JSON.stringify(data, null, 1)};\n`;
