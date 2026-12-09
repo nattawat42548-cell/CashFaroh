@@ -854,7 +854,6 @@
   /* หน้าลงทุน: หน้าแรกเป็นปุ่มหมวด (S.discover.cat = null) · กดหมวดแล้วเห็นเฉพาะเรื่องนั้น
    * หมวดและไฟล์ความรู้อยู่ใน D.investTopics · เนื้อหาเป็น "สรุปสั้น" ของไฟล์ knowledge ตามตัวอักษร (D.kbSummaries)
    * ฟีเจอร์เดิมอยู่ครบ: กองทุนตามความเสี่ยง + Risk Lock + เปรียบเทียบ (หมวดกองทุนรวม) · ห้องเรียนกราฟ (หมวดห้องเรียนกราฟ) · Jargon Buster · พีระมิด */
-  const jargonChips = (keys) => `<div class="chips">${keys.map((k) => `<button class="jargon-chip" data-jargon="${k}">${D.jargon[k].word}</button>`).join('')}</div>`;
   const mdLite = (t) => esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\n+/g, '<br>');
   const kbAskText = (title) => `อธิบายเรื่อง "${title}" สำหรับมือใหม่ที่เริ่มลงทุน`; // มีคำว่า "ลงทุน" เสมอ → ผ่านด่านขอบเขต
   function kbTopicCard(n) {
@@ -1365,7 +1364,6 @@
       ${plcHome()}
       ${footer}`;
     }
-    const kbCards = topic.kb.map(kbTopicCard).join('');
     let body = '';
     if (topic.key === 'funds') {
       body = `${!S.room.done[1] && !roomHintHidden ? `<section class="callout gold small room-hint">📘 ยังไม่ได้เรียนห้องเรียนขั้น 1 · ${ROOM.levels[0].chapters.length} บท เรียนพื้นฐานก่อนจะอ่านผลเทียบเข้าใจขึ้นมาก (เทียบต่อเลยก็ได้)
@@ -1377,8 +1375,7 @@
       <h2 class="sec-title"><span class="glyph">𓉐</span>กองทุนตามระดับความเสี่ยง <span class="tiny">(ข้อมูลสมมติ)</span></h2>
       <div class="chips" style="margin:10px 0">${D.fundTypes.map(([k, l]) => `<button class="chip ${t === k ? 'on' : ''}" data-ftype="${k}">${l}</button>`).join('')}</div>
       ${cmp.length ? `<div class="callout lapis small row between" style="margin-bottom:12px"><span>เลือกเปรียบเทียบ ${cmp.length}/2 กอง</span><button class="btn btn-lapis btn-sm" data-act="compare" ${cmp.length < 2 ? 'disabled' : ''}>เปรียบเทียบ</button></div>` : ''}
-      ${list.map((f) => fundCard(f, p)).join('')}
-      <h2 class="sec-title"><span class="glyph">𓏛</span>ความรู้เรื่องกองทุนรวม</h2>${kbCards}`;
+      ${list.map((f) => fundCard(f, p)).join('')}`; // ตัดหัวข้อ "ความรู้เรื่องกองทุนรวม" ออก (เจ้าของงานสั่ง 10 ธ.ค. 2569)
     } else if (topic.key === 'chart') {
       body = chartClass();
     }
@@ -1387,7 +1384,7 @@
       ${protectNote(E.status(p))}
       ${explainCard(topic)}
       ${body}
-      ${topic.jargon.length ? `<h2 class="sec-title"><span class="glyph">𓏛</span>Jargon Buster <span class="tiny">แตะคำที่ไม่เข้าใจ</span></h2>${jargonChips(topic.jargon)}` : ''}
+      ${'' /* หัวข้อ Jargon Buster ท้ายหน้าเครื่องมือ (เทียบกองทุน / ห้องเรียนกราฟ) ตัดออก 10 ธ.ค. 2569 · คำศัพท์ยังกดดูได้จากปุ่มในเนื้อหาและการ์ดคำศัพท์ */}
           ${footer}`;
   }
   const needsSkipAck = (f, p) => E.isProductAllowed(f, p) && !!E.skipWarning(f, p) && !S.skipAck[f.id];

@@ -475,6 +475,12 @@ for (const [k, v] of Object.entries(PER)) {
 { const v = await appView(PER.sample.data, 'discover', { discover: { cat: 'funds', type: 'all', compare: [], cls: { sc: 'up', layer: 'trend', guess: {} } } });
   const h = (v.doc.querySelector('.hero h1, h1') || {}).innerText || '', back = /กลับหน้าลงทุน/.test((v.doc.querySelector('[data-dcat=""]') || {}).innerText || ''); v.done();
   K33.push({ name: `หน้าเทียบกองทุน: หัวข้อ "${h.trim()}" · ปุ่มกลับหน้าลงทุน=${back}`, ok: /🏛️ เทียบกองทุน/.test(h) && back }); }
+{ // 10 ธ.ค. 2569: หน้าเครื่องมือ เทียบกองทุน = ไม่มี "ความรู้เรื่องกองทุนรวม" และ "Jargon Buster" · ห้องเรียนกราฟ = ไม่มี "Jargon Buster"
+  const out = [];
+  for (const k of ['funds', 'chart']) { const v = await appView(PER.sample.data, 'discover', { discover: { cat: k } }), sc = v.doc.querySelector('.screen'), hs = [...sc.querySelectorAll('h2.sec-title')].map((h) => h.innerText);
+    out.push({ k, ok: !hs.some((h) => /Jargon Buster|ความรู้เรื่องกองทุนรวม/.test(h)) && !sc.querySelector('.kb-topic') && (k !== 'funds' || !!sc.querySelector('.risk-banner')) && (k !== 'chart' || !!sc.querySelector('[data-jargon="pivot"]')) }); v.done(); }
+  K33.push({ name: `เครื่องมือ: ${out.map((x) => `${x.k}=${x.ok}`).join(' · ')} (ไม่มีหัวข้อ Jargon Buster / ความรู้เรื่องกองทุนรวม · เนื้อหาหลักยังอยู่)`, ok: out.every((x) => x.ok) });
+}
 score('K33_invest_topics', K33, (x) => x.ok);
 // K34 · แบบประเมินข้อ 2: เลือก "ไม่แน่นอน" แล้วมีช่องพิมพ์อาชีพ (ไม่บังคับ) · ไม่ข้ามข้ออัตโนมัติ · บันทึกในเครื่อง + แสดงในการ์ดทิป · เลือก "ประจำ" ไม่มีช่อง · ไม่ส่งให้ AI/Trinity · ไม่เปลี่ยนคะแนน
 const K34 = [], wait = (ms) => new Promise((r) => setTimeout(r, ms));
