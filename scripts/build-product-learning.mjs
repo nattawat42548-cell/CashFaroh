@@ -5,7 +5,7 @@
 //   sections:{intro,concepts,how,formulas?,consider,takeaways,s<n>?}, heads, order, terms, related, refs, refNotes, footer, asOf, calcs}] }
 // บล็อกเนื้อหา: p · ul · ol · table · formula (กล่องสูตร: สูตร + บล็อกถัดมาจนจบกล่อง) · jargon · warn · gh (แถบหัวข้อไล่สี) · ccard (การ์ดสี)
 // หัวข้อส่วนที่ไม่ใช่ชื่อมาตรฐาน (เช่น "วิธีที่ 1: Top Down") = ส่วนเนื้อหาเฉพาะบท key "s<เลขส่วน>" · ลำดับแสดงผลอยู่ใน order
-// ป้ายสี [[ชนิด: ข้อความ]]: หัวข้อไล่สี / การ์ดสี #RRGGBB เป็นบล็อก · เน้นสี / ขึ้นเขียว / ลงแดง เป็นข้อความในบรรทัด (แอปแปลงใน plcInline)
+// ป้ายสี [[ชนิด: ข้อความ]]: หัวข้อไล่สี / การ์ดสี #RRGGBB เป็นบล็อก · เน้นสี / ขึ้นเขียว / ลงแดง / ระดับเสี่ยง N เป็นข้อความในบรรทัด (แอปแปลงใน plcInline)
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -18,7 +18,7 @@ const HIGH_RISK_CATS = [5, 6, 10]; // อนุพันธ์ · DW · Digital 
 const SEC_OF = [[/^บทนำ/, 'intro'], [/^หลักการ/, 'concepts'], [/^วิธีการ/, 'how'], [/^สูตร/, 'formulas'], [/^สิ่งที่ควรรู้/, 'consider'], [/^สรุป/, 'takeaways'], [/^แหล่งอ้างอิง/, 'refs']];
 const ORDER = SEC_OF.map((x) => x[1]);
 const fail = (m) => { console.error('✗ ' + m); process.exit(1); };
-const INLINE_TAGS = ['เน้นสี', 'ขึ้นเขียว', 'ลงแดง'];
+const INLINE_TAGS = ['เน้นสี', 'ขึ้นเขียว', 'ลงแดง', 'ระดับเสี่ยง'];
 
 const md = fs.readFileSync(SRC, 'utf8').replace(/\r/g, '');
 const lines = md.split('\n');

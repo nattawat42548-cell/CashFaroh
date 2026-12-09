@@ -1847,6 +1847,7 @@
       .replace(/\[\[เน้นสี:\s*([^\[\]]+?)\]\]/g, '<b class="plc-hl">$1</b>') // ป้ายสีในบรรทัด
       .replace(/\[\[ขึ้นเขียว:\s*([^\[\]]+?)\]\]/g, '<b class="plc-up">$1</b>')
       .replace(/\[\[ลงแดง:\s*([^\[\]]+?)\]\]/g, '<b class="plc-down">$1</b>')
+      .replace(/\[\[ระดับเสี่ยง ([1-8])\]\]/g, '<b class="plc-risk r$1" role="img" aria-label="ระดับความเสี่ยง $1">$1</b>') // ช่องระดับความเสี่ยง 1–8 ไล่สี mint → gold → coral
       .replace(/\[\[การ์ดสี[^\[\]]*\]\]\s*/g, '').replace(/\[\[(?:[^\[\]:]*:\s*)?([^\[\]]*)\]\]/g, '$1').replace(/\[\[|\]\]/g, '') // ป้ายผิดรูปแบบ → ข้อความธรรมดา ไม่มีวงเล็บ [[ ]]
       .replace(/\n/g, '<br>');
   }
@@ -1861,7 +1862,10 @@
   }
   /** คำในกล่องศัพท์ที่มีใน Flashcard (CF_VOCAB) → ใช้นิยามเดียวกับ Flashcard */
   const plcVocabKey = (s) => plcNorm(s).replace(/s$/, '');
-  const PLC_VMAP = (() => { const m = {}; (window.CF_VOCAB.terms || []).forEach((t) => t.en.split(/\s+\/\s+|\s+vs\.?\s+/).forEach((x) => { if (x.trim()) m[plcVocabKey(x.replace(/\.$/, ''))] = t; })); return m; })();
+  // คีย์ = ชื่ออังกฤษ (แยก " / " และ " vs ") + ชื่อไทยที่ตรงทั้งคำ (เช่น "กองทุนรวมตลาดเงิน") · ชื่ออังกฤษมาก่อน
+  const PLC_VMAP = (() => { const m = {}, T = window.CF_VOCAB.terms || [];
+    T.forEach((t) => t.th.split(/\s*\/\s*/).forEach((x) => { if (x.trim()) m[plcVocabKey(x)] = t; }));
+    T.forEach((t) => t.en.split(/\s+\/\s+|\s+vs\.?\s+/).forEach((x) => { if (x.trim()) m[plcVocabKey(x.replace(/\.$/, ''))] = t; })); return m; })();
   const plcVocabOf = (term) => [term.en, term.th, term.label].flatMap((x) => [PLC_VMAP[plcVocabKey(x)], PLC_VMAP[plcVocabKey(x + ' ratio')]]).find(Boolean) || null; // "P/E" = "P/E Ratio"
   function plcBlock(b) {
     switch (b.t) {

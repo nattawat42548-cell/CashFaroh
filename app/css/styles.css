@@ -1172,6 +1172,11 @@ details.mini-fold[open] > summary::after { content: ' ▴'; }
 .plc-up { background: #2FE0A6; }
 .plc-down { background: #FF7A66; }
 .plc-ccard { margin: 8px 0; padding: 10px 12px 10px 14px; border: 1px solid var(--line); border-left: 6px solid var(--bar, #2FE0A6); border-radius: 12px; background: var(--card); line-height: 1.65; overflow-wrap: anywhere; }
+
+/* [[ระดับเสี่ยง N]]: 1 mint #2FE0A6 → 5 gold #F5C451 → 8 coral เข้ม #E0503D (ค่ากลางไล่เชิงเส้น) · ตัวเลข #07111F ≥ 4.8:1 ทุกระดับ */
+.plc-risk { display: inline-flex; align-items: center; justify-content: center; min-width: 2.1em; height: 2.1em; border-radius: 10px; color: #07111F; font: 700 1.1rem/1 'Outfit', sans-serif; }
+.plc-risk.r1 { background: #2FE0A6; } .plc-risk.r2 { background: #61D991; } .plc-risk.r3 { background: #92D27C; } .plc-risk.r4 { background: #C4CB66; }
+.plc-risk.r5 { background: #F5C451; } .plc-risk.r6 { background: #EE9D4A; } .plc-risk.r7 { background: #E77744; } .plc-risk.r8 { background: #E0503D; }
 .plc-wi { flex: none; }
 .plc-credit { font-style: italic; color: var(--ink-2); margin: 6px 0 0; }
 .plc-done { margin: 14px 0 10px; text-align: center; }
