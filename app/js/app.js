@@ -1409,15 +1409,17 @@
   function sim() {
     const p = P(), m = E.metrics(p), s = S.sim;
     const baseSave = Math.max(0, m.leftover);
-    const drop = s.incomeDrop ? m.income * s.dropPct / 100 : 0;
-    const baseMonthly = Math.max(0, baseSave - drop);
+    const ds = s.incomeDrop ? E.incomeDropStory(p, s.dropPct, s.extra) : null;
+    const dsPreview = E.incomeDropStory(p, s.dropPct, 0);
+    const baseMonthly = ds ? ds.saveMonthly : baseSave;
+    const twinMonthly = ds ? ds.twinMonthly : baseSave + s.extra;
     const ann = s.ret / 100;
     const crashPctUI = Math.min(Math.max(s.crashPct, C.sim.crash_pct_range.min), C.sim.crash_pct_range.max);
     const crash = s.crash ? crashPctUI / 100 : 0;
-    const story = s.crash ? E.crashStory({ monthly: baseMonthly + s.extra, annualReturn: ann, years: C.sim.years, crashPct: crash }) : null;
+    const story = s.crash ? E.crashStory({ monthly: twinMonthly, annualReturn: ann, years: C.sim.years, crashPct: crash }) : null;
     const bandOf = (pct) => ((C.sim.crash_bands || []).find((x) => pct <= x.max) || {}).label || '';
     const base = E.simulate({ monthly: baseMonthly, annualReturn: ann, years: C.sim.years, crashPct: crash });
-    const twin = E.simulate({ monthly: baseMonthly + s.extra, annualReturn: ann, years: C.sim.years, crashPct: crash });
+    const twin = E.simulate({ monthly: twinMonthly, annualReturn: ann, years: C.sim.years, crashPct: crash });
     const W = 340, H = 170, max = Math.max(twin.end, base.end, 1) * 1.08;
     const pts = (arr) => arr.filter((_, i) => i % 3 === 0 || i === arr.length - 1).map((v, i, a) => `${((i / (a.length - 1)) * (W - 10) + 5).toFixed(1)},${(H - 20 - (v / max) * (H - 30)).toFixed(1)}`).join(' ');
     const tp = pts(twin.pts), bp = pts(base.pts);
@@ -1426,7 +1428,7 @@
       <section class="card lift egypt">
         <div class="sim-out">
           <div class="box you"><span class="tiny">คุณ (ออมแบบเดิม)</span><span class="num">${fmt(base.end)}</span><span class="tiny">ออม ${fmt(baseMonthly)}/เดือน</span></div>
-          <div class="box twin"><span class="tiny" style="color:var(--green)">Financial Twin 𓀀</span><span class="num pos">${fmt(twin.end)}</span><span class="tiny">ออม ${fmt(baseMonthly + s.extra)}/เดือน</span></div>
+          <div class="box twin"><span class="tiny" style="color:var(--green)">Financial Twin 𓀀</span><span class="num pos">${fmt(twin.end)}</span><span class="tiny">ออม ${fmt(twinMonthly)}/เดือน</span></div>
         </div>
         <svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="กราฟเปรียบเทียบเงินสะสม 10 ปี">
           <defs><linearGradient id="tw" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2FE0A6" stop-opacity=".35"/><stop offset="1" stop-color="#2FE0A6" stop-opacity="0"/></linearGradient></defs>
@@ -1438,13 +1440,19 @@
           <polyline points="${tp}" fill="none" stroke="#12A374" stroke-width="3" stroke-linejoin="round"/>
           <text x="5" y="${H - 5}" font-size="10" fill="#A88A68">วันนี้</text><text x="${W / 2 - 10}" y="${H - 5}" font-size="10" fill="#A88A68">5 ปี</text><text x="${W - 30}" y="${H - 5}" font-size="10" fill="#A88A68">10 ปี</text>
         </svg>
+        ${ds && ds.shortfall > 0 ? `<div class="crash-story small" style="line-height:1.65;margin-bottom:8px">
+          <div>💸 <b>รายได้ลดลง ${s.dropPct}%:</b> เหลือ ${b(ds.newIncome)}/เดือน แต่ค่าใช้จ่าย + ผ่อนหนี้ ${b(ds.burn)} · <b class="neg">ขาดเดือนละ ${b(ds.shortfall)}</b></div>
+          <div>🛟 ต้องดึงเงินสำรอง ${b(ds.liquid)} มาใช้ ${ds.liquid > 0 ? `อยู่ได้ประมาณ <b>${ds.monthsLast.toFixed(1).replace(/\.0$/, '')} เดือน</b>` : '<b class="neg">แต่ยังไม่มีเงินสำรอง</b>'} · ช่วงนี้ออมหรือลงทุนเพิ่มไม่ได้ กราฟจึงไม่โต</div>
+          <div>✂️ ถ้าลดรายจ่ายได้เดือนละ ${fmt(s.extra)} บาท (แทนการออมเพิ่ม) ${ds.twinShortfall > 0 ? `จะขาดเหลือเดือนละ ${b(ds.twinShortfall)}` : 'จะไม่ขาดแล้ว'}</div>
+        </div>` : ''}
         ${s.crash ? `<div class="crash-story small" style="line-height:1.65">
           ${story.before > 0 ? `<div>📉 <b>ปีที่ ${story.year} ตลาดตก ${crashPctUI}%:</b> เงินลงทุนของ Twin ลดจาก ${b(story.before)} เหลือ ${b(story.after)} (หายไป <b class="neg">${b(story.lost)}</b>)</div>
           <div>🅰️ <b>ถ้าขายตอนตลาดตก:</b> ได้เงินคืน ${b(story.after)} จากที่ใส่ไป ${b(story.contributedAtCrash)}${story.sellLoss > 0 ? ` · ขาดทุนที่เกิดขึ้นจริง <b class="neg">${b(story.sellLoss)}</b>` : ''}</div>
           <div>🅱️ <b>ถ้าถือต่อและออมต่อทุกเดือน:</b> ยังไม่รู้ผล อาจฟื้นหรือลดลงต่อได้ · ถ้าตลาดกลับมาโตปีละ ${s.ret}% ตามที่ตั้ง ปีที่ ${C.sim.years} จะมีประมาณ <b>${b(story.endHold)}</b> (เส้นหลังตลาดตก = เงินที่เหลือ + เงินที่ออมเพิ่มทุกเดือน ไม่ใช่เงินเดิมฟื้นเอง)</div>
           <div class="tiny">ทั้ง 2 ทางเป็นการตัดสินใจของคุณ ควรตัดสินจากแผนและระยะเวลาที่ต้องใช้เงิน</div>`
-          : `<div>📉 ตลาดตก ${crashPctUI}% ในปีที่ ${story.year} แต่ตอนนั้นยังไม่มีเงินลงทุน จึงยังไม่เสียหาย ลองใส่ "ออมเพิ่มต่อเดือน" เพื่อดูผล</div>`}
+          : `<div>📉 ตลาดตก ${crashPctUI}% ในปีที่ ${story.year} แต่ตอนนั้นยังไม่มีเงินลงทุน จึงยังไม่เสียหาย${ds && ds.twinShortfall > 0 ? ' (ช่วงที่รายได้ไม่พอจ่าย ยังออมไปลงทุนไม่ได้)' : ' ลองใส่ "ออมเพิ่มต่อเดือน" เพื่อดูผล'}</div>`}
           <div class="tiny" style="margin-top:4px">ตัวเลขสมมติ · ตลาดจริงอาจฟื้นช้ากว่านี้ หรือลดลงต่อได้ · ส่วนต่าง Twin กับคุณ ${b(twin.end - base.end)}</div></div>`
+        : ds && ds.twinShortfall > 0 ? `<div class="small" style="line-height:1.6">ช่วงที่รายได้ไม่พอจ่าย ทั้งคุณและ Twin ยังออมไม่ได้ ควรเริ่มจากลดรายจ่ายและใช้เงินสำรองตามแผน</div>`
         : `<div class="small" style="line-height:1.6">ต่างกัน <b class="pos">${b(twin.end - base.end)}</b> จากการออมเพิ่มเพียงเดือนละ ${fmt(s.extra)} บาท</div>
         <div class="tiny" style="margin-top:4px">Twin ใส่เงินจริง ${b(twin.contributed)} · ดอกผล ${b(twin.growth)}</div>`}
       </section>
@@ -1459,7 +1467,7 @@
       <div class="callout gold small" style="margin-top:8px">ตัวอย่าง: เลือก ${s.ret}% ต่อปี เงิน ${b(C.sim.return_example_amount)} ผ่านไป 1 ปีจะเป็นประมาณ <b>${b(Math.round(C.sim.return_example_amount * (1 + s.ret / 100)))}</b><br><span class="tiny">เป็นตัวเลขสมมติเพื่อจำลองเท่านั้น ไม่ใช่ผลตอบแทนจริง · ยิ่งหวังให้เงินโตเร็ว มูลค่ามักขึ้นลงแรงกว่า และอาจขาดทุนได้</span></div>
 
       <h2 class="sec-title">ทดสอบสถานการณ์</h2>
-      <button class="toggle inc" data-act="drop" aria-pressed="${s.incomeDrop}"><span class="small"><b>ถ้ารายได้ลดลง ${s.dropPct}%</b><br><span class="muted">รายได้หายไป ${b(m.income * s.dropPct / 100)}/เดือน → ออมได้เหลือ ${b(Math.max(0, baseSave - m.income * s.dropPct / 100))}</span></span><span class="switch"></span></button>
+      <button class="toggle inc" data-act="drop" aria-pressed="${s.incomeDrop}"><span class="small"><b>ถ้ารายได้ลดลง ${s.dropPct}%</b><br><span class="muted">${s.incomeDrop ? esc(dsPreview.band) + ' · ' : ''}รายได้หายไป ${b(dsPreview.lostIncome)}/เดือน → ${dsPreview.net >= 0 ? `ออมได้เหลือ ${b(dsPreview.net)}` : `<b class="neg">ไม่พอจ่าย ขาดเดือนละ ${b(dsPreview.shortfall)}</b>`}</span></span><span class="switch"></span></button>
       ${s.incomeDrop ? `<input type="range" min="${C.sim.drop_pct_range.min}" max="${C.sim.drop_pct_range.max}" step="${C.sim.drop_pct_range.step}" value="${s.dropPct}" data-range="dropPct" aria-label="รายได้ลดลงกี่เปอร์เซ็นต์">` : ''}
       <div style="height:10px"></div>
       <button class="toggle" data-act="crash" aria-pressed="${s.crash}"><span class="small"><b>ถ้าตลาดหุ้นลดลง ${crashPctUI}%</b><br><span class="muted">${s.crash ? esc(bandOf(crashPctUI)) + ' · ' : ''}จำลองตลาดตกในปีที่ 4</span></span><span class="switch"></span></button>
