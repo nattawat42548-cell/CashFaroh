@@ -363,9 +363,9 @@
             ? `ถึงขั้นต่ำ ${m.emergency_min_months} เดือนแล้ว · เพิ่มอีก ${baht(m.emergency_gap)} ให้ถึงเป้าหมาย ${m.emergency_target_months} เดือน`
             : `มีเงินสำรอง ${m.emergency_months.toFixed(1)} เดือนแล้ว · แยกบัญชีไว้ ไม่นำไปลงทุน`;
       return [
-        { key: 'budget', title: '1. ให้มีเงินเหลือทุกเดือน', detail: budget, go: 'health' },
-        { key: 'debt', title: '2. เคลียร์หนี้ที่กดดัน', detail: debt, go: 'health' },
-        { key: 'emergency', title: '3. เก็บเงินสำรองฉุกเฉิน', detail: emergency, go: 'health' },
+        { key: 'budget', title: 'ให้มีเงินเหลือทุกเดือน', detail: budget, go: 'health' },
+        { key: 'debt', title: 'เคลียร์หนี้ที่กดดัน', detail: debt, go: 'health' },
+        { key: 'emergency', title: 'เก็บเงินสำรองฉุกเฉิน', detail: emergency, go: 'health' },
       ];
     }
     if (st.key === 'building') {

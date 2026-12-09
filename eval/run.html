@@ -660,7 +660,7 @@ K38.push({ name: `ข้อมูลแบบประเมิน: ${Dd.questio
   d2.querySelector('[data-qo="liquid:3"]').click(); await wait(250); qInput(win, d2.getElementById('qx-liquid'), '72500'); await wait(100);
   d2.getElementById('qnext').click(); await wait(300);
   d2.querySelector('[data-qo="horizon:3"]').click(); await wait(250);
-  const p3 = d2.body.innerText, ex = !d2.querySelector('[data-qcard="horizon"] .ex') && Dd.questions[6].options.every((o) => !o.ex) && /ยิ่งเก็บไว้ได้นาน/.test(p3); // ข้อ 7: ไม่มีตัวอย่างใต้ตัวเลือก
+  const p3 = d2.body.innerText, ex = !d2.querySelector('[data-qcard="horizon"] .ex') && Dd.questions[6].options.every((o) => !o.ex) && !Dd.questions[6].desc && !/ยิ่งเก็บไว้ได้นาน/.test(p3); // ข้อ 7: ไม่มีตัวอย่างใต้ตัวเลือก และไม่มีคำอธิบายใต้หัวข้อ (ลบตามคำสั่ง)
   d2.querySelector('[data-qo="expHas:1"]').click(); await wait(250);
   const subN = d2.querySelectorAll('[data-qm^="experienceTypes:"]').length, lockNoType = d2.getElementById('qnext').disabled;
   d2.querySelector('[data-qm="experienceTypes:fund"]').click(); await wait(200);
@@ -670,7 +670,7 @@ K38.push({ name: `ข้อมูลแบบประเมิน: ${Dd.questio
   // ผ่อนหนี้ไม่กรอก → ค่าตัวแทนของช่วง 4,500 · เงินสำรองกรอก 72,500 → ใช้ตัวเลขจริง
   const want = { incomeType: 'freelance', income: 41000, expenses: 13000, debt: 4500, unpaidCard: PER.sample.data.unpaidCard, arrears: PER.sample.data.arrears, adequacy: 'tight', liquid: 72500, horizon: 'gt5', experience: 'fund', drawdown: 'hold' };
   const diff = Object.entries(want).filter(([k, x]) => p[k] !== x).map(([k]) => `${k}=${p[k]}`);
-  K38.push({ name: `ข้อ 7 ไม่มีตัวอย่างใต้ตัวเลือก (มีคำอธิบายสั้น)=${ex} · ข้อ 8 เลือก "เคยลงทุน" กางตัวเลือกย่อย ${subN} ข้อ และต้องเลือกอย่างน้อย 1=${lockNoType} · ค่าที่บันทึกตรงชุดเดิมของ engine (ไม่ตรง: ${diff.join(', ') || '-'}) · ลบคำตอบค้างหลังจบ=${!S2.assessDraft}`,
+  K38.push({ name: `ข้อ 7 ไม่มีตัวอย่างใต้ตัวเลือกและไม่มีคำอธิบายใต้หัวข้อ=${ex} · ข้อ 8 เลือก "เคยลงทุน" กางตัวเลือกย่อย ${subN} ข้อ และต้องเลือกอย่างน้อย 1=${lockNoType} · ค่าที่บันทึกตรงชุดเดิมของ engine (ไม่ตรง: ${diff.join(', ') || '-'}) · ลบคำตอบค้างหลังจบ=${!S2.assessDraft}`,
     ok: ex && subN === 6 && lockNoType && !diff.length && !S2.assessDraft });
   const st = E.status(p), shown = d2.querySelector('.pyr-score') && d2.querySelector('.pyr-score').innerText;
   K38.push({ name: `ผลหน้าจอมาจาก CF_ENGINE: คะแนน ${st.score} สถานะ ${st.key} (ไม่มีคำถามหนี้ค้างชำระแล้ว → arrears คงค่าเดิม false · เดิมคาด preparing จากโหมดปกป้อง) · หน้าผลแสดง ${shown && shown.split('/')[0]}`, ok: !!shown && shown.startsWith(String(st.score)) && st.key === 'building' && st.score === 74 && !/NaN|undefined/.test(d2.body.innerText) });
@@ -835,8 +835,8 @@ for (const [k, v] of Object.entries(PER)) {
     ok: L.preparing === 'ระดับสร้างรากฐาน' && L.building === 'ระดับสร้างตัว' && L.ready === 'ระดับพร้อมลงทุน' && M.preparing === 'เน้นเคลียร์หนี้และเก็บเงินสำรองฉุกเฉินก่อนเริ่มลงทุน'
       && M.building === 'การเงินเริ่มมั่นคง พร้อมทยอยลงทุนสร้างผลตอบแทน' && M.ready === 'รากฐานแข็งแรง พร้อมจัดพอร์ตลงทุนระยะยาว' && !/ระดับฐาน|ระดับกลาง|ระดับยอด/.test(APPSRC + ENGSRC + JSON.stringify(Dd.levelExplain) + JSON.stringify(CFG.terms)) });
   const w = await appView(PER.sample.data, 'health'), t = w.doc.querySelector('.screen').innerText, mm = E.metrics(PER.sample.data);
-  K40.push({ name: `การ์ดเงินสำรองบอกเป็นเดือนเทียบเป้าขั้นต่ำ (${(t.match(/ใช้จ่ายได้ประมาณ[^\n]*/) || [''])[0]}) · DSR อธิบายเป็น "ทุก 100 บาท"`,
-    ok: new RegExp(`ใช้จ่ายได้ประมาณ ${mm.emergency_months.toFixed(1)} เดือน · เป้าขั้นต่ำ ${CFG.emergency_months_target} เดือน · ยังไม่ถึงเป้า`).test(t) && /หาเงินได้ทุก 100 บาท ต้องเอาไปผ่อนหนี้ 32 บาท · ควรไม่เกิน 40 บาท/.test(t) && !new RegExp(`${mm.emergency_months.toFixed(1)}/${CFG.emergency_months_target}`).test(t) }); w.done();
+  K40.push({ name: `การ์ดเงินสำรองบอกเป็นเดือนเทียบขั้นต่ำ/เป้าหมาย (${(t.match(/ใช้จ่ายได้ประมาณ[^\n]*/) || [''])[0]}) · DSR อธิบายเป็น "ทุก 100 บาท"`,
+    ok: new RegExp(`ใช้จ่ายได้ประมาณ ${mm.emergency_months.toFixed(1)} เดือน · ขั้นต่ำ ${mm.emergency_min_months} เดือน · เป้าหมาย ${mm.emergency_target_months} เดือน · ยังไม่ถึงขั้นต่ำ`).test(t) && /หาเงินได้ทุก 100 บาท ต้องเอาไปผ่อนหนี้ 32 บาท · ควรไม่เกิน 40 บาท/.test(t) && !new RegExp(`${mm.emergency_months.toFixed(1)}/${CFG.emergency_months_target}`).test(t) }); w.done();
   const v = await appView(PER.B.data, 'mylevel'), pc = v.doc.querySelector('[aria-label="แผน 3 ข้อของคุณ"]'), ss = pc && pc.querySelector('.start-small'), items = E.statusPlan(PER.B.data);
   K40.push({ name: `แผน 3 ข้อ Preparing (B): ${items.map((i) => i.title).join(' / ')} · มี "เริ่มเล็ก โตตามฐาน" ความเสี่ยงไม่เกิน ${CFG.pyramid.tiers[0].max_risk} พร้อมตัวอย่าง=${!!ss}`,
     ok: items.length === 3 && items.every((i) => i.detail.length <= 120) && !!ss && new RegExp(`ระดับ ${CFG.pyramid.tiers[0].max_risk} ลงมา`).test(ss.innerText) && /กองทุนรวมตลาดเงิน/.test(ss.innerText) && /พันธบัตรรัฐบาล/.test(ss.innerText) && CFG.pyramid.tiers[0].max_risk === 3 }); v.done();
@@ -852,8 +852,8 @@ K41.push({ name: 'sw.js แคช classroom.js', ok: SWSRC.includes('./js/classr
 const OPEN41 = { sample: CFG.classroom.open_by_status.building, A: CFG.classroom.open_by_status.building, B: CFG.classroom.open_by_status.preparing, C: CFG.classroom.open_top };
 for (const k of ['sample', 'A', 'B', 'C']) {
   const pd = PER[k].data, want = E.classroomOpenLevel(pd);
-  const w = await appView(pd, 'discover'), open = w.doc.querySelectorAll('.room-step.open').length, lock = w.doc.querySelectorAll('.room-step.lock').length;
-  K41.push({ name: `persona ${k} (${E.status(pd).key}): เปิด ${open} ขั้น ล็อก ${lock} ขั้น (engine ${want} · คาด ${OPEN41[k]})`, ok: open === want && want === OPEN41[k] && open + lock === 8 });
+  const w = await appView(pd, 'discover'), open = w.doc.querySelectorAll('.room-step:not(.warn)').length, lock = w.doc.querySelectorAll('.room-step.warn').length; // 10 ธ.ค. 2569: ไม่มีกุญแจแล้ว ขั้นสูงกว่าที่แนะนำ = .warn (⚠️ + pop-up เตือนความเสี่ยง)
+  K41.push({ name: `persona ${k} (${E.status(pd).key}): เปิด ${open} ขั้น ขั้นที่ต้องรับทราบความเสี่ยงก่อน ${lock} ขั้น (engine ${want} · คาด ${OPEN41[k]})`, ok: open === want && want === OPEN41[k] && open + lock === 8 });
   w.done();
 }
 { // ปลดล็อกเอง: ขั้นที่ล็อก → หน้าเตือน → ยอมรับ → เปิดถึงขั้นนั้น + Audit Log · Risk Lock ไม่เปลี่ยน
@@ -863,10 +863,25 @@ for (const k of ['sample', 'A', 'B', 'C']) {
   sheet.querySelector('[data-act="room-unlock"]').click(); await new Promise((r) => setTimeout(r, 150));
   const st = JSON.parse(w.f.contentWindow.localStorage.getItem(APPKEY)), lvlPage = w.doc.querySelector('.room-ch[data-chcard="6.1"]'); // v3: หน้าขั้นแสดงการ์ดบท
   w.doc.querySelector('[data-act="room-back"]').click(); await new Promise((r) => setTimeout(r, 120));
-  const open = w.doc.querySelectorAll('.room-step.open').length;
+  const open = w.doc.querySelectorAll('.room-step:not(.warn)').length;
   K41.push({ name: `ปลดล็อกขั้น 6 เอง: มีหน้าเตือนถามยอมรับความเสี่ยง=${askOk} · เปิดอ่านขั้น 6=${!!lvlPage} · บันได 1–${open} · Audit Log="${(st.audit[0] || {}).q}" · riskLevel ไม่เปลี่ยน=${st.profile.riskLevel === CFG.default_risk_level}`,
     ok: askOk && !!lvlPage && open === 6 && st.room.unlock === 6 && /ปลดล็อกห้องเรียน/.test((st.audit[0] || {}).q || '') && st.profile.riskLevel === CFG.default_risk_level });
   w.done();
+}
+{ // 10 ธ.ค. 2569: หน้าลงทุนไม่มีกุญแจในห้องเรียน → ⚠️ + pop-up ให้กดรับทราบ · Risk Lock กองทุนยังอยู่ · แผน 3 ข้อ "ไปทำ" → บทเรียน + กลับแผน
+  const w = await appView(PER.B.data, 'discover'), steps = [...w.doc.querySelectorAll('.room-step')];
+  const noLock = steps.every((b) => !b.querySelector('svg') && !b.classList.contains('lock')) && !/🔒 ขั้นที่ล็อก/.test(w.doc.body.innerText);
+  steps.find((b) => b.classList.contains('warn')).click(); await wait(150);
+  const sh = w.doc.querySelector('.sheet'), popOk = !!sh && /คำเตือนความเสี่ยง/.test(sh.innerText) && /รับทราบความเสี่ยง และเข้าเรียน/.test(sh.innerText); w.done();
+  K41.push({ name: `ห้องเรียน (B): ไม่มีกุญแจ=${noLock} · แตะขั้นที่สูงกว่าแนะนำ → pop-up คำเตือนความเสี่ยงให้กดรับทราบ=${popOk} · Risk Lock กองทุนยังเป็น hard rule`, ok: noLock && popOk && /if \(!E\.isProductAllowed\(f, P\(\)\)\) return toast/.test(APPSRC) });
+  for (const [pk, key, n, c] of [['B', 'debt', 1, 4], ['B', 'emergency', 1, 3], ['B', 'budget', 1, 1], ['sample', 'learn', 1, 6]]) {
+    const v = await appView({ ...PER[pk].data }, 'mylevel', { nickSkip: true }), b = [...v.doc.querySelectorAll('[aria-label="แผน 3 ข้อของคุณ"] [data-fromplan]')].find((x) => x.dataset.room === String(n) && x.dataset.ch === String(c));
+    let ok = !!b, title = '';
+    if (b) { b.click(); await wait(300); const back = v.doc.querySelector('[data-act="plan-back"]'); title = (v.doc.querySelector('.rr-title') || {}).innerText || '';
+      ok = !!back && !!title && !v.doc.querySelector('[data-lqz]:not(.room-reader [data-lqz])') && v.f.contentWindow.location.hash.includes('discover');
+      if (back) { back.click(); await wait(300); ok = ok && /mylevel/.test(v.f.contentWindow.location.hash) && !!v.doc.querySelector('[aria-label="แผน 3 ข้อของคุณ"]'); } }
+    K41.push({ name: `แผน 3 ข้อ (${pk}) "${key}" → ไปทำ = บทเรียนขั้น ${n}.${c} "${title.slice(0, 40)}" (ไม่ใช่ควิซ) · มีปุ่ม "กลับไปแผน 3 ข้อ" แล้วกลับหน้าเดิมได้`, ok }); v.done();
+  }
 }
 score('K41_classroom', K41, (x) => x.ok);
 // K42 · ห้องเรียนฉบับมือใหม่ (v3 → v4 CashFaroh Learning): เรื่องของผู้ใช้ + ชื่อเล่น · 32 บท + บทปิดท้าย 4 บท พร้อมหน้าปก · เครื่องมือ 3 ปุ่ม · ผลเทียบภาษาคน · แบบทดสอบพร้อมลงทุนแทนควิซเดิม

@@ -259,7 +259,7 @@
   function planCard(p) {
     const st = E.status(p), items = E.statusPlan(p, { invested: S.sim.invested });
     return `<section class="card" aria-label="แผน 3 ข้อของคุณ"><h2><span class="glyph">𓋹</span>แผน 3 ข้อสำหรับ${esc(C.terms.level[st.key])}</h2>
-      <ol class="plan3">${items.map((it) => `<li><b>${esc(it.title)}</b><div class="small" style="line-height:1.6">${esc(it.detail)}</div><button class="link" data-go="${it.go}">ไปทำ →</button>${st.key === 'preparing' && D.planLessons[it.key] ? ` · <button class="link" data-lesson="${D.planLessons[it.key]}">📚 บทเรียน: ${esc(D.allLessons.find((L) => L.key === D.planLessons[it.key]).title)} →</button>` : ''}</li>`).join('')}</ol>
+      <ol class="plan3">${items.map((it) => `<li><b>${esc(it.title)}</b><div class="small" style="line-height:1.6">${esc(it.detail)}</div>${D.planRoom[it.key] ? `<button class="link" data-room="${D.planRoom[it.key][0]}" data-ch="${D.planRoom[it.key][1]}" data-fromplan="${route}">ไปทำ: อ่านบทเรียน →</button>` : `<button class="link" data-go="${it.go}">ไปทำ →</button>`}${st.key === 'preparing' && D.planLessons[it.key] ? ` · <button class="link" data-lesson="${D.planLessons[it.key]}">📚 บทเรียน: ${esc(D.allLessons.find((L) => L.key === D.planLessons[it.key]).title)} →</button>` : ''}</li>`).join('')}</ol>
       ${st.key === 'preparing' ? startSmallNote() : ''}
       <p class="tiny" style="margin:6px 0 0">ตัวเลขคำนวณจากข้อมูลของคุณโดย${esc(C.terms.engine)} · เป็นการกระทำที่ควรทำ ไม่ใช่คำแนะนำให้ซื้อผลิตภัณฑ์ใด</p></section>`;
   }
@@ -421,7 +421,7 @@
           ${Array.from({ length: C.emergency_months_target }, (_, i) => `<i style="width:14px;height:${20 + i * 8}px;border-radius:4px;background:${i < Math.floor(m.emergency_months) ? 'var(--green)' : 'var(--sand-2)'}"></i>`).join('')}
         </div>
         <div class="num">${m.noBurn ? '–' : m.emergency_months.toFixed(1)} <span class="small muted">เดือน</span></div><div class="tiny">เงินสำรองพอใช้กี่เดือน (รายจ่าย + ผ่อนหนี้) · ${sc.parts.emergency}/${C.scoring.liquidity.max} คะแนน</div>
-        <p class="tiny gauge-explain em-explain">${m.noBurn ? `ยังไม่มีรายจ่ายให้คำนวณ · เป้าขั้นต่ำ ${C.emergency_months_target} เดือน` : `ถ้าไม่มีรายได้เลย เงินสำรองที่มีอยู่ใช้จ่ายได้ประมาณ <b>${m.emergency_months.toFixed(1)} เดือน</b> · เป้าขั้นต่ำ <b>${C.emergency_months_target} เดือน</b> · ${m.emergency_months >= C.emergency_months_target ? 'ถึงเป้าแล้ว' : 'ยังไม่ถึงเป้า'}`}</p>
+        <p class="tiny gauge-explain em-explain">${m.noBurn ? `ยังไม่มีรายจ่ายให้คำนวณ · ขั้นต่ำ ${m.emergency_min_months} เดือน · เป้าหมาย ${m.emergency_target_months} เดือน` : `ถ้าไม่มีรายได้เลย เงินสำรองที่มีอยู่ใช้จ่ายได้ประมาณ <b>${m.emergency_months.toFixed(1)} เดือน</b> · ขั้นต่ำ <b>${m.emergency_min_months} เดือน</b> · เป้าหมาย <b>${m.emergency_target_months} เดือน</b> · ${m.emergency_months >= m.emergency_target_months ? 'ถึงเป้าแล้ว' : m.emergency_months >= m.emergency_min_months ? 'ผ่านขั้นต่ำแล้ว ยังไม่ถึงเป้า' : 'ยังไม่ถึงขั้นต่ำ'}`}</p>
         <button class="link" data-jargon="emergency">ทำไม ${C.emergency_months_target} เดือน?</button>
       </div>
     </div>
@@ -1156,14 +1156,14 @@
     return `<section class="card room" aria-label="${esc(ROOM.title)}">
       <div class="row between" style="gap:8px"><h2 style="margin:0"><span class="glyph">𓂀</span>${esc(ROOM.title)}</h2><span class="pill building room-order">เรียนตามลำดับ</span></div>
       <p class="small" style="margin:8px 0 4px;line-height:1.6">หลักสูตรปูพื้นฐานการลงทุนสำหรับมือใหม่ เรียนไล่จากความเสี่ยงต่ำไปสูงตามระดับความเสี่ยงกองทุนรวม 1–8 · มีแบบทดสอบท้ายบททุกบท</p>
-      <p class="tiny" style="margin:0 0 10px">${esc(C.terms.level_short[st.key])}ของคุณเปิดให้ถึงขั้น ${base}${S.room.unlock > base ? ` · คุณปลดล็อกเองถึงขั้น ${S.room.unlock}` : ''}</p>
+      <p class="tiny" style="margin:0 0 10px">${esc(C.terms.level_short[st.key])}ของคุณเปิดให้ถึงขั้น ${base}${S.room.unlock > base ? ` · คุณรับทราบความเสี่ยงแล้วถึงขั้น ${S.room.unlock}` : ''}</p>
       <div class="room-steps" role="list">${ROOM.levels.map((L) => { const ok = L.n <= open, s = pr.steps[L.n - 1], dn = s.key === 'done', k = s.done, t = s.total;
-        return `<button role="listitem" class="room-step ${ok ? `open f${L.n}` : 'lock'}${dn ? ' done' : ''}" style="height:${40 + L.n * 9}px" data-room="${L.n}" aria-label="ขั้น ${L.n} ${esc(L.title)} ${t} บท${ok ? (dn ? ' เรียนจบแล้ว' : k ? ` เรียนจบ ${k} จาก ${t} บท` : '') : ' ล็อกอยู่ แตะเพื่อปลดล็อก'}">${ok ? (dn ? '<i>✓</i>' : k ? `<em class="rs-prog">${k}/${t}</em>` : '') : I.lock}<b>${L.n}</b></button>`; }).join('')}</div>
+        return `<button role="listitem" class="room-step open f${L.n}${ok ? '' : ' warn'}${dn ? ' done' : ''}" style="height:${40 + L.n * 9}px" data-room="${L.n}" aria-label="ขั้น ${L.n} ${esc(L.title)} ${t} บท${ok ? (dn ? ' เรียนจบแล้ว' : k ? ` เรียนจบ ${k} จาก ${t} บท` : '') : ' สูงกว่าระดับที่แนะนำ แตะเพื่ออ่านคำเตือนความเสี่ยง'}">${ok ? (dn ? '<i>✓</i>' : k ? `<em class="rs-prog">${k}/${t}</em>` : '') : '<i class="rs-warn" aria-hidden="true">⚠️</i>'}<b>${L.n}</b></button>`; }).join('')}</div>
       <div class="room-legend tiny"><span>← เสี่ยงต่ำ</span><span>เสี่ยงสูง →</span></div>
       ${started ? `<p class="tiny" style="margin:8px 0 0">เรียนจบแล้ว ${pr.done}/${pr.total} บท · ${pr.pct}%</p>` : ''}
       ${goL ? `<button class="btn btn-green btn-block" style="margin-top:12px" data-room="${go.n}" data-ch="${go.c}">${started ? 'เรียนต่อ' : 'เริ่มเรียน'}: ขั้น ${go.n} · ${esc(goL.title)} →</button>` : '<p class="tiny" style="margin:10px 0 0">เรียนครบทุกขั้นที่เปิดแล้ว ✓</p>'}
       <button class="btn btn-ghost btn-block room-final-btn" style="margin-top:8px" data-room="final">🎓 บทปิดท้าย: วางแผนลงทุนครั้งแรก</button>
-      <p class="tiny" style="margin:8px 0 0">🔒 ขั้นที่ล็อก แตะเพื่อปลดล็อกเองได้หลังอ่านคำเตือน · ปลดล็อกเพื่อเรียนรู้เท่านั้น กองทุนที่เสี่ยงเกินระดับยังเลือกไม่ได้ (Risk Lock)</p>
+      <p class="tiny" style="margin:8px 0 0">⚠️ ขั้นที่สูงกว่าระดับที่แนะนำ แตะแล้วจะมีคำเตือนความเสี่ยงให้กดรับทราบก่อนเข้าเรียน · เพื่อการเรียนรู้เท่านั้น กองทุนที่เสี่ยงเกินระดับที่คุณรับได้ยังเลือกไม่ได้ (Risk Lock)</p>
     </section>`;
   }
   const roomBack = (lbl = `← ${ROOM.title} · หน้ารวมบทเรียน`, act = 'room-back') => `<button class="btn btn-ghost btn-sm" style="margin:0 0 12px" data-act="${act}">${lbl}</button>`;
@@ -1176,9 +1176,9 @@
     const L = ROOM.levels.find((x) => x.n === n); if (!L) { S.room.lv = null; return discover(); }
     const open = roomOpen(p), nextL = ROOM.levels.find((x) => x.n === n + 1), V = E.roomNumbers(p), s = courseProg().steps[n - 1];
     const head = `${hero({ eyebrow: `${ROOM.title} · ขั้น ${n}/${ROOM.levels.length}`, title: L.title, sub: L.description })}${roomBack()}${riskBar(n)}`;
-    if (n > open) return `${head}<div class="callout gold small">🔒 ขั้นนี้ยังล็อกตามระดับความพร้อมของคุณ · อ่านคำเตือนก่อนแล้วปลดล็อกเพื่อเรียนรู้ได้</div><button class="btn btn-gold btn-block" data-room="${n}">อ่านคำเตือนและปลดล็อก</button>`;
+    if (n > open) return `${head}<div class="callout gold small">⚠️ ขั้นนี้สูงกว่าระดับที่แนะนำสำหรับคุณ · อ่านคำเตือนความเสี่ยงและกดรับทราบก่อนเข้าเรียน</div><button class="btn btn-gold btn-block" data-room="${n}">อ่านคำเตือนความเสี่ยง</button>`;
     return `${head}
-      ${n > E.classroomOpenLevel(p) ? '<div class="callout gold small" style="margin-bottom:12px">🔓 ขั้นนี้คุณปลดล็อกเองหลังรับทราบความเสี่ยง · อ่านเพื่อเรียนรู้ ไม่ใช่คำแนะนำให้ลงทุน</div>' : ''}
+      ${n > E.classroomOpenLevel(p) ? '<div class="callout gold small" style="margin-bottom:12px">⚠️ ขั้นนี้สูงกว่าระดับที่แนะนำ คุณรับทราบความเสี่ยงแล้ว · อ่านเพื่อเรียนรู้ ไม่ใช่คำแนะนำให้ลงทุน</div>' : ''}
       <section class="card room-intro step-about">
         <div class="row between" style="gap:8px;align-items:flex-start"><b>ขั้น ${n} · ${esc(L.title)}</b>${stPill(s)}</div>
         <div class="lh-chips tiny"><span>📚 ${L.chapters.length} บท</span><span>📶 ${esc(L.difficulty)}</span><span>🎚️ ความเสี่ยง: ${esc(L.risk)}</span></div>
@@ -1191,7 +1191,7 @@
       ${roomMore(L)}
       ${roomTry(p, L, V)}
       <details class="card tiny lesson-src"><summary>📚 แหล่งอ้างอิง</summary><p style="margin:6px 0 0">${esc(ROOM.source)}${L.more.length ? ` · ฐานความรู้ CashFaroh เรื่องที่ ${L.more.map(esc).join(', ')}` : ''} · ตัวเลขในตัวอย่างเป็นตัวเลขสมมติเพื่อการเรียนรู้</p></details>
-      ${nextL ? `<button class="btn ${nextL.n <= open ? 'btn-green' : 'btn-ghost'} btn-block" data-room="${nextL.n}">${nextL.n <= open ? '' : '🔒 '}${nextLabel(n)} →</button>` : `<button class="btn btn-green btn-block" data-room="final">🎓 ไปบทปิดท้าย: วางแผนลงทุนครั้งแรก →</button>`}
+      ${nextL ? `<button class="btn ${nextL.n <= open ? 'btn-green' : 'btn-ghost'} btn-block" data-room="${nextL.n}">${nextL.n <= open ? '' : '⚠️ '}${nextLabel(n)} →</button>` : `<button class="btn btn-green btn-block" data-room="final">🎓 ไปบทปิดท้าย: วางแผนลงทุนครั้งแรก →</button>`}
       ${roomFoot}`;
   }
   const secCard = (ic, title, html, cls = '', id = '') => `<section class="card room-sec ${cls}"${id ? ` id="${id}"` : ''}><div class="rs-head"><span class="rs-ic" aria-hidden="true">${ic}</span><h2>${title}</h2></div>${html}</section>`;
@@ -1211,9 +1211,9 @@
     const prevL = ch.n > 1 ? [n, ch.n - 1] : n > 1 ? [n - 1, roomUnit(n - 1).chapters.length] : null;
     const nx = ch.nextLesson, nextAttrs = nx.id === 'final' ? 'data-room="final"' : nx.stepNumber === n ? `data-rch="${n}:${nx.lessonNumber}"` : `data-room="${nx.stepNumber}" data-ch="${nx.lessonNumber}"`;
     const nextLocked = nx.id !== 'final' && nx.stepNumber > roomOpen(p);
-    const nextTxt = nx.id === 'final' ? '🎓 บทปิดท้าย →' : `${nextLocked ? '🔒 ' : ''}บทถัดไป →`;
+    const nextTxt = nx.id === 'final' ? '🎓 บทปิดท้าย →' : `${nextLocked ? '⚠️ ' : ''}บทถัดไป →`;
     return `${hero({ eyebrow: `${ROOM.title} · ขั้น ${n} · บทที่ ${ch.n}/${t}`, title: L.title })}<div class="room-reader room-lesson">
-      ${roomBack(`← ขั้น ${n} · ทั้งหมด ${t} บท`, 'room-ch-back')}
+      ${S.room.fromPlan && S.room.fromPlan.at === `${n}:${ch.n}` ? `<button class="btn btn-gold btn-sm plan-back" style="margin:0 8px 12px 0" data-act="plan-back">← กลับไปแผน 3 ข้อ</button>` : ''}${roomBack(`← ขั้น ${n} · ทั้งหมด ${t} บท`, 'room-ch-back')}
       ${roomCover(n, ch, true)}
       <section class="card lesson-info">
         <div class="tiny li-step">ขั้น ${n} · ${esc(L.title)} · บทที่ ${ch.n} จาก ${t}</div>
@@ -1780,13 +1780,13 @@
       const L = ROOM.levels.find((x) => x.n === s.n), p = P(), st = E.status(p), base = E.classroomOpenLevel(p);
       const why = st.key === 'ready' ? `ขั้น ${base + 1}–8 จะเปิดให้เองเมื่อไม่ต้องใช้เงินก้อนนี้อย่างน้อย ${C.pyramid.top_min_horizon_years} ปี และตอบว่าถือต่อหรือลงทุนเพิ่มเมื่อพอร์ตลด`
         : `ตอนนี้คุณอยู่${C.terms.level_short[st.key]} ห้องเรียนเปิดให้ถึงขั้น ${base}${st.reasons[0] ? ' · ' + st.reasons[0] : ''}`;
-      inner = `<span class="pill building">⚠️ สูงกว่าระดับที่แนะนำสำหรับคุณ</span><h3 style="margin-top:8px">ขั้น ${L.n} · ${esc(L.title)}</h3>
+      inner = `<span class="pill building">⚠️ คำเตือนความเสี่ยง · สูงกว่าระดับที่แนะนำสำหรับคุณ</span><h3 style="margin-top:8px">ขั้น ${L.n} · ${esc(L.title)}</h3>
         <div class="riskbar" style="margin:6px 0 10px">${[1, 2, 3, 4, 5, 6, 7, 8].map((i) => `<i class="${i <= L.n ? 'f' + i : ''}"></i>`).join('')}</div>
         <p class="small">ขั้นนี้คือกองทุนความเสี่ยงระดับ ${L.n} (${esc(D.riskNames[L.n] || '')}) · ${esc(why)}</p>
         <div class="callout red small"><b>การลงทุนระดับนี้มีความเสี่ยง</b><br>ยิ่งระดับสูง ราคายิ่งขึ้นลงแรงและมีโอกาสขาดทุนเงินต้นมากขึ้น ถ้าเงินสำรองยังไม่พอ อาจต้องขายตอนขาดทุนเมื่อมีเรื่องฉุกเฉิน</div>
         <p class="small" style="margin-top:10px"><b>คุณยอมรับความเสี่ยงของการลงทุนระดับนี้ได้ไหม?</b></p>
-        <div class="callout lapis small" role="note">🔓 ตอบรับแล้วจะเปิด<b>เนื้อหาเรียนรู้</b>ขั้น ${base + 1}–${L.n} เท่านั้น · กองทุนที่เสี่ยงเกินระดับยังเลือกไม่ได้ และการส่งต่อ Trinity ยังใช้เกณฑ์เดิม · บันทึกการรับทราบไว้ในบันทึกการใช้งาน (Audit Log)</div>
-        <button class="btn btn-gold btn-block" data-act="room-unlock" data-n="${L.n}">ยอมรับความเสี่ยง และปลดล็อกเพื่อเรียนรู้</button>
+        <div class="callout lapis small" role="note">กดรับทราบแล้วจะเข้าเรียน<b>เนื้อหาเรียนรู้</b>ขั้น ${base + 1}–${L.n} ได้เท่านั้น · กองทุนที่เสี่ยงเกินระดับยังเลือกไม่ได้ และการส่งต่อ Trinity ยังใช้เกณฑ์เดิม · บันทึกการรับทราบไว้ในบันทึกการใช้งาน (Audit Log)</div>
+        <button class="btn btn-gold btn-block" data-act="room-unlock" data-n="${L.n}">รับทราบความเสี่ยง และเข้าเรียน</button>
         <button class="btn btn-ghost btn-block" style="margin-top:8px" data-act="close">ยังก่อน เรียนขั้นที่เปิดอยู่</button>`;
     } else if (s.type === 'compare') {
       // ผลเทียบแบบภาษาคน: 💬 ใต้แต่ละแถวสร้างจากโค้ด (ข้อความใน D.compareTalk · ตัวเลขค่าธรรมเนียมจาก E.feeGap10y) · ไม่สรุปว่ากองไหนดีกว่า
@@ -2322,6 +2322,7 @@
       const n = d.room === 'final' ? 'final' : +d.room; sheetState.open = null;
       if (n !== 'final' && n > roomOpen(P())) return openSheet({ type: 'room', n });
       const dest = { n, ch: d.ch ? +d.ch : null, view: d.view || null, test: !!d.test };
+      S.room.fromPlan = d.fromplan ? { back: d.fromplan, at: `${n}:${dest.ch}` } : null; // มาจากแผน 3 ข้อ → บทนั้นมีปุ่มกลับแผน
       if (!S.nickname && !S.nickSkip) return openSheet({ type: 'nick', dest }); // ขอชื่อเล่นครั้งแรกที่เข้าห้องเรียน
       return roomGo(dest);
     }
@@ -2367,10 +2368,11 @@
         S.room.unlock = Math.max(S.room.unlock || 0, n);
         audit({ t: Date.now(), q: `รับทราบความเสี่ยง: ปลดล็อกห้องเรียนขั้น ${base + 1}–${n} (กองทุนความเสี่ยงระดับ ${n}) เพื่อเรียนรู้`, intent: 'รับทราบความเสี่ยง (ห้องเรียน)',
           status: E.status(p).key, open: base, unlock: n });
-        sheetState.open = null; S.discover.cat = null; S.room.lv = n; S.room.ch = null; S.room.view = null; save(); toast(`ปลดล็อกขั้น ${n} เพื่อเรียนรู้แล้ว`);
+        sheetState.open = null; S.discover.cat = null; S.room.lv = n; S.room.ch = null; S.room.view = null; save(); toast(`รับทราบความเสี่ยงแล้ว · เข้าเรียนขั้น ${n}`);
         if (route !== 'discover') return go('discover');
         renderedRoute = null; render(); const sc = document.querySelector('.screen'); if (sc) setScrollNow(0); return;
       }
+      case 'plan-back': { const back = (S.room.fromPlan && S.room.fromPlan.back) || 'mylevel'; S.room.fromPlan = null; S.room.lv = null; S.room.ch = null; S.room.view = null; save(); return go(back); }
       case 'room-back': S.room.lv = null; S.room.ch = null; S.room.view = null; save(); return roomNav();
       case 'room-ch-back': S.room.ch = null; S.room.view = null; save(); return roomNav();
       case 'room-ch-done': { // บทปิดท้าย บทสุดท้าย: นับว่าอ่านแล้ว → แบบทดสอบพร้อมลงทุน

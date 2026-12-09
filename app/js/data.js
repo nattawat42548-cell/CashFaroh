@@ -50,7 +50,6 @@ window.CF_DATA = (function () {
       options: R('liquid', [['ต่ำกว่า 10,000', 5000, 0, 10000], ['10,000–30,000', 20000, 10000, 30000], ['30,000–60,000', 45000, 30000, 60000],
         ['60,000–100,000', 80000, 60000, 100000], ['100,000–200,000', 150000, 100000, 200000], ['มากกว่า 200,000', 250000, 200000, Infinity]]) },
     { n: 7, sec: 4, key: 'horizon', q: 'เงินที่ตั้งใจเก็บออมหรือลงทุน คุณจะยังไม่ถอนออกมาใช้ไปอีกนานแค่ไหน?',
-      desc: 'ยิ่งเก็บไว้ได้นาน ยิ่งมีเวลารอให้ราคากลับมาถ้าตลาดตกช่วงสั้นๆ · ถ้าต้องใช้เงินภายใน 1 ปี ควรเก็บในที่ความเสี่ยงต่ำและถอนได้ทันที',
       hint: 'นึกถึงเงินก้อนที่ตั้งใจเก็บหรือลงทุน ว่าอีกนานแค่ไหนถึงจะต้องใช้',
       options: O('horizon', [['lt1', 'ภายใน 1 ปี'], ['y1_3', '1–3 ปี'], ['y3_5', '3–5 ปี'], ['gt5', 'มากกว่า 5 ปี']]) },
     { n: 8, sec: 4, key: 'experience', kind: 'has', q: 'มีประสบการณ์ในการลงทุนหรือไม่',
@@ -214,6 +213,10 @@ window.CF_DATA = (function () {
   const allLessons = [...lessons, ...baseLessons].sort((a, b) => +a.key.slice(1) - +b.key.slice(1));
   /* แผน 3 ข้อของ Preparing → บทระดับสร้างรากฐานที่ตรงเรื่อง (ลิงก์เพิ่มเติม ไม่แตะ statusPlan) */
   const planLessons = { emergency: 'L6', debt: 'L7' };
+  /* ปุ่ม "ไปทำ" ในแผน 3 ข้อ → บทในห้องเรียนของฉัน [ขั้น, บท] (คำสั่งเจ้าของงาน 10 ธ.ค. 2569: ไปบทเรียน ไม่ใช่ควิซ + มีปุ่มกลับแผน)
+   * ขั้น 1 ปูพื้นฐานการเงิน เปิดให้ทุกระดับ: 1.1 เงินเข้า-ออก · 1.3 เงินสำรองฉุกเฉิน · 1.4 รู้จักหนี้สิน · 1.6 ความเสี่ยงและผลตอบแทน
+   * ข้อที่ไม่มีในนี้ (จำลอง/ทดสอบแรงสั่นสะเทือน/Suitability/เปิดบัญชี/รักษาความพร้อม) ยังไปหน้าเครื่องมือเดิม */
+  const planRoom = { budget: [1, 1], emergency: [1, 3], debt: [1, 4], learn: [1, 6] };
   // ผลประเมิน: ระดับนี้คืออะไร / ควรทำอะไรต่อ (ข้อความล้วน ไม่มีตัวเลข · ขั้นที่ต้องทำใช้แผน 3 ข้อจาก E.statusPlan)
   const levelName = { preparing: 'Preparing (ระดับสร้างรากฐาน)', building: 'Building (ระดับสร้างตัว)', ready: 'Investing Ready (ระดับพร้อมลงทุน)' };
   // ชื่อระดับ + คำอธิบายสั้น (meaning) ตามคำสั่งเจ้าของงาน 10 ธ.ค. 2569 · ชื่อเต็ม/ชื่อสั้นอยู่ใน config.terms
@@ -1125,5 +1128,5 @@ window.CF_DATA = (function () {
       quizCorrect: 4, goal: 'retire', horizon: 'gt5', goalAmount: 3000000, experience: 'fund', drawdown: 'hold' } },
   };
 
-  return { sections, questions, assessPages, lessonQuiz, lessons, practiceQuiz, baseLessons, allLessons, lessonGroups, planLessons, levelName, levelExplain, investTopics, explainTopics, compareTalk, explainers, kbSummaries, SECONDS_PER_QUESTION, funds, fundTypes, riskNames, jargon, personas, GOAL_LABEL };
+  return { sections, questions, assessPages, lessonQuiz, lessons, practiceQuiz, baseLessons, allLessons, lessonGroups, planLessons, planRoom, levelName, levelExplain, investTopics, explainTopics, compareTalk, explainers, kbSummaries, SECONDS_PER_QUESTION, funds, fundTypes, riskNames, jargon, personas, GOAL_LABEL };
 })();
