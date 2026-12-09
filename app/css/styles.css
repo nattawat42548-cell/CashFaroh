@@ -819,9 +819,8 @@ details.mini-fold[open] > summary::after { content: ' ▴'; }
 .ret-seg button { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 8px 4px; line-height: 1.3; }
 .ret-seg button b { font-size: 13.5px; } .ret-seg button span { font-size: 12.5px; } .ret-seg button small { font-size: 11px; opacity: .75; }
 
-/* แบบประเมิน: ไม่มีแถบความคืบหน้าและเลขข้อ (เจ้าของงานสั่ง) · เหลือเครื่องหมาย ✓ เมื่อตอบแล้ว */
-.q-card .q-num:empty, .q-card:not(.done) .q-num { display: none; }
-.q-card.done .q-num { display: flex; justify-content: flex-end; height: 0; overflow: visible; }
+/* แบบประเมิน: แสดงเลขข้อ "ข้อ n/9" บนการ์ดทุกข้อ (ปรับ 10 ธ.ค. 2569) · ✓ เมื่อตอบแล้ว */
+.q-card .q-num { display: flex; justify-content: space-between; margin-bottom: 4px; }
 .typing-note { font-size: 12px; color: var(--ink-2); margin-top: 6px; line-height: 1.5; }
 /* แถบเลื่อนแนวตั้งหน้าแชท (AI ฟาโรห์) · พื้นที่แตะกว้าง 18px แต่เส้นที่เห็นกว้าง 6px */
 .chat-rail { position: absolute; right: 2px; top: 14px; bottom: calc(var(--nav-h) + 78px); width: 18px; z-index: 6; touch-action: none; cursor: pointer; }

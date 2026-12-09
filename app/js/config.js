@@ -52,7 +52,7 @@ globalThis.CF_CONFIG = {
     // ⑤ ระยะเวลาที่ไม่ต้องใช้เงิน 10
     horizon: { max: 10, pts: { lt1: 0, y1_3: 3, y3_5: 7, gt5: 10 } },
     // ⑥ พฤติกรรมเมื่อพอร์ตลด 20% 10 · วัดความเสี่ยงที่จะขายตอนตลาดตกเพราะตกใจ ไม่ได้บอกว่าถือต่อดีกว่าเสมอ
-    drawdown: { max: 10, pts: { sell_all: 0, sell_some: 5, hold: 10, add: 10 } },
+    drawdown: { max: 10, pts: { sell_all: 0, sell_some: 5, hold: 10, add: 10, idle: 10, unsure: 0 } }, // idle = ไม่ขายตอนตลาดตก (เท่าถือต่อ) · unsure = ยังยืนยันไม่ได้ → ระมัดระวังไว้ก่อน (10 ธ.ค. 2569)
   },
 
   // เงื่อนไขจำกัดระดับ (ตรวจก่อนคะแนน) · field มาจาก engine.js → facts() · ref = ชื่อคีย์ใน config หรือใน metrics
@@ -88,7 +88,7 @@ globalThis.CF_CONFIG = {
     recommended_by_status: { preparing: 'base', building: 'base', ready: 'mid' },
     // ขึ้นยอดได้เมื่อ Ready + ไม่ต้องใช้เงินอย่างน้อยกี่ปี + คำตอบเมื่อพอร์ตลด 20%
     top_min_horizon_years: 5,
-    top_drawdown_ok: ['hold', 'add'],
+    top_drawdown_ok: ['hold', 'add', 'idle'],
   },
 
   // ห้องเรียนของฉัน (หน้าลงทุน): ขั้น 1–8 ตามระดับความเสี่ยงกองทุน ก.ล.ต. · เปิดให้อัตโนมัติถึงขั้นที่กำหนดตามระดับ
