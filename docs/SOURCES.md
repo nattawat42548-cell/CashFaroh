@@ -16,11 +16,11 @@
 | บท | URL | เปิดอ่าน |
 |---|---|---|
 | หน้าหมวด (คำโปรยการ์ด) | https://www.setinvestnow.com/th/financialplanning | 9 ธ.ค. 2569 (ภาพหน้าจอของทีม) |
-| fp-1 เทคนิคการวางแผนการเงินฉบับมือใหม่ | https://www.setinvestnow.com/th/financialplanning/beginners-guide | 9 ธ.ค. 2569 |
-| fp-2 เคล็ดลับการวางแผนการเงินสำหรับมนุษย์เงินเดือน | https://www.setinvestnow.com/th/financialplanning/salaryman-tips | 9 ธ.ค. 2569 17:28 (PDF ของทีม) |
-| fp-3 วางแผนสร้างเงินล้านแรก | https://www.setinvestnow.com/th/financialplanning/saving-first-million | 9 ธ.ค. 2569 17:29 (PDF ของทีม) |
-| fp-4 วางแผนเกษียณยังไง มีเงินใช้ไปทั้งชาติ | https://www.setinvestnow.com/th/financialplanning/retirement-planning | 9 ธ.ค. 2569 (สำเนาที่บันทึก 30 ต.ค. 2569) |
-| fp-5 เทคนิควางแผนภาษี ให้มีเงินเหลือเก็บ | https://www.setinvestnow.com/th/financialplanning/tax-planning-tips | 9 ธ.ค. 2569 17:30 (PDF ของทีม) |
+| fp-1 เริ่มวางแผนการเงิน ก้าวแรกของมือใหม่ (ต้นฉบับ: "เทคนิคการวางแผนการเงินฉบับมือใหม่") | https://www.setinvestnow.com/th/financialplanning/beginners-guide | 9 ธ.ค. 2569 |
+| fp-2 เงินเดือนไม่มาก ก็เริ่มออมได้ (ต้นฉบับ: "เคล็ดลับการวางแผนการเงินสำหรับมนุษย์เงินเดือน") | https://www.setinvestnow.com/th/financialplanning/salaryman-tips | 9 ธ.ค. 2569 17:28 (PDF ของทีม) |
+| fp-3 เส้นทางสู่เงินล้านแรก (ต้นฉบับ: "วางแผนสร้างเงินล้านแรก") | https://www.setinvestnow.com/th/financialplanning/saving-first-million | 9 ธ.ค. 2569 17:29 (PDF ของทีม) |
+| fp-4 เตรียมเงินเกษียณ ให้พอใช้ตลอดชีวิต (ต้นฉบับ: "วางแผนเกษียณยังไง มีเงินใช้ไปทั้งชาติ") | https://www.setinvestnow.com/th/financialplanning/retirement-planning | 9 ธ.ค. 2569 (สำเนาที่บันทึก 30 ต.ค. 2569) |
+| fp-5 วางแผนภาษีให้ถูกต้อง เหลือเงินเก็บมากขึ้น (ต้นฉบับ: "เทคนิควางแผนภาษี ให้มีเงินเหลือเก็บ") | https://www.setinvestnow.com/th/financialplanning/tax-planning-tips | 9 ธ.ค. 2569 17:30 (PDF ของทีม) |
 
 หมายเหตุ: ตัวเลขในบทตรวจด้วยการคำนวณซ้ำในเทสต์ K50 · ข้อมูลภาษีในบท fp-5 เป็นข้อมูล ณ 9 ธ.ค. 2569 (SSF ลดหย่อนได้ถึงปีภาษี 2567) ต้องตรวจกับกรมสรรพากรก่อนใช้จริง
 
@@ -29,12 +29,12 @@
 
 | บท | URL | เปิดอ่าน |
 |---|---|---|
-| bg-1 Checklist 6 เรื่องต้องรู้ สำหรับมือใหม่ | https://www.setinvestnow.com/th/beginner/6things-beginner-needs-to-know | 9 ธ.ค. 2569 18:11 |
-| bg-2 3 เคล็ดลับสร้างพอร์ต ถอดรหัสนักลงทุนมือเก๋า (ต้นฉบับ: "…ถอดรหัสเซียนหุ้น") | https://www.setinvestnow.com/th/beginner/3tips-to-build-portfolio-like-pro | 9 ธ.ค. 2569 18:11 |
-| bg-3 เลือกหุ้นฉบับมือใหม่ | https://www.setinvestnow.com/th/beginner/guide-to-investing-in-stock | 9 ธ.ค. 2569 18:11 |
-| bg-4 เลือกกองทุนฉบับมือใหม่ | https://www.setinvestnow.com/th/beginner/guide-to-investing-in-mutual-fund | 9 ธ.ค. 2569 18:12 |
-| bg-5 สร้างพอร์ตลงทุนฉบับมือใหม่ | https://www.setinvestnow.com/th/beginner/portfolio-management-for-beginners | 9 ธ.ค. 2569 18:13 |
-| bg-6 การเลือกโบรกเกอร์ (ต้นฉบับ: "เลือกโบรกเกอร์อย่างไรให้ใช่สำหรับคุณ") | https://www.setinvestnow.com/th/beginner/how-to-choose-broker | 9 ธ.ค. 2569 18:13 |
+| bg-1 6 ข้อเช็กความพร้อม ก่อนลงทุนครั้งแรก (ต้นฉบับ: "Checklist 6 เรื่องต้องรู้ สำหรับมือใหม่") | https://www.setinvestnow.com/th/beginner/6things-beginner-needs-to-know | 9 ธ.ค. 2569 18:11 |
+| bg-2 3 นิสัยของนักลงทุนที่ไปได้ไกล (ต้นฉบับ: "3 เคล็ดลับสร้างพอร์ต ถอดรหัสเซียนหุ้น") | https://www.setinvestnow.com/th/beginner/3tips-to-build-portfolio-like-pro | 9 ธ.ค. 2569 18:11 |
+| bg-3 ดูยังไงว่าหุ้นตัวนี้พื้นฐานดี (ต้นฉบับ: "เลือกหุ้นฉบับมือใหม่") | https://www.setinvestnow.com/th/beginner/guide-to-investing-in-stock | 9 ธ.ค. 2569 18:11 |
+| bg-4 รู้จักกองทุนรวม และวิธีเลือกให้เหมาะกับเรา (ต้นฉบับ: "เลือกกองทุนฉบับมือใหม่") | https://www.setinvestnow.com/th/beginner/guide-to-investing-in-mutual-fund | 9 ธ.ค. 2569 18:12 |
+| bg-5 จัดพอร์ตแรกให้สมดุล (ต้นฉบับ: "สร้างพอร์ตลงทุนฉบับมือใหม่") | https://www.setinvestnow.com/th/beginner/portfolio-management-for-beginners | 9 ธ.ค. 2569 18:13 |
+| bg-6 เลือกโบรกเกอร์ที่ไว้ใจได้ (ต้นฉบับ: "เลือกโบรกเกอร์อย่างไรให้ใช่สำหรับคุณ") | https://www.setinvestnow.com/th/beginner/how-to-choose-broker | 9 ธ.ค. 2569 18:13 |
 
-หมายเหตุ: bg-5 ตารางและกราฟในต้นฉบับเป็นรูปภาพ ทีมถอดตัวเลขและคำนวณซ้ำ · ต้นฉบับขัดกันเอง (ข้อความ 30/30/40 แต่กราฟและ 5.9% ตรงกับ 30/40/30) ใช้ตามกราฟ · SSF ในต้นฉบับเปลี่ยนเป็น "กองทุนลดหย่อนภาษี" พร้อมกล่องเตือน
+หมายเหตุ: bg-5 ตารางและกราฟในต้นฉบับเป็นรูปภาพ ทีมถอดตัวเลข · ต้นฉบับขัดกันเอง (ข้อความ 30/30/40 แต่กราฟและ 5.9% ตรงกับ 30/40/30) ใช้ตามกราฟ · ชื่อบทในแอปเป็นชื่อที่ทีมตั้งใหม่ (ความหมายเดิม) ชื่อในวงเล็บคือชื่อต้นฉบับ
 

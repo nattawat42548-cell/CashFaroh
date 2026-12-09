@@ -1169,3 +1169,4 @@ details.mini-fold[open] > summary::after { content: ' ▴'; }
 .plc-done .plc-chip { font-size: 13px; padding: 4px 14px; }
 .plc-nav { margin-bottom: 6px; }
 .plc-foot { background: var(--sand-2); margin-top: 14px; }
+.plc-more { margin: 6px 0 0; }

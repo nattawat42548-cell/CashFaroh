@@ -81,14 +81,19 @@ function blocksOf(ls) {
     if (f && box && box.t === 'formula' && !box.expr) { box.expr = f[1]; i++; continue; }
     if (f && box && box.t === 'formula') { box.body.push({ t: 'fx', expr: f[1] }); i++; continue; } // สูตรที่ 2 ในกล่องเดียวกัน
     if (isTable(l)) { const tl = []; while (i < ls.length && isTable(ls[i])) tl.push(ls[i++]); push(tableOf(tl)); continue; }
-    if (/^- /.test(l)) { const items = []; while (i < ls.length && /^- /.test(ls[i])) items.push(ls[i++].slice(2).trim()); push({ t: 'ul', items }); continue; }
+    if (/^- /.test(l)) { // รายการ · ข้อย่อยเว้นวรรคนำ "  - " เก็บใน sub[ลำดับข้อ]
+      const items = [], sub = [];
+      while (i < ls.length && (/^- /.test(ls[i]) || /^\s{2,}- /.test(ls[i]))) { const x = ls[i++]; if (/^- /.test(x)) { items.push(x.slice(2).trim()); sub.push([]); } else sub[sub.length - 1].push(x.trim().slice(2)); }
+      push(sub.some((x) => x.length) ? { t: 'ul', items, sub } : { t: 'ul', items }); continue;
+    }
     if (/^\d+\.\s+/.test(l)) {
       const items = [];
-      while (i < ls.length && (/^\d+\.\s+/.test(ls[i]) || /^\s{2,}(- |\|)/.test(ls[i]) || (!ls[i].trim() && /^(\d+\.\s+|\s{2,}- )/.test(ls[i + 1] || '')))) {
+      while (i < ls.length && (/^\d+\.\s+/.test(ls[i]) || /^\s{2,}\S/.test(ls[i]) || (!ls[i].trim() && /^(\d+\.\s+|\s{2,}\S)/.test(ls[i + 1] || '')))) {
         const x = ls[i];
         if (/^\d+\.\s+/.test(x)) items.push({ text: x.replace(/^\d+\.\s+/, '').trim(), sub: [] });
         else if (/^\s{2,}\|/.test(x)) { const tl = []; while (i < ls.length && /^\s{2,}\|/.test(ls[i])) tl.push(ls[i++].trim()); items[items.length - 1].table = tableOf(tl); continue; } // ตารางซ้อนในข้อ
-        else if (x.trim()) items[items.length - 1].sub.push(x.trim().slice(2));
+        else if (/^\s{2,}- /.test(x)) items[items.length - 1].sub.push(x.trim().slice(2));
+        else if (x.trim()) (items[items.length - 1].more ||= []).push(x.trim()); // ย่อหน้าเว้นวรรคนำ = ย่อหน้าต่อของข้อนั้น
         i++;
       }
       push({ t: 'ol', items }); continue;

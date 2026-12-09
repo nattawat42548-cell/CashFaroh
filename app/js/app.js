@@ -1862,8 +1862,8 @@
   function plcBlock(b) {
     switch (b.t) {
       case 'p': return `<p>${plcInline(b.text)}</p>`;
-      case 'ul': return `<ul class="plc-ul">${b.items.map((x) => `<li>${plcInline(x)}</li>`).join('')}</ul>`;
-      case 'ol': return `<ol class="plc-ol">${b.items.map((x) => `<li>${plcInline(x.text)}${x.table ? plcBlock(x.table) : ''}${x.sub.length ? `<ul class="plc-ul">${x.sub.map((s) => `<li>${plcInline(s)}</li>`).join('')}</ul>` : ''}</li>`).join('')}</ol>`;
+      case 'ul': return `<ul class="plc-ul">${b.items.map((x, i) => `<li>${plcInline(x)}${b.sub && b.sub[i].length ? `<ul class="plc-ul">${b.sub[i].map((y) => `<li>${plcInline(y)}</li>`).join('')}</ul>` : ''}</li>`).join('')}</ul>`;
+      case 'ol': return `<ol class="plc-ol">${b.items.map((x) => `<li>${plcInline(x.text)}${(x.more || []).map((m) => `<p class="plc-more">${plcInline(m)}</p>`).join('')}${x.table ? plcBlock(x.table) : ''}${x.sub.length ? `<ul class="plc-ul">${x.sub.map((s) => `<li>${plcInline(s)}</li>`).join('')}</ul>` : ''}</li>`).join('')}</ol>`;
       case 'table': return `<div class="plc-tbl${b.head.length <= 2 ? ' fit' : ''}" tabindex="0" role="region" aria-label="ตาราง"><table><thead><tr>${b.head.map((h) => `<th>${plcInline(h)}</th>`).join('')}</tr></thead><tbody>${b.rows.map((r) => `<tr>${r.map((c) => `<td>${plcInline(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
       case 'formula': return `<div class="plc-formula"><div class="plc-fl">สูตร</div>${plcFormula(b.expr)}${b.body.map(plcBlock).join('')}</div>`;
       case 'fx': return plcFormula(b.expr); // สูตรที่ 2 ในกล่องสูตรเดียวกัน
