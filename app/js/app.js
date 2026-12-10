@@ -30,6 +30,7 @@
     plc: { read: {}, cat: null, lesson: null },
     nickname: '', nickSkip: false, // ชื่อเล่นในห้องเรียน (ไม่บังคับ) · เก็บในเครื่องเท่านั้น ไม่ส่งให้ AI หรือทรีนีตี้
     migr: {}, // ธงย้ายข้อมูลครั้งเดียว
+    guide: { pending: false, done: null }, // เนียวโรพาทัวร์: pending = รอเปิดครั้งแรกที่ถึงหน้าหลัก (ตั้งตอนเริ่มใช้แอป) · done = เวลาที่ดูจบ/กดข้าม
     ai: { url: '', token: '', provider: 'search', shareFacts: false },
   });
   let S;
@@ -47,6 +48,7 @@
   Object.keys(S.room.quiz || {}).forEach((n) => { if (!S.room.quiz[n] || typeof S.room.quiz[n] !== 'object') delete S.room.quiz[n]; });
   S.nickname = typeof S.nickname === 'string' ? S.nickname.slice(0, C.classroom.nickname_max) : '';
   S.migr = S.migr || {};
+  S.guide = Object.assign(defaults().guide, S.guide || {});
   S.plc = Object.assign(defaults().plc, S.plc || {});
   { const P0 = window.CF_PLC, okL = (id) => P0.lessons.some((l) => l.id === id), okC = (n) => P0.categories.some((c) => c.n === +n && c.ready);
     S.plc.read = Object.fromEntries(Object.entries(S.plc.read || {}).filter(([k]) => okL(k)));
@@ -1701,6 +1703,10 @@
           ${a.url ? '<button class="link" type="button" data-act="ai-off">ปิดการค้นข้อมูลออนไลน์</button>' : ''}
         </form>
       </section>
+      <section class="card guide-set"><h2>🐱 แนะนำปุ่มในแอป</h2>
+        <div style="display:flex;align-items:center;gap:10px"><div style="flex:none">${window.CF_GUIDE ? window.CF_GUIDE.cat('wave', 56, 'set') : ''}</div><p class="tiny" style="margin:0">${window.CF_GUIDE ? window.CF_GUIDE.name : ''}จะพาดูทุกปุ่มในหน้าหลักทีละปุ่ม ว่าปุ่มนี้คืออะไร ใช้เมื่อไร</p></div>
+        <button class="btn btn-gold btn-block" style="margin-top:10px" data-act="guide">ให้${window.CF_GUIDE ? window.CF_GUIDE.name : ''}พาทัวร์</button>
+      </section>
       <section class="card nick-set"><h2>📜 ชื่อเล่นในห้องเรียน</h2>
         <form data-form="nick-edit"><div class="field"><label for="nick-set">ชื่อเล่น (ไม่บังคับ · ไม่เกิน ${C.classroom.nickname_max} ตัวอักษร)</label><input class="input" id="nick-set" name="nick" maxlength="${C.classroom.nickname_max}" value="${esc(S.nickname)}" placeholder="เว้นว่าง = ใช้คำว่า คุณ" autocomplete="off" style="font-size:15px;font-family:var(--font)"></div>
           <p class="tiny" style="margin:-4px 0 10px">🔒 เก็บในเครื่องนี้เท่านั้น ไม่ส่งให้ AI หรือทรีนีตี้ · ลบด้วยปุ่มลบข้อมูลทั้งหมดได้</p>
@@ -2234,7 +2240,19 @@
     if (route === 'coach') chatRail();
     watchChapterEnd();
     watchPlcRead();
+    guideCheck();
     if (location.hash.slice(1) !== route) history.replaceState(null, '', '#' + route);
+  }
+
+  /** เนียวโรพาทัวร์ (guide.js): เปิดเองครั้งแรกที่ถึงหน้าหลักหลังเริ่มใช้แอป · ออกจากหน้าหลักระหว่างทัวร์ = ปิดทัวร์ */
+  function guideCheck() {
+    const G = window.CF_GUIDE; if (!G) return;
+    if (G.active() && route !== 'home') return G.end();
+    if (route === 'home' && S.guide.pending && !G.active() && !sheetState.open) startGuide();
+  }
+  function startGuide() {
+    const G = window.CF_GUIDE; if (!G) return;
+    G.start({ onEnd: () => { S.guide = { pending: false, done: Date.now() }; save(); } });
   }
 
   /** แถบเลื่อนแนวตั้งด้านขวาของหน้าแชท (ทำเอง เพราะมือถือซ่อนแถบเลื่อนของระบบ) · ลากหรือแตะรางเพื่อเลื่อนได้ */
@@ -2466,8 +2484,9 @@
         toast('ดาวน์โหลดสำเนาข้อมูลของคุณแล้ว'); return;
       }
       case 'reset': if (confirm('ถอนความยินยอมและลบข้อมูลทั้งหมดในเครื่องนี้? (ย้อนกลับไม่ได้)')) { localStorage.removeItem(KEY); S = defaults(); route = 'home'; render(); } return;
-      case 'w-demo': S.onboarded = true; save(); return go('home');
-      case 'w-assess': S.onboarded = true; save(); startAssess(); return go('assess');
+      case 'guide': S.guide.pending = true; save(); return go('home');
+      case 'w-demo': S.onboarded = true; S.guide.pending = true; save(); return go('home');
+      case 'w-assess': S.onboarded = true; S.guide.pending = true; save(); startAssess(); return go('assess');
     }
   });
   function keepScroll() { render(); } // render() คงตำแหน่งเลื่อนเองเมื่ออยู่หน้าเดิม

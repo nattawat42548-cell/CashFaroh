@@ -1083,6 +1083,30 @@ K42.push({ name: 'ตัวเลขเกณฑ์อยู่ใน config: le
   K42.push({ name: `แท็บล่าง "ห้องเรียน" มีไอคอนหมวกบัณฑิต=${!!b && !!b.querySelector('svg path[d^="M2 9l10-5"]')} · ไม่เหลือแท็บ "ลงทุน" · ไม่เหลือคำว่า "แท็บลงทุน" ในแอป`, ok: !!b && !!b.querySelector('svg path[d^="M2 9l10-5"]') && !b.querySelector('circle') && !/แท็บลงทุน/.test(APPSRC + ENGSRC) && !/\['discover', 'ลงทุน'/.test(APPSRC) });
 }
 score('K42_classroom_v3', K42, (x) => x.ok);
+// K51 · เนียวโรพาทัวร์ (guide.js): 13 หน้า ครบทุกปุ่มในหน้าหลัก · เปิดเองครั้งแรกเท่านั้น (pending) · ข้าม/จบแล้วไม่เปิดซ้ำ · ดูซ้ำได้จากตั้งค่า · ไม่มีตัวเลข/คำต้องห้าม
+const K51 = [];
+{ const w = await appView(PER.sample.data, 'home', { guide: { pending: true, done: null } }), G = w.f.contentWindow.CF_GUIDE, d = w.doc;
+  const sels = G.steps.filter((x) => x.sel).map((x) => x.sel), miss = sels.filter((q) => !d.querySelector(q));
+  const homeBtns = [...d.querySelectorAll('.screen [data-go], nav.nav [data-go]')].filter((b) => !sels.some((q) => b.matches(q))).map((b) => b.dataset.go);
+  K51.push({ name: `${G.steps.length} หน้า · ปุ่มที่ไฮไลต์มีจริงในหน้าหลักครบ (ไม่พบ: ${miss.join(',') || '-'}) · ปุ่มในหน้าหลักที่ทัวร์ไม่ได้แนะนำ: ${homeBtns.join(',') || '-'}`, ok: G.steps.length === 13 && !miss.length && !homeBtns.length });
+  const root = d.querySelector('.gd-root'), first = root && root.innerText;
+  K51.push({ name: 'เปิดเองเมื่อ guide.pending · หน้าแรกชื่อ "เนียวโร" ท่าโบกมือ มีปุ่มข้าม', ok: !!root && /เนียวโร/.test(first) && !!root.querySelector('[data-gd="skip"]') });
+  const nx = () => d.querySelector('.gd-next'), seen = [];
+  for (let i = 0; i < 12 && nx(); i++) { nx().click(); await new Promise((r) => setTimeout(r, 30)); const h = d.querySelector('.gd-hole'), t = d.querySelector('#gd-t'); if (t) seen.push(!!h); }
+  const allTxt = G.steps.map((x) => x.title + x.txt + x.use).join(' ');
+  K51.push({ name: `กด "ถัดไป" ครบ 12 ปุ่มไฮไลต์ ${seen.filter(Boolean).length} ปุ่ม · ข้อความไม่มีตัวเลขเงิน/คำต้องห้าม`, ok: seen.filter(Boolean).length === 11 && !/การันตี|ไม่ขาดทุน|ปลอดภัย 100%|ผลตอบแทนแน่นอน|\d+\s*%|\d{2,}\s*บาท/.test(allTxt) });
+  nx() && nx().click(); await new Promise((r) => setTimeout(r, 30));
+  const st = JSON.parse(w.f.contentWindow.localStorage.getItem(APPKEY)).guide;
+  K51.push({ name: 'จบทัวร์แล้วปิด overlay · บันทึก done ไม่เปิดซ้ำ (pending=false)', ok: !d.querySelector('.gd-root') && !!st.done && st.pending === false });
+  w.done(); }
+{ const w = await appView(PER.sample.data, 'home');
+  K51.push({ name: 'ผู้ใช้เดิม (ไม่มี guide.pending) ไม่เด้งทัวร์ขึ้นเอง', ok: !w.doc.querySelector('.gd-root') }); w.done(); }
+{ const w = await appView(PER.sample.data, 'settings'), b = w.doc.querySelector('[data-act="guide"]');
+  if (b) { b.click(); await new Promise((r) => setTimeout(r, 60)); }
+  const root = w.doc.querySelector('.gd-root'), sk = root && root.querySelector('[data-gd="skip"]');
+  if (sk) { sk.click(); await new Promise((r) => setTimeout(r, 30)); }
+  K51.push({ name: 'ตั้งค่า → "ให้เนียวโรพาทัวร์" พาไปหน้าหลักแล้วเปิดทัวร์ · กด "ข้าม" ปิดได้ทันที', ok: !!b && /ให้เนียวโรพาทัวร์/.test(b.textContent) && !!root && !w.doc.querySelector('.gd-root') }); w.done(); }
+score('K51_guide', K51, (x) => x.ok);
 // K43 · CashFaroh Learning ตาม MASTER PROMPT: 8 ขั้น 32 บท · บทละ 8 ส่วน · ตัวเลขตรงต้นฉบับ · แบบทดสอบ 4 ตัวเลือก + คำอธิบาย · ความคืบหน้า x/32 · ปุ่มครบ · 3 ขนาดจอ
 const K43 = [], RM43 = window.CF_ROOM, LS43 = RM43.levels.flatMap((L) => L.chapters), CR43 = CFG.classroom, tick43 = (ms = 130) => new Promise((r) => setTimeout(r, ms));
 const room43 = (o = {}) => ({ lv: null, ch: null, view: null, unlock: 8, done: {}, quiz: {}, read: {}, ld: {}, lq: {}, last: null, ...o });
