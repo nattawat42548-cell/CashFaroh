@@ -63,7 +63,8 @@
   const I = {
     home: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M2 20h20L12 4z"/><path d="M9 20v-5h6v5"/></svg>',
     health: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l2-5 4 10 2-5h6"/></svg>',
-    invest: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M16 16l5 5" stroke-linecap="round"/></svg>',
+    // แท็บห้องเรียน (เดิม "ลงทุน" · เปลี่ยน 10 ธ.ค. 2569): หมวกบัณฑิต
+    invest: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c0 1.7 2.7 3 6 3s6-1.3 6-3v-5"/><path d="M22 9v6"/></svg>',
     sim: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19l5-6 4 3 7-9"/><path d="M15 7h5v5"/></svg>',
     gear: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>',
     back: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>',
@@ -129,7 +130,7 @@
   }
 
   function nav() {
-    const items = [['home', 'หน้าหลัก', I.home], ['health', 'สุขภาพ', I.health], ['coach', 'AI ฟาโรห์', pharaoh(30)], ['discover', 'ลงทุน', I.invest], ['sim', 'จำลอง', I.sim]];
+    const items = [['home', 'หน้าหลัก', I.home], ['health', 'สุขภาพ', I.health], ['coach', 'AI ฟาโรห์', pharaoh(30)], ['discover', 'ห้องเรียน', I.invest], ['sim', 'จำลอง', I.sim]];
     return `<nav class="nav" aria-label="เมนูหลัก">${items.map(([r, l, ic]) =>
       `<button data-go="${r}" class="${r === 'coach' ? 'mid' : ''} ${route === r ? 'on' : ''}" ${route === r ? 'aria-current="page"' : ''}>${r === 'coach' ? `<span class="bub">${ic}</span>` : ic}${l}</button>`).join('')}</nav>`;
   }
@@ -594,7 +595,7 @@
         <button class="btn btn-gold" data-act="qnext" id="qnext" ${pr.pageOk ? '' : 'disabled'}>${last ? 'ดูผลลัพธ์ ✓' : 'หน้าถัดไป →'}</button>
       </div>
       <p class="tiny q-need" style="text-align:center;margin-top:8px" ${pr.pageOk ? 'hidden' : ''}>${keys.length > 1 ? `ตอบให้ครบ ${keys.length} ข้อในหน้านี้ก่อน จึงไปหน้าถัดไปได้` : 'ตอบข้อนี้ก่อน จึงดูผลลัพธ์ได้'}</p>
-      <p class="tiny" style="text-align:center;margin-top:12px">${pr.total} ข้อ ${pages} หน้า · กด "หน้าถัดไป" เมื่อตอบครบ · ควิซความรู้อยู่ในห้องเรียนของฉัน (แท็บลงทุน) · ${esc(C.terms.suitability)} ทำเมื่อถึง${esc(C.terms.level_short.ready)}</p>`;
+      <p class="tiny" style="text-align:center;margin-top:12px">${pr.total} ข้อ ${pages} หน้า · กด "หน้าถัดไป" เมื่อตอบครบ · ควิซความรู้อยู่ในห้องเรียนของฉัน (แท็บห้องเรียน) · ${esc(C.terms.suitability)} ทำเมื่อถึง${esc(C.terms.level_short.ready)}</p>`;
   }
   /** อัปเดตแถบความคืบหน้า/ปุ่มถัดไป โดยไม่วาดหน้าใหม่ (ระหว่างพิมพ์ตัวเลข ช่องกรอกไม่หลุดโฟกัส) */
   function assessPatch() {
@@ -652,7 +653,7 @@
       ${protectNote(st, 'assess')}
       ${irregularTipCard(p)}
       ${whyCard(p)}
-      ${p.quizCorrect == null || p.quizCorrect < C.quiz_pass ? `<section class="callout lapis small"><b>📝 แบบทดสอบพร้อมลงทุน ${C.quiz_total} ข้อ</b> อยู่ในบทปิดท้ายห้องเรียน (แท็บลงทุน) ${p.quizCorrect == null ? 'ยังไม่ได้ทำ' : `ล่าสุดถูก ${p.quizCorrect}/${C.quiz_total}`} · ต้องผ่านจึงจะถึง${esc(C.terms.level.ready)}<br><button class="btn btn-lapis btn-sm" style="margin-top:8px" data-room="final" data-test="1">ไปบทปิดท้าย →</button></section>` : ''}
+      ${p.quizCorrect == null || p.quizCorrect < C.quiz_pass ? `<section class="callout lapis small"><b>📝 แบบทดสอบพร้อมลงทุน ${C.quiz_total} ข้อ</b> อยู่ในบทปิดท้ายห้องเรียน (แท็บห้องเรียน) ${p.quizCorrect == null ? 'ยังไม่ได้ทำ' : `ล่าสุดถูก ${p.quizCorrect}/${C.quiz_total}`} · ต้องผ่านจึงจะถึง${esc(C.terms.level.ready)}<br><button class="btn btn-lapis btn-sm" style="margin-top:8px" data-room="final" data-test="1">ไปบทปิดท้าย →</button></section>` : ''}
       ${p.horizon === 'lt1' ? '<div class="callout gold small">💡 เป้าหมายของคุณต้องใช้เงินภายใน 1 ปี แนะนำให้ "ออม" ในที่ความเสี่ยงต่ำและถอนได้ทันทีแทนการลงทุน</div>' : ''}
       <div class="grid2" style="margin-top:12px">
         <button class="btn btn-ghost" data-go="health">ดูรายละเอียด</button>
@@ -688,7 +689,7 @@
         <div class="group-meta tiny">${list.length} บท${rec ? ' · <span class="pill ready rec-badge">แนะนำสำหรับระดับคุณ</span>' : ''}</div>
         ${list.map(lessonCard).join('')}</div>`; }).join('');
     return `${hero({ eyebrow: 'บทเรียน · LEARN', title: 'บทเรียน 1 นาที', sub: `${D.allLessons.length} บท แบ่งตามระดับพีระมิด ใช้ตัวเลขของคุณเป็นตัวอย่าง · เปิดอ่านได้ทุกบท`, back: 'home' })}
-      <section class="callout lapis small learn-quiz-moved" aria-label="แบบทดสอบพร้อมลงทุน"><b>📝 แบบทดสอบพร้อมลงทุน ${C.quiz_total} ข้อ (นับเกณฑ์ความรู้ ผ่าน ${C.quiz_pass}/${C.quiz_total})</b> อยู่ที่แท็บลงทุน › ห้องเรียนของฉัน › บทปิดท้าย ${p.quizCorrect == null ? '· ยังไม่ได้ทำ' : `· ล่าสุดถูก ${p.quizCorrect}/${C.quiz_total}`}<div style="margin-top:8px"><button class="btn btn-lapis btn-sm" data-room="final" data-test="1">ไปทำแบบทดสอบในห้องเรียน →</button></div></section>
+      <section class="callout lapis small learn-quiz-moved" aria-label="แบบทดสอบพร้อมลงทุน"><b>📝 แบบทดสอบพร้อมลงทุน ${C.quiz_total} ข้อ (นับเกณฑ์ความรู้ ผ่าน ${C.quiz_pass}/${C.quiz_total})</b> อยู่ที่แท็บห้องเรียน › ห้องเรียนของฉัน › บทปิดท้าย ${p.quizCorrect == null ? '· ยังไม่ได้ทำ' : `· ล่าสุดถูก ${p.quizCorrect}/${C.quiz_total}`}<div style="margin-top:8px"><button class="btn btn-lapis btn-sm" data-room="final" data-test="1">ไปทำแบบทดสอบในห้องเรียน →</button></div></section>
       ${groups}
       <section class="card"><h2><span class="glyph">𓏛</span>ศัพท์ที่ควรรู้</h2>
         <div class="chips">${['risk', 'diversify', 'nav', 'equity', 'bond', 'inflation', 'fee', 'dca', 'emergency', 'dti', 'factsheet', 'suitability'].map((k) => `<button class="jargon-chip" data-jargon="${k}">${D.jargon[k].word}</button>`).join('')}</div></section>
@@ -1379,7 +1380,7 @@
       body = chartClass();
     }
     return `${hero({ eyebrow: '03 · ลงทุน · เครื่องมือ', title: `${topic.icon} ${topic.title}`, sub: topic.sub })}
-      <button class="btn btn-ghost btn-sm" style="margin:0 0 12px" data-dcat="">← กลับหน้าลงทุน</button>
+      <button class="btn btn-ghost btn-sm" style="margin:0 0 12px" data-dcat="">← กลับหน้าห้องเรียน</button>
       ${protectNote(E.status(p))}
       ${explainCard(topic)}
       ${body}

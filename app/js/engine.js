@@ -374,7 +374,7 @@
       const s = stressTest(p, opts), j = s.jobLoss, c = s.crash;
       return [
         { key: 'learn', title: 'เรียนรู้การลงทุน', go: 'discover',
-          detail: `เรียนในห้องเรียนของฉัน (แท็บลงทุน) และทำแบบทดสอบพร้อมลงทุนในบทปิดท้ายให้ได้ ${C.quiz_pass}/${C.quiz_total} ข้อ (${p.quizCorrect == null ? 'ยังไม่ได้ทำ' : `ล่าสุดถูก ${p.quizCorrect}/${C.quiz_total}`})` },
+          detail: `เรียนในห้องเรียนของฉัน (แท็บห้องเรียน) และทำแบบทดสอบพร้อมลงทุนในบทปิดท้ายให้ได้ ${C.quiz_pass}/${C.quiz_total} ข้อ (${p.quizCorrect == null ? 'ยังไม่ได้ทำ' : `ล่าสุดถูก ${p.quizCorrect}/${C.quiz_total}`})` },
         { key: 'simulate', title: 'ลองจำลองการลงทุนก่อนใช้เงินจริง', go: 'sim',
           detail: `จำลองออมเดือนละ ${baht(monthly)} (เงินเหลือของคุณ) ${C.sim.years} ปี ที่ผลตอบแทนสมมติ ${pct(C.sim.annual_return)}/ปี ≈ ${baht(sim.end)} ใน${C.terms.simulator} (ตัวเลขสมมติ ผลจริงอาจต่างไป)` },
         { key: 'risk', title: 'ศึกษาความเสี่ยง', go: 'sim',
@@ -471,7 +471,7 @@
       actions.push({ key: 'dsr', text: `ลดยอดผ่อนต่อเดือนลง ${baht(cut)} (จาก ${baht(m.debt)} เหลือ ${baht(m.debt - cut)}) ให้ DSR ไม่เกิน ${pct(C.max_dti)}${plus(gain({ ...p, debt: m.debt - cut }), 'ภาระหนี้')}`, cut });
     }
     if (ids.has('unpaid_card')) actions.push({ key: 'card', text: `จ่ายบัตรเครดิต/สินเชื่อให้เต็มจำนวนทุกเดือน${plus(gain({ ...p, unpaidCard: false }), 'หนี้บัตร')}` });
-    if (ids.has('quiz')) actions.push({ key: 'knowledge', text: `ทำแบบทดสอบพร้อมลงทุน (บทปิดท้ายห้องเรียน แท็บลงทุน) ให้ถูกอย่างน้อย ${C.quiz_pass}/${C.quiz_total} ข้อ${plus(gain({ ...p, quizCorrect: Math.max(C.quiz_pass, +p.quizCorrect || 0) }), 'ความรู้')}` });
+    if (ids.has('quiz')) actions.push({ key: 'knowledge', text: `ทำแบบทดสอบพร้อมลงทุน (บทปิดท้ายห้องเรียน แท็บห้องเรียน) ให้ถูกอย่างน้อย ${C.quiz_pass}/${C.quiz_total} ข้อ${plus(gain({ ...p, quizCorrect: Math.max(C.quiz_pass, +p.quizCorrect || 0) }), 'ความรู้')}` });
     if (ids.has('horizon_short')) actions.push({ key: 'goal', text: `เงินที่ต้องใช้ภายใน ${C.min_horizon_years} ปี ควรอยู่ในที่ความเสี่ยงต่ำ · การลงทุนเริ่มได้เมื่อมีเงินที่ไม่ต้องใช้อย่างน้อย ${C.min_horizon_years} ปี (ตอบแบบประเมินข้อ 7 ใหม่เมื่อเป้าหมายเปลี่ยน)` });
     if (ids.has('mostly_short')) actions.push({ key: 'adequacy', text: `จัดงบให้รายได้พอใช้เกือบทุกเดือน แล้วตอบแบบประเมินข้อ 5 ใหม่${plus(gain({ ...p, adequacy: 'some_short' }), 'ความเพียงพอของรายได้')}` });
     scoreLever(B.ready_min);
@@ -489,7 +489,7 @@
       debt: 'โทรถามเงื่อนไขรีไฟแนนซ์หนี้ก้อนที่ดอกสูงสุด',
       emergency: `แยกบัญชีเงินสำรองฉุกเฉิน แล้วตั้งโอนเข้า${payday}`,
       saving: `ตั้งเป้าออมอย่างน้อย ${pct(C.min_saving_rate)} ของรายได้ แล้วจดว่าสัปดาห์นี้ออมได้เท่าไร`,
-      learn: 'ทำแบบทดสอบพร้อมลงทุน 5 ข้อ (บทปิดท้ายห้องเรียน แท็บลงทุน)',
+      learn: 'ทำแบบทดสอบพร้อมลงทุน 5 ข้อ (บทปิดท้ายห้องเรียน แท็บห้องเรียน)',
       'short-goal': 'แยกบัญชีเงินเป้าหมายระยะสั้นออกจากเงินใช้จ่าย',
       suitability: `ทำ${C.terms.suitability}`,
       discover: 'เปรียบเทียบกองทุน 2 กองในเมนูลงทุน → กองทุนรวม',

@@ -473,8 +473,8 @@ for (const [k, v] of Object.entries(PER)) {
   const n = v.doc.querySelectorAll('.jargon-chip').length, main = !!v.doc.querySelector('.invest-grid'), bad = /NaN|undefined/.test(v.text); v.done();
   K33.push({ name: `หน้าค้นคำศัพท์เดิมตัดออกแล้ว (ซ้ำกับ Flashcard): ข้อมูลเก่าที่ค้างหมวด jargon → กลับหน้าลงทุน (${main}) ไม่แสดงรายการคำ (${n}) · ปุ่ม 📖 Jargon Buster ในบทเรียนยังใช้คลังคำเดิม (${Object.keys(Dd.jargon).length} คำ)`, ok: n === 0 && main && !bad && Object.keys(Dd.jargon).length >= 20 && /data-jargon=/.test(APPSRC) }); }
 { const v = await appView(PER.sample.data, 'discover', { discover: { cat: 'funds', type: 'all', compare: [], cls: { sc: 'up', layer: 'trend', guess: {} } } });
-  const h = (v.doc.querySelector('.hero h1, h1') || {}).innerText || '', back = /กลับหน้าลงทุน/.test((v.doc.querySelector('[data-dcat=""]') || {}).innerText || ''); v.done();
-  K33.push({ name: `หน้าเทียบกองทุน: หัวข้อ "${h.trim()}" · ปุ่มกลับหน้าลงทุน=${back}`, ok: /🏛️ เทียบกองทุน/.test(h) && back }); }
+  const h = (v.doc.querySelector('.hero h1, h1') || {}).innerText || '', back = /กลับหน้าห้องเรียน/.test((v.doc.querySelector('[data-dcat=""]') || {}).innerText || ''); v.done();
+  K33.push({ name: `หน้าเทียบกองทุน: หัวข้อ "${h.trim()}" · ปุ่มกลับหน้าห้องเรียน=${back}`, ok: /🏛️ เทียบกองทุน/.test(h) && back }); }
 { // 10 ธ.ค. 2569: หน้าเครื่องมือ เทียบกองทุน = ไม่มี "ความรู้เรื่องกองทุนรวม" และ "Jargon Buster" · ห้องเรียนกราฟ = ไม่มี "Jargon Buster"
   const out = [];
   for (const k of ['funds', 'chart']) { const v = await appView(PER.sample.data, 'discover', { discover: { cat: k } }), sc = v.doc.querySelector('.screen'), hs = [...sc.querySelectorAll('h2.sec-title')].map((h) => h.innerText);
@@ -1064,6 +1064,10 @@ K42.push({ name: `เงินเหลือ ≤ 0 → ซ่อนย่อห
   K42.push({ name: `หน้าห้องเรียน 7 หน้าไม่ล้นจอและไม่มี undefined/NaN (ผิด: ${bad.join(',') || '-'})`, ok: !bad.length }); }
 K42.push({ name: 'ตัวเลขเกณฑ์อยู่ใน config: level_pass · เวลาอ่าน (ตัวอักษร/นาที) · ตัวอย่าง 18,000/13,000/2,000 · เทียบค่าธรรมเนียม 100,000 / 10 ปี / 5% · app.js ไม่ hardcode',
   ok: CFG.classroom.example.income === 18000 && CFG.classroom.read_chars_per_min > 0 && !/read_chars_per_min|900/.test(APPSRC) && CFG.compare.fee_example_amount === 100000 && CFG.compare.fee_example_years === 10 && CFG.compare.fee_example_return === 0.05 && !/18000|13000|100000|level_pass\s*[:=]\s*2/.test(APPSRC) && /C\.classroom\.level_pass/.test(ENGSRC) });
+{ // 10 ธ.ค. 2569: แท็บล่าง "ลงทุน" → "ห้องเรียน" + ไอคอนหมวกบัณฑิต (ไม่ใช่แว่นขยาย)
+  const v = await appView(PER.sample.data, 'home'), b = [...v.doc.querySelectorAll('nav button, nav a, .tabbar button, .nav button')].find((x) => /ห้องเรียน/.test(x.innerText)), t = v.doc.body.innerText; v.done();
+  K42.push({ name: `แท็บล่าง "ห้องเรียน" มีไอคอนหมวกบัณฑิต=${!!b && !!b.querySelector('svg path[d^="M2 9l10-5"]')} · ไม่เหลือแท็บ "ลงทุน" · ไม่เหลือคำว่า "แท็บลงทุน" ในแอป`, ok: !!b && !!b.querySelector('svg path[d^="M2 9l10-5"]') && !b.querySelector('circle') && !/แท็บลงทุน/.test(APPSRC + ENGSRC) && !/\['discover', 'ลงทุน'/.test(APPSRC) });
+}
 score('K42_classroom_v3', K42, (x) => x.ok);
 // K43 · CashFaroh Learning ตาม MASTER PROMPT: 8 ขั้น 32 บท · บทละ 8 ส่วน · ตัวเลขตรงต้นฉบับ · แบบทดสอบ 4 ตัวเลือก + คำอธิบาย · ความคืบหน้า x/32 · ปุ่มครบ · 3 ขนาดจอ
 const K43 = [], RM43 = window.CF_ROOM, LS43 = RM43.levels.flatMap((L) => L.chapters), CR43 = CFG.classroom, tick43 = (ms = 130) => new Promise((r) => setTimeout(r, ms));
