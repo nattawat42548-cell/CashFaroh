@@ -41,7 +41,9 @@ globalThis.CF_CONFIG = {
     saving_ratio: { max: 15, bands: [{ max: 0, pts: 0 }, { max: 0.05, pts: 4 }, { max: 0.10, pts: 8 }, { max: 0.20, pts: 12 }, { pts: 15 }] },
     adequacy: { max: 10, pts: { surplus: 10, tight: 7, some_short: 4, mostly_short: 2, borrow: 0 } }, // ยังไม่ได้ตอบ = 0
     // ② ภาระหนี้ 20 (DSR) · จ่ายบัตร/สินเชื่อไม่เต็ม → × 0.5 · ค้างชำระเกิน 30 วัน → 0
-    dsr: { max: 20, bands: [{ max: 0.20, pts: 20 }, { max: 0.30, pts: 16 }, { max: 0.40, pts: 12 }, { max: 0.50, pts: 6 }, { pts: 0 }], unpaid_card_factor: 0.5, arrears_pts: 0 },
+    dsr: { max: 20, bands: [{ max: 0.20, pts: 20 }, { max: 0.30, pts: 16 }, { max: 0.40, pts: 12 }, { max: 0.50, pts: 6 }, { pts: 0 }], unpaid_card_factor: 0.5, arrears_pts: 0,
+      // false = หมวดภาระหนี้คิดจาก DSR (แบบประเมินข้อ 4) อย่างเดียว · ไม่นำค้างชำระ/บัตรจ่ายไม่เต็มมาคิด (10 ธ.ค. 2569: แบบประเมินไม่ถามเรื่องนี้แล้ว)
+      use_debt_status: false },
     // ③ เงินสำรองฉุกเฉิน 25 (สภาพคล่องพื้นฐาน เป็นเดือน) · รายได้ไม่แน่นอน: ช่วง 3–<6 เดือนได้ 12
     liquidity: {
       max: 25,
@@ -63,7 +65,6 @@ globalThis.CF_CONFIG = {
     preparing: [
       { id: 'no_income', field: 'income', op: '<=', value: 0, cause: 'budget', th: 'ยังไม่มีรายได้ต่อเดือน' },
       { id: 'deficit', field: 'saving_ratio', op: '<=', value: 0, cause: 'budget', skip_if: 'no_income', th: 'รายจ่ายรวมผ่อนหนี้เท่ากับหรือเกินรายได้ (ไม่มีเงินเหลือแต่ละเดือน)' },
-      { id: 'arrears', field: 'arrears', op: '==', value: true, cause: 'debt', th: 'มีหนี้ค้างชำระเกิน 30 วัน' },
       { id: 'dsr_high', field: 'dsr', op: '>', value: 0.50, fmt: 'pct', cause: 'debt', th: 'ผ่อนหนี้เกิน {t} ของรายได้' },
       { id: 'borrow', field: 'adequacy', op: '==', value: 'borrow', cause: 'debt', th: 'ต้องกู้ยืมหรือใช้บัตรเครดิตเพื่อให้พอใช้จ่าย' },
     ],
@@ -72,7 +73,6 @@ globalThis.CF_CONFIG = {
       { id: 'liquidity_low', field: 'liquidity_months', op: '<', ref: 'emergency_min_months', fmt: 'months', th: 'เงินสำรองยังไม่ถึง {t} ของ (รายจ่าย + ผ่อนหนี้)' },
       { id: 'saving_low', field: 'saving_ratio', op: '<', ref: 'min_saving_rate', fmt: 'pct', th: 'ออมได้ต่ำกว่า {t} ของรายได้' },
       { id: 'dsr_over', field: 'dsr', op: '>', ref: 'max_dti', fmt: 'pct', th: 'ผ่อนหนี้เกิน {t} ของรายได้' },
-      { id: 'unpaid_card', field: 'unpaidCard', op: '==', value: true, th: 'จ่ายบัตรเครดิตหรือสินเชื่อไม่เต็มจำนวน' },
       { id: 'quiz', field: 'quiz', op: '<', ref: 'quiz_pass', fmt: 'quiz', th: 'แบบทดสอบพร้อมลงทุน (บทปิดท้ายห้องเรียน) ยังไม่ผ่าน {t}' },
       { id: 'horizon_short', field: 'horizon_years', op: '<', ref: 'min_horizon_years', fmt: 'years', th: 'ต้องใช้เงินภายใน {t}' },
       { id: 'mostly_short', field: 'adequacy', op: '==', value: 'mostly_short', th: 'รายได้ส่วนใหญ่ไม่พอใช้จ่าย' },

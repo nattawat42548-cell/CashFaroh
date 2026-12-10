@@ -24,6 +24,10 @@
    * - มีหนี้แต่รายได้ 0 → dsrUnknown = true · ตอนตัดสินถือว่า DSR เกิน 50%
    * - รายจ่าย + ผ่อนหนี้ = 0 → สภาพคล่องคิดเป็นเดือนไม่ได้ (emergency_months = 0, noBurn = true) → 0 คะแนนจนกว่าจะกรอกรายจ่าย
    */
+  /** สถานะหนี้ (ค้างชำระ / บัตรจ่ายไม่เต็ม) ใช้คิดคะแนนหรือไม่ · ปิดอยู่ = ภาระหนี้คิดจาก DSR ข้อ 4 อย่างเดียว */
+  function debtStatusOn() { return !!(C.scoring && C.scoring.dsr && C.scoring.dsr.use_debt_status); }
+  function hasDebtStatus(p) { return debtStatusOn() && !!(p.arrears || p.unpaidCard); }
+
   function metrics(p) {
     const income = money(p.income);
     const expenses = money(p.expenses);
@@ -69,7 +73,7 @@
       saving_ratio: m.noIncome ? -1 : m.saving_rate,        // I = 0 → ถือว่าติดลบ
       dsr: m.dsrUnknown ? Number.MAX_VALUE : m.dsr,          // มีหนี้แต่ I = 0 → ถือว่าเกินทุกขั้น
       liquidity_months: m.emergency_months,
-      arrears: !!p.arrears, unpaidCard: !!p.unpaidCard,
+      arrears: debtStatusOn() && !!p.arrears, unpaidCard: debtStatusOn() && !!p.unpaidCard,
       adequacy: p.adequacy || null,                          // ยังไม่ได้ตอบ → เงื่อนไขของข้อนี้ไม่ทำงาน
       quiz: p.quizCorrect == null ? 0 : +p.quizCorrect,      // ยังไม่ทำควิซ = ยังไม่ผ่าน
       horizon_years: HORIZON_YEARS[p.horizon] || 0,
@@ -89,7 +93,7 @@
     const saving = band(f.saving_ratio, S.saving_ratio.bands);
     const adequacy = S.adequacy.pts[p.adequacy] ?? 0;
     let debt = band(f.dsr, S.dsr.bands);
-    if (p.arrears) debt = S.dsr.arrears_pts; else if (p.unpaidCard) debt *= S.dsr.unpaid_card_factor;
+    if (S.dsr.use_debt_status) { if (p.arrears) debt = S.dsr.arrears_pts; else if (p.unpaidCard) debt *= S.dsr.unpaid_card_factor; }
     const emergency = m.noBurn ? 0 : band(m.emergency_months, m.irregular ? S.liquidity.bands_irregular : S.liquidity.bands);
     const knowledge = p.quizCorrect == null ? 0 : clamp(+p.quizCorrect / C.quiz_total, 0, 1) * S.knowledge.max;
     const horizon = S.horizon.pts[p.horizon] ?? 0;
@@ -154,7 +158,7 @@
     if (rules.preparing.length || sc < B.building_min) {
       const causes = rules.preparing.length ? [...new Set(rules.preparing.map((r) => r.cause))] : ['score'];
       const reasons = rules.preparing.length ? rules.preparing.map((r) => r.text) : [scoreTxt(B.building_min) + ' (ระดับ Building)'];
-      return { key: 'preparing', label: 'Preparing', th: 'เตรียมพื้นฐาน', reasons, score: sc, rules, protectCauses: causes, debtHelp: causes.includes('debt') || (causes[0] === 'score' && (!!p.unpaidCard || m.dsr > C.max_dti)) };
+      return { key: 'preparing', label: 'Preparing', th: 'เตรียมพื้นฐาน', reasons, score: sc, rules, protectCauses: causes, debtHelp: causes.includes('debt') || (causes[0] === 'score' && ((debtStatusOn() && !!p.unpaidCard) || m.dsr > C.max_dti)) };
     }
     if (sc >= B.ready_min && !rules.cap.length) {
       return { key: 'ready', label: 'Investing Ready', th: 'พร้อมลงทุน', reasons: [`${scoreTxt(B.ready_min)} และไม่ติดเงื่อนไขจำกัดระดับ`], score: sc, rules, protectCauses: [], debtHelp: false };
@@ -198,9 +202,9 @@
       }),
       row('debt', {
         formula: 'ผ่อนหนี้ต่อรายได้ (DSR) = ผ่อนหนี้ต่อเดือน ÷ รายได้ต่อเดือน',
-        rule: `${bandTxt(S.dsr.bands, pct)} · จ่ายบัตร/สินเชื่อไม่เต็มจำนวน → คะแนนหมวดนี้ × ${S.dsr.unpaid_card_factor} · ค้างชำระเกิน 30 วัน → ${S.dsr.arrears_pts}`,
-        short: `${m.dsrUnknown ? 'มีผ่อนหนี้แต่ยังไม่มีรายได้' : `ผ่อนหนี้ ${pct(m.dsr)} ของรายได้`}${p.arrears ? ' · มีหนี้ค้างชำระเกิน 30 วัน' : p.unpaidCard ? ' · จ่ายบัตร/สินเชื่อไม่เต็มจำนวน' : ''}`,
-        value: `${m.dsrUnknown ? `ผ่อน ${baht(m.debt)} แต่รายได้ = 0 (ถือว่าเกิน 50%)` : `${baht(m.debt)} ÷ ${baht(m.income)} = ${pct(m.dsr)}`}${p.arrears ? ' · มีค้างชำระเกิน 30 วัน' : p.unpaidCard ? ' · จ่ายบัตร/สินเชื่อไม่เต็ม (× 0.5)' : ''}`,
+        rule: `${bandTxt(S.dsr.bands, pct)}${S.dsr.use_debt_status ? ` · จ่ายบัตร/สินเชื่อไม่เต็มจำนวน → คะแนนหมวดนี้ × ${S.dsr.unpaid_card_factor} · ค้างชำระเกิน 30 วัน → ${S.dsr.arrears_pts}` : ''}`,
+        short: `${m.dsrUnknown ? 'มีผ่อนหนี้แต่ยังไม่มีรายได้' : `ผ่อนหนี้ ${pct(m.dsr)} ของรายได้`}${debtStatusOn() && p.arrears ? ' · มีหนี้ค้างชำระเกิน 30 วัน' : p.unpaidCard ? ' · จ่ายบัตร/สินเชื่อไม่เต็มจำนวน' : ''}`,
+        value: `${m.dsrUnknown ? `ผ่อน ${baht(m.debt)} แต่รายได้ = 0 (ถือว่าเกิน 50%)` : `${baht(m.debt)} ÷ ${baht(m.income)} = ${pct(m.dsr)}`}${debtStatusOn() && p.arrears ? ' · มีค้างชำระเกิน 30 วัน' : p.unpaidCard ? ' · จ่ายบัตร/สินเชื่อไม่เต็ม (× 0.5)' : ''}`,
       }),
       row('emergency', {
         formula: 'เงินสำรองพอใช้กี่เดือน (สภาพคล่องพื้นฐาน) = เงินสำรองที่ถอนได้ทันที ÷ (รายจ่ายจำเป็น + ผ่อนหนี้ ต่อเดือน)',
@@ -232,7 +236,7 @@
     const steps = [];
     const proposedSaving = Math.max(roundUp(m.income * C.min_saving_rate, 500), Math.max(m.leftover, 0) + 1000);
 
-    if (p.arrears || p.unpaidCard) {
+    if (hasDebtStatus(p)) {
       steps.push({
         key: 'debt-urgent', title: 'ปิดหนี้ที่กดดันก่อน',
         detail: 'จ่ายบัตรเครดิต/สินเชื่อดอกเบี้ยสูงให้เต็มจำนวน และหยุดค้างชำระ',
@@ -248,7 +252,7 @@
         why: 'ถ้ารายจ่ายมากกว่ารายรับ ทุกแผนการออมและลงทุนจะสะดุด ต้องแก้กระแสเงินสดเป็นอันดับแรก',
       });
     }
-    if (m.dsr > C.max_dti && !(p.arrears || p.unpaidCard)) {
+    if (m.dsr > C.max_dti && !hasDebtStatus(p)) {
       const target = m.income * C.max_dti;
       steps.push({
         key: 'debt', title: 'ลดภาระผ่อนหนี้ (DSR)',
@@ -346,7 +350,7 @@
             ? `รายได้ ${baht(m.income)} ใช้หมดพอดีทุกเดือน · ตั้งงบให้เหลือออมอย่างน้อย ${baht(saveGoal)}/เดือน (${pct(C.min_saving_rate)} ของรายได้)`
             : `ตอนนี้เหลือ ${baht(m.leftover)}/เดือน · ตั้งเป้าออมอย่างน้อย ${baht(saveGoal)}/เดือน (${pct(C.min_saving_rate)} ของรายได้)${p.adequacy === 'borrow' ? ' โดยไม่ต้องกู้หรือรูดบัตรมาใช้' : ''}`;
       const maxDebt = m.income * C.max_dti;
-      const debt = (p.arrears || p.unpaidCard)
+      const debt = hasDebtStatus(p)
         ? `ปิดยอดค้างชำระ/บัตรที่จ่ายไม่เต็มจำนวนก่อน แล้วโปะหนี้ก้อนที่ดอกเบี้ยสูงสุด (ผ่อนรวมอยู่ ${baht(m.debt)}/เดือน)`
         : m.dsrUnknown
           ? `ผ่อนอยู่ ${baht(m.debt)}/เดือน แต่ยังไม่มีรายได้ · คุยกับเจ้าหนี้เรื่องพักชำระหรือปรับโครงสร้างหนี้ และไม่ก่อหนี้ใหม่`
@@ -720,7 +724,7 @@
     if (st.key !== 'ready') reasons.push(`สถานะตอนนี้คือ ${st.label} (คะแนน ${st.score}/${C.status_bands.ready_min} ที่ต้องการ)`);
     if (m.emergency_months < m.emergency_target_months) reasons.push(`เงินสำรองมี ${m.emergency_months.toFixed(1)} เดือนของรายจ่าย + ผ่อนหนี้ ยังไม่ถึงเป้าหมาย ${m.emergency_target_months} เดือน (ขาดอีก ${baht(m.emergency_gap)})`);
     if (m.dsr > C.max_dti || m.dsrUnknown) reasons.push(m.dsrUnknown ? 'มีหนี้ผ่อนแต่ยังไม่มีรายได้' : `ผ่อนหนี้ ${pct(m.dsr)} ของรายได้ เกิน ${pct(C.max_dti)}`);
-    if (p.arrears || p.unpaidCard) reasons.push('ยังมีหนี้ค้างชำระหรือหนี้บัตรที่จ่ายไม่เต็มจำนวน');
+    if (hasDebtStatus(p)) reasons.push('ยังมีหนี้ค้างชำระหรือหนี้บัตรที่จ่ายไม่เต็มจำนวน');
     if (m.leftover <= 0) reasons.push(m.leftover < 0 ? `รายจ่ายรวมผ่อนหนี้เกินรายได้ ${baht(-m.leftover)}/เดือน` : "รายจ่ายรวมผ่อนหนี้เท่ากับรายได้ ไม่มีเงินเหลือออม");
     if (tier.key === 'top' && years < C.pyramid.top_min_horizon_years) reasons.push(`ระยะเวลาที่ไม่ต้องใช้เงิน ${p.horizon ? HORIZON_LABEL[p.horizon] : 'ยังไม่ได้ระบุ'} สั้นกว่า ${C.pyramid.top_min_horizon_years} ปีที่ขั้นยอดควรมี`);
     if (tier.key === 'top' && p.drawdown && !C.pyramid.top_drawdown_ok.includes(p.drawdown)) reasons.push('คุณตอบว่าถ้าพอร์ตลดลง 20% จะขายออก ซึ่งเสี่ยงขายขาดทุนในกองทุนที่ผันผวนสูง');

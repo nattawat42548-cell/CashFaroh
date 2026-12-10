@@ -407,7 +407,7 @@
         ${rows.map(([n, v, c]) => `<div class="flow-row"><span>${n}</span><div class="bar"><i style="width:${(v / max) * 100}%;background:${c}"></i></div><span class="v">${fmt(v)}</span></div>`).join('')}
       </div>
       ${m.leftover < 0 ? `<div class="callout red small" style="margin-top:10px">⚠️ รายจ่ายรวมผ่อนหนี้เกินรายได้ ${b(-m.leftover)}/เดือน</div>` : ''}
-      ${m.debt === 0 && (p.unpaidCard || p.arrears) ? `<div class="callout gold small debt-status-note" style="margin-top:10px">ℹ️ ยอดผ่อนต่อเดือนเป็น 0 (DSR 0%) แต่คุณแจ้งไว้ว่า<b>${p.unpaidCard ? 'มีหนี้บัตร/สินเชื่อที่จ่ายไม่เต็มจำนวน' : ''}${p.unpaidCard && p.arrears ? ' และ' : ''}${p.arrears ? 'มีหนี้ค้างชำระเกิน 30 วัน' : ''}</b> ${p.arrears ? 'หมวดภาระหนี้จึงได้ 0 คะแนนและอยู่ระดับสร้างรากฐาน' : `หมวดภาระหนี้จึงได้ × ${C.scoring.dsr.unpaid_card_factor} และยังไม่ถึง Investing Ready`} · ถ้าไม่ใช่ กด <button class="link" data-act="edit">✎ แก้ไขตัวเลข</button> แล้วเอาติ๊กออก</div>` : ''}
+      ${m.debt === 0 && C.scoring.dsr.use_debt_status && (p.unpaidCard || p.arrears) ? `<div class="callout gold small debt-status-note" style="margin-top:10px">ℹ️ ยอดผ่อนต่อเดือนเป็น 0 (DSR 0%) แต่คุณแจ้งไว้ว่า<b>${p.unpaidCard ? 'มีหนี้บัตร/สินเชื่อที่จ่ายไม่เต็มจำนวน' : ''}${p.unpaidCard && p.arrears ? ' และ' : ''}${p.arrears ? 'มีหนี้ค้างชำระเกิน 30 วัน' : ''}</b> ${p.arrears ? 'หมวดภาระหนี้จึงได้ 0 คะแนนและอยู่ระดับสร้างรากฐาน' : `หมวดภาระหนี้จึงได้ × ${C.scoring.dsr.unpaid_card_factor} และยังไม่ถึง Investing Ready`} · ถ้าไม่ใช่ กด <button class="link" data-act="edit">✎ แก้ไขตัวเลข</button> แล้วเอาติ๊กออก</div>` : ''}
     </section>
     ${adequacyAsk(p)}
     ${irregularTipCard(p)}
@@ -466,9 +466,9 @@
   function editForm(p) {
     const f = [['income', 'รายได้/เดือน'], ['expenses', 'ค่าใช้จ่ายจำเป็น/เดือน'], ['debt', 'ผ่อนหนี้รวม/เดือน'], ['liquid', 'เงินที่ถอนได้ทันที']];
     return `<form data-form="edit" style="margin-top:12px">${f.map(([k, l]) => `<div class="field"><label for="f-${k}">${l}</label><div class="input-wrap"><input class="input" id="f-${k}" name="${k}" inputmode="numeric" value="${p[k]}"><span class="unit">บาท</span></div></div>`).join('')}
-      <div class="field"><span class="small"><b>สถานะหนี้</b> (แบบประเมินข้อ 4 · ไม่ติ๊ก = ไม่มี จ่ายครบทุกงวด)</span>
+      ${C.scoring.dsr.use_debt_status ? `      <div class="field"><span class="small"><b>สถานะหนี้</b> (แบบประเมินข้อ 4 · ไม่ติ๊ก = ไม่มี จ่ายครบทุกงวด)</span>
         <label class="row small" style="gap:8px;margin-top:6px"><input type="checkbox" name="unpaidCard" ${p.unpaidCard ? 'checked' : ''}>มีหนี้บัตร/สินเชื่อที่จ่ายไม่เต็มจำนวน</label>
-        <label class="row small" style="gap:8px;margin-top:6px"><input type="checkbox" name="arrears" ${p.arrears ? 'checked' : ''}>มีหนี้ค้างชำระเกิน 30 วัน</label></div>
+        <label class="row small" style="gap:8px;margin-top:6px"><input type="checkbox" name="arrears" ${p.arrears ? 'checked' : ''}>มีหนี้ค้างชำระเกิน 30 วัน</label></div>` : ''}
       <button class="btn btn-green btn-block" type="submit">บันทึกและคำนวณใหม่</button></form>`;
   }
 
@@ -2581,7 +2581,7 @@
     if (f.dataset.form === 'edit') {
       const fd = new FormData(f);
       for (const k of ['income', 'expenses', 'debt', 'liquid']) if (fd.has(k)) P()[k] = +String(fd.get(k)).replace(/[^\d]/g, '') || 0;
-      P().unpaidCard = fd.has('unpaidCard'); P().arrears = fd.has('arrears'); // ช่องติ๊กสถานะหนี้ (แบบประเมินข้อ 4)
+      if (C.scoring.dsr.use_debt_status) { P().unpaidCard = fd.has('unpaidCard'); P().arrears = fd.has('arrears'); } // ช่องติ๊กสถานะหนี้ (แบบประเมินข้อ 4)
       editing = false; S.tasksDone = {}; save(); toast('คำนวณใหม่แล้ว'); render();
     }
   });
