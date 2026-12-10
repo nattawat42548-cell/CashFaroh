@@ -2582,6 +2582,7 @@
   }
   // ย้ายข้อมูลครั้งเดียว: ห้องเรียนเดิม (ผ่านควิซท้ายขั้น) → หลักสูตร 32 บท · ขั้นที่ผ่านแล้วนับทุกบทของขั้นนั้นว่าเรียนจบ (ไม่ต้องเรียนซ้ำ)
   // ล้างคำตอบควิซท้ายขั้นแบบเดิม (ไม่มีแล้ว) · มีขั้นที่ย้าย → Audit Log 1 บรรทัด · ข้อมูลอื่นไม่แตะ
+  const hadCourse4 = !!S.migr.course4; // ข้อมูลจากหลักสูตร 32 บทรุ่นก่อน (ใช้ตัดสินว่าต้องย้ายลำดับบทไหม)
   if (!S.migr.course4) {
     const moved = ROOM.levels.filter((L) => S.room.done[L.n]);
     moved.forEach((L) => L.chapters.forEach((c) => { const k = `${L.n}.${c.n}`; if (!S.room.ld[k]) S.room.ld[k] = S.room.done[L.n]; }));
@@ -2589,6 +2590,22 @@
     if (moved.length) audit({ t: Date.now(), q: `ระบบเปลี่ยนห้องเรียนเป็นหลักสูตรใหม่ 32 บท · ขั้นที่ผ่านแล้ว (${moved.map((L) => L.n).join(', ')}) นับว่าเรียนจบทุกบท`, intent: 'ย้ายข้อมูลห้องเรียน', kind: 'migrate' });
     S.migr.course4 = Date.now(); save();
   }
+  // ย้ายข้อมูลครั้งเดียว (10 ธ.ค.): ทีมจัดลำดับบทในขั้น 2 3 4 5 7 ใหม่ (เนื้อหาเดิม) → ย้ายความคืบหน้า/คำตอบแบบทดสอบ/บทล่าสุด ไปตามบท
+  // ROOM_REORDER[ขั้น][บทเดิม] = บทใหม่ · ข้อมูลอื่นไม่แตะ
+  if (!S.migr.order1012 && hadCourse4) {
+    const ROOM_REORDER = { 2: { 2: 4, 4: 2 }, 3: { 3: 4, 4: 3 }, 4: { 2: 4, 3: 2, 4: 3 }, 5: { 2: 4, 4: 2 }, 7: { 2: 3, 3: 2 } };
+    const mv = (k) => { const [n, c] = String(k).split('.'); const to = ROOM_REORDER[n] && ROOM_REORDER[n][c]; return to ? `${n}.${to}` : k; };
+    let moved = 0;
+    for (const bag of ['ld', 'read', 'lq']) {
+      const o = S.room[bag] || {}, nx = {};
+      for (const k of Object.keys(o)) { const t = mv(k); if (t !== k) moved++; nx[t] = o[k]; }
+      S.room[bag] = nx;
+    }
+    if (S.room.last) S.room.last = mv(S.room.last);
+    if (S.room.ch && ROOM_REORDER[S.room.lv]) S.room.ch = ROOM_REORDER[S.room.lv][S.room.ch] || S.room.ch;
+    if (moved) audit({ t: Date.now(), q: 'ระบบจัดลำดับบทในห้องเรียนขั้น 2 3 4 5 7 ใหม่ตามทีม · ย้ายความคืบหน้าไปตามบทเดิม', intent: 'ย้ายข้อมูลห้องเรียน', kind: 'migrate' });
+    S.migr.order1012 = Date.now(); save();
+  } else if (!S.migr.order1012) { S.migr.order1012 = Date.now(); save(); } // ผู้ใช้ใหม่: ลำดับใหม่อยู่แล้ว
   const initial = location.hash.slice(1);
   if (SCREENS[initial]) route = initial;
   if (route === 'assess') startAssess();
