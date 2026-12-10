@@ -1357,9 +1357,9 @@
       return `${hero({ eyebrow: '03 · SMART INVESTMENT DISCOVERY', title: 'เรียนรู้การลงทุน', sub: 'เรียนตามลำดับในห้องเรียนของฉัน แล้วใช้เครื่องมือเทียบและฝึก' })}
       ${protectNote(E.status(p))}
       ${roomLadder(p)}
-      <h2 class="sec-title"><span class="glyph">𓉐</span>เครื่องมือ <span class="tiny">ใช้หลังเรียน · เปิดดูได้ทุกเมื่อ</span></h2>
+      <h2 class="sec-title"><span class="glyph">𓉐</span>เครื่องมือ</h2>
       <section class="card invest-grid-card" aria-label="เครื่องมือ"><div class="invest-grid">${D.investTopics.map((x) => x.go ? `<button class="invest-tile fc-tile" data-go="${x.go}"><span class="ic">${x.icon}</span><b>${esc(x.title)}</b><span class="tiny">${esc(x.sub)} ${window.CF_VOCAB.total} คำ</span></button>` : `<button class="invest-tile" data-dcat="${x.key}"><span class="ic">${x.icon}</span><b>${esc(x.title)}</b><span class="tiny">${esc(x.sub)}</span></button>`).join('')}</div>
-        <p class="tiny" style="margin:12px 0 0">📚 ความรู้รายหมวดเดิม (หุ้นไทย ตราสารหนี้ ETF ต่างประเทศ ภาษี คริปโต เปิดบัญชี) ย้ายไปอยู่ใน "อ่านเพิ่ม" ของแต่ละขั้นในห้องเรียนแล้ว</p></section>
+        </section>
       ${plcHome()}
       ${footer}`;
     }
@@ -1904,11 +1904,11 @@
   /** ชั้น 1 (อยู่ในหน้าลงทุน): ความคืบหน้ารวม · ค้นหา · การ์ด 10 หมวด */
   function plcHome() {
     const pr = plcProg(PLC.lessons);
-    return `<h2 class="sec-title" id="plc"><span class="glyph">𓏛</span>📚 เรียนรู้ผลิตภัณฑ์เบื้องต้น <span class="tiny">อ่านเองตามสะดวก</span></h2>
+    return `<h2 class="sec-title" id="plc"><span class="glyph">𓏛</span>📚 เรียนรู้ผลิตภัณฑ์เบื้องต้น</h2>
     <section class="card plc-top">
       <div class="row between small"><span>อ่านแล้ว <b>${pr.done}</b> จาก ${pr.total} บท</span><b class="num">${pr.pct}%</b></div>
       <div class="progress-mini" role="progressbar" aria-valuemin="0" aria-valuemax="${pr.total}" aria-valuenow="${pr.done}" aria-label="อ่านแล้ว ${pr.done} จาก ${pr.total} บท"><i style="width:${pr.pct}%"></i></div>
-      <label class="plc-search"><span aria-hidden="true">🔍</span><input type="search" data-plcq value="${esc(plcQ)}" placeholder="ค้นหาบท หมวด หรือคำศัพท์" aria-label="ค้นหาบทเรียน หมวด หรือคำศัพท์"></label>
+      <label class="plc-search"><span aria-hidden="true">🔍</span><input type="search" data-plcq value="${esc(plcQ)}" placeholder="ค้นหาบท หมวด" aria-label="ค้นหาบทเรียน หมวด หรือคำศัพท์"></label>
       <div class="plc-results" aria-live="polite">${plcResults(plcQ)}</div>
     </section>
     <div class="plc-cats" role="list">${PLC.categories.map((c) => { const ls = plcOfCat(c.n), cp = plcProg(ls);
