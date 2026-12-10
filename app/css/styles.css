@@ -1198,3 +1198,10 @@ details.mini-fold[open] > summary::after { content: ' ▴'; }
 .gauge-todo { margin: 4px 0 8px; line-height: 1.55; color: var(--ink); background: var(--sand-1, #FFF6E5); border-radius: 10px; padding: 6px 8px; text-align: left; width: 100%; }
 .gauge .gauge-btn { margin-top: auto; margin-bottom: 4px; }
 .health-sum .q-sec { font-size: 16px; }
+/* สิ่งที่ควรทำใต้การ์ดตัวเลข: ซ่อนไว้ กดลูกศรชี้ลงเพื่อกาง */
+.todo-fold { width: 100%; margin: 2px 0 6px; }
+.todo-fold > summary { list-style: none; cursor: pointer; display: flex; justify-content: center; color: var(--orange, #E8762B); padding: 2px 0; }
+.todo-fold > summary::-webkit-details-marker { display: none; }
+.todo-fold .chev { transition: transform .2s; }
+.todo-fold[open] .chev { transform: rotate(180deg); }
+.todo-fold .gauge-todo { margin-top: 2px; }
