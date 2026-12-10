@@ -438,6 +438,7 @@
       <div class="gauge"><div class="num">${st.score}</div><div class="gauge-label">คะแนนความพร้อม</div><div class="tiny"><span class="st-${st.key}">${esc(C.terms.level[st.key])}</span></div>
         <p class="small gauge-explain">คะแนนประเมินสุขภาพการเงินโดยรวม เพื่อให้รู้ว่าควรเริ่มปรับปรุงตรงไหน</p>
         <details class="todo-fold"><summary aria-label="ดูสิ่งที่ควรทำ"><svg class="chev" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary><p class="tiny gauge-todo">👉 ${hc.issues.length ? `ยังมี ${hc.issues.length} เรื่องที่ควรปรับ ดูสรุปท้ายหน้าว่าควรเริ่มเรื่องไหนก่อน` : 'ตัวเลขหลักผ่านเกณฑ์แล้ว ดูแผนต่อไปของคุณ'}</p></details>
+        <button class="btn btn-ghost btn-sm gauge-btn" data-go="mylevel">ดูคำแนะนำส่วนตัว →</button>
         </div>
     </div>
     ${levelNote(p, st, 'margin:8px 2px 0', false)}

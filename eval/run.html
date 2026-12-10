@@ -850,10 +850,10 @@ for (const [k, v] of Object.entries(PER)) {
   const pd = { ...PER.sample.data, income: 15000, expenses: 12000, debt: 7000, liquid: 9500, unpaidCard: false, arrears: false }, w = await appView(pd, 'health'), _o = w.doc.querySelectorAll('.todo-fold').forEach((d) => { d.open = true; }), t = w.doc.querySelector('.screen').innerText;
   const btns = [...w.doc.querySelectorAll('.gauge .gauge-btn')], hc = E.healthCards(pd);
   K40.push({ name: `การ์ดสุขภาพ: ประโยคใต้ตัวเลขทุกการ์ด (${w.doc.querySelectorAll('.gauge .gauge-explain').length}) + สิ่งที่ควรทำ (${w.doc.querySelectorAll('.gauge .gauge-todo').length}) + ปุ่ม (${btns.map((b) => b.textContent.trim()).join(' / ')}) · 46.70 บาท · ${hc.emergency.days} วัน · สรุปท้ายหน้า`,
-    ok: w.doc.querySelectorAll('.gauge .gauge-explain').length === 4 && w.doc.querySelectorAll('.gauge .gauge-todo').length === 4 && btns.length === 3 && w.doc.querySelectorAll('.gauge .todo-fold').length === 4
+    ok: w.doc.querySelectorAll('.gauge .gauge-explain').length === 4 && w.doc.querySelectorAll('.gauge .gauge-todo').length === 4 && btns.length === 4 && w.doc.querySelectorAll('.gauge .todo-fold').length === 4
       && /ต้องนำไปจ่ายหนี้ 46\.70 บาท/.test(t) && hc.emergency.days === Math.floor(hc.emergency.months * CFG.days_per_month) && new RegExp(`ใช้จ่ายได้ประมาณ ${hc.emergency.days} วัน`).test(t)
       && /รายได้ทั้งหมดถูกใช้ไปกับค่าใช้จ่ายและหนี้ ยังไม่มีเงินเหลือเก็บ/.test(t) && /คะแนนประเมินสุขภาพการเงินโดยรวม/.test(t)
-      && btns.every((b) => b.dataset.room === '1' && b.dataset.fromplan === 'health') && !/\d+\/(20|25|15) คะแนน|เต็ม 100|ดูคำแนะนำส่วนตัว|ทำไม 6 เดือน/.test([...w.doc.querySelectorAll('.gauges')].map((g) => g.textContent).join(''))
+      && btns.slice(0, 3).every((b) => b.dataset.room === '1' && b.dataset.fromplan === 'health') && btns[3].dataset.go === 'mylevel' && /ดูคำแนะนำส่วนตัว/.test(btns[3].textContent) && !/\d+\/(20|25|15) คะแนน|เต็ม 100|ทำไม 6 เดือน/.test([...w.doc.querySelectorAll('.gauges')].map((g) => g.textContent).join(''))
       && /สรุปสั้น ๆ สำหรับคุณ/.test(t) && /ภาระหนี้ยังสูง · เงินสำรองยังน้อย · ยังไม่มีเงินเหลือเก็บ/.test(t) && /ควรเริ่มจาก/.test(t) && !/60%/.test(t) });
   w.done(); }
   const v = await appView(PER.B.data, 'mylevel'), pc = v.doc.querySelector('[aria-label="แผน 3 ข้อของคุณ"]'), ss = pc && pc.querySelector('.start-small'), items = E.statusPlan(PER.B.data);
