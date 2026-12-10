@@ -1138,7 +1138,7 @@
   function roomTry(p, L, V) {
     const n = L.n, txt = `<p class="small" style="margin:0 0 10px;line-height:1.6">${roomFill(L.tryIt, V)}</p>`;
     if (n === 1) return `<section class="card room-try"><div class="q-sec">🧪 ลองจริงในแอป</div>${txt}<button class="btn btn-green btn-block" data-go="health">ดูสุขภาพการเงินของฉัน →</button></section>`;
-    if (n === 8) return `<section class="card room-try"><div class="q-sec">🧪 ลองจริงในแอป</div>${txt}<button class="btn btn-green btn-block" ${roomGoAttrs('final')}>ไปบทปิดท้าย: วางแผนลงทุนครั้งแรก →</button></section>`;
+    if (n === 8) return `<section class="card room-try"><div class="q-sec">🧪 ลองจริงในแอป</div>${txt}<button class="btn btn-green btn-block" ${roomGoAttrs('final')}>ไปบทปิดท้าย: ${esc(ROOM.final.title)} →</button></section>`;
     if (C.classroom.compare_hide.includes(n)) return ''; // ขั้นที่ไม่แสดงกล่องเทียบกอง (config)
     const r = E.tryComparePair(D.funds, n, p, S.skipAck), simSteps = [5, 6, 7];
     if (r.none) return simSteps.includes(n) ? `<section class="card room-try"><div class="q-sec">🧪 ลองจริงในแอป</div>${txt}<button class="btn btn-green btn-block" data-go="sim">📈 ลองในแท็บจำลอง →</button></section>` : ''; // ไม่มีคู่ให้เทียบ → ไม่แสดงกล่องเทียบ
@@ -1163,7 +1163,7 @@
       <div class="room-legend tiny"><span>← เสี่ยงต่ำ</span><span>เสี่ยงสูง →</span></div>
       ${started ? `<p class="tiny" style="margin:8px 0 0">เรียนจบแล้ว ${pr.done}/${pr.total} บท · ${pr.pct}%</p>` : ''}
       ${goL ? `<button class="btn btn-green btn-block" style="margin-top:12px" data-room="${go.n}" data-ch="${go.c}">${started ? 'เรียนต่อ' : 'เริ่มเรียน'}: ขั้น ${go.n} · ${esc(goL.title)} →</button>` : '<p class="tiny" style="margin:10px 0 0">เรียนครบทุกขั้นที่เปิดแล้ว ✓</p>'}
-      <button class="btn btn-ghost btn-block room-final-btn" style="margin-top:8px" data-room="final">🎓 บทปิดท้าย: วางแผนลงทุนครั้งแรก</button>
+      <button class="btn btn-ghost btn-block room-final-btn" style="margin-top:8px" data-room="final">🎓 บทปิดท้าย: ${esc(ROOM.final.title)}</button>
       <p class="tiny" style="margin:8px 0 0">🔒 ขั้นที่ล็อก แตะแล้วจะมีคำเตือนความเสี่ยงให้กดรับทราบก่อนเข้าเรียน · เพื่อการเรียนรู้เท่านั้น กองทุนที่เสี่ยงเกินระดับที่คุณรับได้ยังเลือกไม่ได้ (Risk Lock)</p>
     </section>`;
   }
@@ -1192,7 +1192,7 @@
       ${roomMore(L)}
       ${roomTry(p, L, V)}
       <details class="card tiny lesson-src"><summary>📚 แหล่งอ้างอิง</summary><p style="margin:6px 0 0">${esc(ROOM.source)}${L.more.length ? ` · ฐานความรู้ CashFaroh เรื่องที่ ${L.more.map(esc).join(', ')}` : ''} · ตัวเลขในตัวอย่างเป็นตัวเลขสมมติเพื่อการเรียนรู้</p></details>
-      ${nextL ? `<button class="btn ${nextL.n <= open ? 'btn-green' : 'btn-ghost'} btn-block" data-room="${nextL.n}">${nextL.n <= open ? '' : '🔒 '}${nextLabel(n)} →</button>` : `<button class="btn btn-green btn-block" data-room="final">🎓 ไปบทปิดท้าย: วางแผนลงทุนครั้งแรก →</button>`}
+      ${nextL ? `<button class="btn ${nextL.n <= open ? 'btn-green' : 'btn-ghost'} btn-block" data-room="${nextL.n}">${nextL.n <= open ? '' : '🔒 '}${nextLabel(n)} →</button>` : `<button class="btn btn-green btn-block" data-room="final">🎓 ไปบทปิดท้าย: ${esc(ROOM.final.title)} →</button>`}
       ${roomFoot}`;
   }
   const secCard = (ic, title, html, cls = '', id = '') => `<section class="card room-sec ${cls}"${id ? ` id="${id}"` : ''}><div class="rs-head"><span class="rs-ic" aria-hidden="true">${ic}</span><h2>${title}</h2></div>${html}</section>`;
@@ -1272,11 +1272,12 @@
       ${answered ? '<button class="btn btn-ghost btn-block" style="margin-top:12px" data-act="quiz-reset">ทำแบบทดสอบใหม่</button>' : ''}
     </section>`;
   }
-  /** บทปิดท้าย "วางแผนลงทุนครั้งแรก": เปิดเสมอ ไม่ล็อกตามระดับ · ปุ่มล่างสุดไปหน้าเปิดบัญชี (เงื่อนไขเดิม) */
+  /** บทปิดท้าย (ROOM.final.title): เปิดเสมอ ไม่ล็อกตามระดับ · ปุ่มล่างสุดไปหน้าเปิดบัญชี (เงื่อนไขเดิม) */
   function roomFinal(p) {
     const F = ROOM.final, V = E.roomNumbers(p), open = roomOpen(p), passed = ROOM.levels.filter((L) => L.n <= open && S.room.done[L.n]).length;
-    return `${hero({ eyebrow: 'ห้องเรียนของฉัน · บทปิดท้าย', title: F.title })}${roomBack()}
+    return `${hero({ eyebrow: 'ห้องเรียนของฉัน · บทปิดท้าย', title: F.title, sub: F.description })}${roomBack()}
       <div class="callout lapis small final-top">📘 แนะนำให้เรียนขั้นที่เปิดให้คุณจนจบก่อน (ผ่านแล้ว ${passed}/${open} ขั้น) · บทนี้เปิดอ่านได้เสมอ</div>
+      ${F.goal ? `<section class="card room-intro step-about"><div class="q-sec">🎯 เป้าหมายการเรียนรู้</div><p class="small" style="margin:2px 0 0;line-height:1.7">${roomFill(F.goal, V)}</p></section>` : ''}
       <section class="card room-intro">${roomMd(F.intro, V)}</section>
       ${readProgress('final')}
       <div class="room-chs">${F.chapters.map((ch) => chapterCard('final', ch, V)).join('')}</div>
@@ -1312,7 +1313,7 @@
     const open = roomOpen(p), next = ROOM.levels.find((L) => L.n <= open && !S.room.done[L.n]);
     const quizMissing = p.quizCorrect == null || p.quizCorrect < C.quiz_pass;
     const onlyQuiz = st.key === 'building' && quizMissing && st.score >= C.status_bands.ready_min && st.rules.cap.length === 1 && st.rules.cap[0].id === 'quiz';
-    const testCard = ['ทำแบบทดสอบพร้อมลงทุน 5 ข้อ (บทปิดท้าย)', `แบบทดสอบในบทปิดท้าย "วางแผนลงทุนครั้งแรก" นับคะแนนหมวดความรู้ ต้องถูก ${C.quiz_pass}/${C.quiz_total} ข้อ`, '<button class="btn btn-green btn-block" data-room="final" data-test="1">ไปบทปิดท้ายและแบบทดสอบ →</button>'];
+    const testCard = ['ทำแบบทดสอบพร้อมลงทุน 5 ข้อ (บทปิดท้าย)', `แบบทดสอบในบทปิดท้าย "${ROOM.final.title}" นับคะแนนหมวดความรู้ ต้องถูก ${C.quiz_pass}/${C.quiz_total} ข้อ`, '<button class="btn btn-green btn-block" data-room="final" data-test="1">ไปบทปิดท้ายและแบบทดสอบ →</button>'];
     let title, why, btn;
     if (st.key === 'preparing' && st.debtHelp) {
       title = 'จัดการหนี้ก่อนเรื่องอื่น'; why = 'หนี้คือสิ่งที่ทำให้คุณยังอยู่ระดับสร้างรากฐาน ช่องทางช่วยเหลือและแผนลดหนี้ด้วยตัวเลขของคุณอยู่ในหน้าสุขภาพการเงิน';

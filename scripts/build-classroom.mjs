@@ -23,11 +23,14 @@ const errors = [];
 const fail = (m) => errors.push(m);
 
 /* ---------- 1) ตารางแบ่งบท ---------- */
+const finalMeta = {}; // คำโปรย/เป้าหมายของบทปิดท้าย (บรรทัด - คำโปรย: / - เป้าหมาย: ใต้หัวบทปิดท้าย)
 const chapterMap = {}; // key: '1'..'8' | 'final' → [{ n, heads[], cover, title }]
 let cur = null;
 for (const line of chapters.split('\n')) {
   const h = line.match(/^## (ขั้น (\d+)|บทปิดท้าย)/);
   if (h) { cur = h[2] || 'final'; chapterMap[cur] = []; continue; }
+  const fm = cur === 'final' && line.match(/^- (คำโปรย|เป้าหมาย):\s*(.+)$/);
+  if (fm) { finalMeta[fm[1] === 'คำโปรย' ? 'description' : 'goal'] = fm[2].trim(); continue; }
   if (!cur || !/^\|\s*\d+\s*\|/.test(line)) continue;
   const c = line.trim().replace(/^\||\|$/g, '').split('|').map((x) => x.trim());
   chapterMap[cur].push({ n: +c[0], heads: c[1].split(' · ').map((x) => x.trim()), cover: { l1: c[2], l2: c[3], sub: c[4], icon: c[5] }, title: c[6] });
@@ -89,7 +92,7 @@ function parseStep(part, key) {
 let final = null;
 for (const p of parts) {
   const f = p.head.match(/^บทปิดท้าย · (.+)$/);
-  if (f) { const r = parseStep(p, 'final'); final = { title: f[1].trim(), intro: r.intro, chapters: r.chapters, test: r.quiz }; }
+  if (f) { const r = parseStep(p, 'final'); final = { title: f[1].trim(), description: finalMeta.description || '', goal: finalMeta.goal || '', intro: r.intro, chapters: r.chapters, test: r.quiz }; }
 }
 
 /* ---------- 4) หลักสูตร 8 ขั้น 32 บท (เอกสาร v4) ---------- */

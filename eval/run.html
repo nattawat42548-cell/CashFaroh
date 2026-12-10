@@ -966,7 +966,7 @@ K42.push({ name: `เงินเหลือ ≤ 0 → ซ่อนย่อห
   const empty = [];
   for (const k of [...new Set([...keys, ...dcat.filter(Boolean), ...cats])]) { const w = await appView(PER.sample.data, 'discover', { discover: { cat: k, type: 'all', compare: [], cls: { sc: 'up', layer: 'trend', guess: {} } } }); if (!keys.includes(k) || (w.doc.querySelector('.screen').innerText.length < 400)) empty.push(k); w.done(); }
   K42.push({ name: `หน้าลงทุน: เครื่องมือ ${tiles.join(',')} · หัวข้อ "เครื่องมือ" (ไม่มีคำโปรย "ใช้หลังเรียน" ตั้งแต่ 10 ธ.ค. 2569) · ป้าย "เรียนตามลำดับ" · ปุ่มบทปิดท้าย · ลิงก์หมวดทั้งแอป/coach (${[...new Set([...dcat, ...cats])].join(',')}) ไม่ไปหน้าว่าง (ผิด: ${empty.join(',') || '-'})`,
-    ok: tiles.join() === 'funds,chart,go:vocab' && /เครื่องมือ/.test(t) && !/ใช้หลังเรียน|ความรู้รายหมวดเดิม|อ่านเองตามสะดวก|หรือคำศัพท์/.test(t) && /เรียนตามลำดับ/.test(t) && /บทปิดท้าย: วางแผนลงทุนครั้งแรก/.test(t) && !/เรียนรู้ตามหมวด/.test(t) && !empty.length }); }
+    ok: tiles.join() === 'funds,chart,go:vocab' && /เครื่องมือ/.test(t) && !/ใช้หลังเรียน|ความรู้รายหมวดเดิม|อ่านเองตามสะดวก|หรือคำศัพท์/.test(t) && /เรียนตามลำดับ/.test(t) && /บทปิดท้าย: ก้าวต่อไป สู่ความมั่นคงทางการเงิน/.test(t) && !/เรียนรู้ตามหมวด/.test(t) && !empty.length }); }
 // ลองเทียบกองในขั้นนี้ ทำตาม Risk Lock + คำเตือนข้ามขั้น (ฐาน/กลาง/ยอด)
 { const bad = [];
   for (const k of ['B', 'sample', 'C']) { const pd = { ...PER[k].data, riskLevel: CFG.default_risk_level };

@@ -59,7 +59,7 @@ window.CF_DATA = (function () {
   const assessPages = [['incomeType', 'income'], ['expenses', 'debt'], ['adequacy', 'liquid'], ['horizon', 'experience'], ['drawdown']]; // หน้าละ 2 ข้อ (หน้าสุดท้าย 1 ข้อ)
   const SECONDS_PER_QUESTION = 15; // ใช้แสดงเวลาโดยประมาณในหน้าต้อนรับเท่านั้น (หน้าแบบประเมินไม่แสดงเวลาแล้ว · 10 ธ.ค. 2569)
 
-  /* ---------- แบบทดสอบพร้อมลงทุน 5 ข้อ (บทปิดท้ายห้องเรียน "วางแผนลงทุนครั้งแรก") ----------
+  /* ---------- แบบทดสอบพร้อมลงทุน 5 ข้อ (บทปิดท้ายห้องเรียน (ROOM.final.title)) ----------
    * นับเป็นคะแนนหมวดความรู้ (E.quizScore → quizCorrect · quiz_total / quiz_pass เท่าเดิม)
    * คำถาม/ตัวเลือก/เฉลย ต้องตรงกับ CF_ROOM.final.test (สร้างจาก docs/CLASSROOM_CONTENT_v2.md) · eval K42 ตรวจ
    * explain สรุปจากเนื้อหาบทปิดท้ายเท่านั้น */
