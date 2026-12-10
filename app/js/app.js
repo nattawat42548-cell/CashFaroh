@@ -285,7 +285,7 @@
       <tr><td><b>คะแนนรวม</b></td><td class="tiny">${esc(C.terms.level.preparing)} &lt; ${C.status_bands.building_min} · ${esc(C.terms.level.building)} ${C.status_bands.building_min}–${C.status_bands.ready_min - 1} · ${esc(C.terms.level.ready)} ≥ ${C.status_bands.ready_min}</td><td class="num"><b>${ex.score}/100</b></td></tr></table></div>`}
       ${ex.next ? `<div class="callout gold small" style="margin-top:10px"><b>🧭 ทำอะไรเพิ่มจึงจะถึง${esc(ex.nextLabel)}</b><ul style="margin:6px 0 0;padding-left:18px;line-height:1.6">${ex.actions.map((a) => `<li>${esc(a.text)}</li>`).join('')}</ul></div>`
         : `<div class="callout green small" style="margin-top:10px">✓ คะแนนถึง ${C.status_bands.ready_min} และไม่ติดเงื่อนไขจำกัดระดับแล้ว (ขั้นถัดไปคือ${esc(C.terms.suitability)} กับ Trinity ตามความสมัครใจ)</div>`}
-      <p class="tiny" style="margin:6px 0 0">คำนวณโดย${esc(C.terms.engine)} ไม่ได้ให้ AI คิดเลข · <button class="link" data-go="health">ดูตารางเกณฑ์ทุกหมวด →</button></p>${bare ? '</div>' : '</section>'}`;
+      <p class="tiny" style="margin:6px 0 0">คำนวณโดย${esc(C.terms.engine)} ไม่ได้ให้ AI คิดเลข${bare ? '' : ' · <button class="link" data-go="health">ดูตารางเกณฑ์ทุกหมวด →</button>'}</p>${bare ? '</div>' : '</section>'}`;
   }
   /** ส่งต่อ Trinity ไม่ได้: บอกเหตุผล + ช่องทางช่วยเหลือ (โหมดปกป้อง) */
   function trinityBlocked(el) {
