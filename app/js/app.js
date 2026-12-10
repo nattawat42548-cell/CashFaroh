@@ -208,10 +208,9 @@
   }
   /** ความหมายของ Investing Ready (ข้อความจาก config) · แสดงทุกหน้าที่แสดงสถานะ */
   /** ผู้ใช้ที่เคยทำแบบประเมินชุด 12 ข้อ (ทีมยกเลิกแล้ว · มี p.assessV2 ในเครื่อง): ไม่แปลงข้อมูล ชวนทำชุดปัจจุบันใหม่ 1 ครั้ง */
-  const assessMinutes = () => Math.ceil((D.questions.length * D.SECONDS_PER_QUESTION) / 60);
   function v12Invite(p) {
     if (!p.assessV2 || S.v12InviteDone) return '';
-    return `<section class="callout gold small v12-invite" role="note"><b>📝 แบบประเมินเปลี่ยนกลับเป็นชุดเดิมแล้ว</b><br>คำตอบชุด 12 ข้อที่คุณเคยทำจะไม่ถูกนำมาแปลง ลองทำแบบประเมินชุดปัจจุบันใหม่อีกครั้ง (ประมาณ ${assessMinutes()} นาที) เพื่อให้ผลตรงกับข้อมูลของคุณ
+    return `<section class="callout gold small v12-invite" role="note"><b>📝 แบบประเมินเปลี่ยนกลับเป็นชุดเดิมแล้ว</b><br>คำตอบชุด 12 ข้อที่คุณเคยทำจะไม่ถูกนำมาแปลง ลองทำแบบประเมินชุดปัจจุบันใหม่อีกครั้ง เพื่อให้ผลตรงกับข้อมูลของคุณ
       <div class="row" style="margin-top:8px;gap:8px"><button class="btn btn-gold btn-sm" data-go="assess">ทำแบบประเมินใหม่ →</button><button class="btn btn-ghost btn-sm" data-act="v12-dismiss">ไว้ทีหลัง</button></div></section>`;
   }
   function readyNote(style = '') { return `<p class="tiny ready-note" role="note" style="${style}">ℹ️ ${esc(C.ready_meaning_text)}</p>`; }
@@ -306,7 +305,7 @@
     const L = D.levelExplain[st.key], plan = E.statusPlan(p, { invested: S.sim.invested });
     // ช่องฟังก์ชัน 2x2: เฉพาะหน้าที่ไม่มีในแถบเมนูล่าง (หน้าหลัก สุขภาพ AI ฟาโรห์ ลงทุน จำลอง อยู่ในแถบล่างแล้ว)
     const grid = [
-      ['assess', '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></svg>', 'ประเมินใหม่', due == null ? `${D.questions.length} ข้อ · ประมาณ ${assessMinutes()} นาที` : (due === 0 ? 'ถึงเวลาประเมินใหม่แล้ว' : `ครั้งถัดไปอีก ${due} วัน`), 'ig-gold'],
+      ['assess', '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></svg>', 'ประเมินใหม่', due == null ? `${D.questions.length} ข้อ` : (due === 0 ? 'ถึงเวลาประเมินใหม่แล้ว' : `ครั้งถัดไปอีก ${due} วัน`), 'ig-gold'],
       ['mylevel', '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4h6v3H9z"/><path d="M8.5 12l2 2 4-4"/><path d="M8.5 17h7"/></svg>', 'สิ่งที่ควรทำต่อ', `${plan.length} ข้อสำหรับคุณ`, 'ig-orange'],
       ['discover', I.book, 'บทเรียน', 'ห้องเรียน + แบบทดสอบ', 'ig-green'],
       ['ready', '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4"/><path d="M12 13v4M8.5 20h7M10 17h4"/></svg>', 'เปิดบัญชี', 'ขั้นตอนก่อนลงทุนจริง', 'ig-lapis'],
@@ -1739,7 +1738,7 @@
       <p class="lead">${esc(C.home_tagline.join(' '))}</p>
       <div class="w-card">
         <label class="consent" style="border:0;padding:0;background:none"><input type="checkbox" id="wconsent" ${S.consent ? 'checked' : ''}><span class="small">ฉันยินยอมให้แอปใช้ข้อมูลการเงินที่ฉันกรอก เพื่อวิเคราะห์ความพร้อม (เก็บในเครื่องเท่านั้น ตาม PDPA)</span></label>
-        <button class="btn btn-gold btn-block" style="margin-top:12px" data-act="w-assess" ${S.consent ? '' : 'disabled'}>เริ่มประเมินความพร้อม (ประมาณ ${assessMinutes()} นาที)</button>
+        <button class="btn btn-gold btn-block" style="margin-top:12px" data-act="w-assess" ${S.consent ? '' : 'disabled'}>เริ่มประเมินความพร้อม</button>
         <button class="btn btn-ghost btn-block" style="margin-top:8px" data-act="w-demo" ${S.consent ? '' : 'disabled'}>ลองด้วยข้อมูลตัวอย่างก่อน</button>
       </div>
     </div>`;

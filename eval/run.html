@@ -709,6 +709,9 @@ K38.push({ name: `ข้อมูลแบบประเมิน: ${Dd.questio
       && E.score({ ...PER.sample.data, drawdown: 'idle' }).parts.drawdown === pts.idle && E.score({ ...PER.sample.data, drawdown: 'unsure' }).parts.drawdown === pts.unsure });
   K38.push({ name: 'หน้าแบบประเมินไม่มีเวลาโดยประมาณ/ตัวจับเวลา และไม่เลื่อนหรือข้ามหน้าเอง (ต้องกด "หน้าถัดไป")', ok: !/assessScrollNext|scrollIntoView/.test(fnBody('assess') + APPSRC.slice(APPSRC.indexOf('if (d.qo !== undefined)'), APPSRC.indexOf('if (d.qm !== undefined)'))) && !/นาที/.test(fnBody('assess')) });
 }
+{ // 10 ธ.ค. 2569: ไม่แสดงเวลาโดยประมาณของแบบประเมิน (ปุ่มหน้าต้อนรับ · การ์ดหน้าแรก · กล่องชวนประเมินใหม่)
+  K38.push({ name: 'ปุ่ม "เริ่มประเมินความพร้อม" และจุดชวนประเมินไม่มี "ประมาณ N นาที"', ok: /data-act="w-assess"[^>]*>เริ่มประเมินความพร้อม<\/button>/.test(APPSRC) && !/assessMinutes/.test(APPSRC) });
+}
 score('K38_assess_pages', K38, (x) => x.ok);
 // K39 · เกณฑ์ 100 คะแนน 6 หมวด + เงื่อนไขจำกัดระดับ (ส่วน 3–4 ของคำสั่งเกณฑ์เดิมฉบับปรับปรุง) · ทุกขอบช่วง · ทุกเงื่อนไข · หารด้วย (E + D) · ไม่มี NaN
 const K39 = [], P39 = { income: 30000, expenses: 15000, debt: 0, liquid: 90000, adequacy: 'surplus', quizCorrect: 5, horizon: 'gt5', drawdown: 'hold', unpaidCard: false, arrears: false, incomeType: 'salary' };
