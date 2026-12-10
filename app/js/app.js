@@ -395,6 +395,8 @@
     const dsrHigh = C.hard_rules.preparing.find((r) => r.id === 'dsr_high').value, gMax = dsrHigh * 1.6; // ปลายเกจ = 80% เมื่อเกณฑ์ระดับสร้างรากฐาน 50%
     const dsrDeg = m.dsrUnknown ? 180 : Math.min(1, m.dsr / gMax) * 180, tick = (v) => `x1="60" y1="64" x2="${60 + 44 * Math.cos(Math.PI - (v / gMax) * Math.PI)}" y2="${64 - 44 * Math.sin((v / gMax) * Math.PI)}"`;
     const dsrCls = m.dsrUnknown || m.dsr > dsrHigh ? 'neg' : m.dsr > C.max_dti ? 'warn' : 'pos';
+    const hc = E.healthCards(p), n100 = (x) => (Number.isInteger(x) ? String(x) : x.toFixed(2));
+    const healthBtn = (k, lbl) => `<button class="btn btn-ghost btn-sm gauge-btn" data-room="${D.healthRoom[k][0]}" data-ch="${D.healthRoom[k][1]}" data-fromplan="health">${lbl} →</button>`;
     return `${hero({ eyebrow: '01 · FINANCIAL HEALTH CHECK', title: 'สุขภาพการเงินของคุณ', sub: `ตัวเลขทั้งหมดคำนวณโดย${C.terms.engine}` })}
     <section class="card lift egypt">
       <div class="row between"><h2 style="margin:0">เงินเข้า-ออกต่อเดือน (กระแสเงินสด)</h2><button class="link" data-act="edit">${editing ? 'ปิด' : '✎ แก้ไขตัวเลข'}</button></div>
@@ -412,22 +414,34 @@
         <svg viewBox="0 0 120 70" width="120" height="70"><path d="M10 64 A50 50 0 0 1 110 64" fill="none" stroke="#FCE9C4" stroke-width="12" stroke-linecap="round"/>
         <path d="M10 64 A50 50 0 0 1 110 64" fill="none" stroke="${dsrCls === 'neg' ? '#D9452F' : dsrCls === 'warn' ? '#E8A33D' : '#12A374'}" stroke-width="12" stroke-linecap="round" stroke-dasharray="${(dsrDeg / 180) * 157} 200"/>
         <line ${tick(C.max_dti)} stroke="#3A2412" stroke-width="1.5" stroke-dasharray="3 3"/><line ${tick(dsrHigh)} stroke="#D9452F" stroke-width="1.5" stroke-dasharray="3 3"/></svg>
-        <div class="num ${dsrCls === 'warn' ? '' : dsrCls}">${m.dsrUnknown ? 'ไม่มีรายได้' : pc(m.dsr)}</div><div class="tiny">${esc(C.terms.dsr)} · ${sc.parts.debt}/${C.scoring.dsr.max} คะแนน</div>
-        ${m.dsrUnknown ? '' : `<p class="tiny gauge-explain">หาเงินได้ทุก 100 บาท ต้องเอาไปผ่อนหนี้ ${(m.dsr * 100).toFixed(0)} บาท · ควรไม่เกิน ${(C.max_dti * 100).toFixed(0)} บาท${m.dsr > dsrHigh ? ' · ตอนนี้หนักเกินไป ควรลดหนี้ก่อน' : m.dsr > C.max_dti ? ' · ตอนนี้เกินเกณฑ์' : ' · ตอนนี้อยู่ในเกณฑ์'}</p>`}<details class="mini-fold"><summary>เกณฑ์</summary><div class="tiny">เกิน ${pc(C.max_dti)} ขึ้นได้สูงสุดระดับสร้างตัว · เกิน ${pc(dsrHigh)} อยู่ระดับสร้างรากฐาน</div></details>
-        <button class="link" data-jargon="dti">ผ่อนหนี้ต่อรายได้ (DSR) คืออะไร?</button>
+        <div class="num ${dsrCls === 'warn' ? '' : dsrCls}">${m.dsrUnknown ? 'ไม่มีรายได้' : pc(m.dsr)}</div><div class="gauge-label">ผ่อนหนี้ต่อรายได้</div><div class="tiny">(DSR) · ${sc.parts.debt}/${C.scoring.dsr.max} คะแนน</div>
+        <p class="small gauge-explain">${m.noIncome ? (m.debt > 0 ? 'มีหนี้ต้องผ่อนแต่ยังไม่มีรายได้ ภาระหนี้จึงถือว่าหนักมาก' : 'ยังไม่มีรายได้ให้คำนวณ') : `ในทุก 100 บาทที่หาได้ ต้องนำไปจ่ายหนี้ <b>${n100(hc.dsr.per100)} บาท</b>`}</p>
+        <p class="tiny gauge-todo">👉 ${hc.dsr.level === 'ok' ? `อยู่ในเกณฑ์แล้ว (ไม่เกิน ${n100(hc.dsr.limit100)} บาท) · รักษาระดับนี้ไว้ และไม่ก่อหนี้ใหม่เพิ่ม` : `ควรไม่เกิน ${n100(hc.dsr.limit100)} บาท · ${hc.dsr.level === 'high' ? 'ตอนนี้หนักเกินไป ควรลดหนี้ก่อนเริ่มลงทุน เริ่มจากหนี้ดอกเบี้ยสูง' : 'ตอนนี้เกินเกณฑ์ ลองลดหนี้และไม่ก่อหนี้ใหม่'}`}</p>
+        ${hc.dsr.level === 'ok' ? '<button class="btn btn-ghost btn-sm gauge-btn" data-jargon="dti">ดูรายละเอียด →</button>' : healthBtn('dsr', 'วิธีปรับปรุง')}
+        <details class="mini-fold"><summary>เกณฑ์</summary><div class="tiny">เกิน ${pc(C.max_dti)} ขึ้นได้สูงสุดระดับสร้างตัว · เกิน ${pc(dsrHigh)} อยู่ระดับสร้างรากฐาน</div></details>
+        <button class="link tiny" data-jargon="dti">ผ่อนหนี้ต่อรายได้ (DSR) คืออะไร?</button>
       </div>
       <div class="gauge">
         <div style="display:flex;gap:4px;justify-content:center;align-items:flex-end;height:70px">
           ${Array.from({ length: C.emergency_months_target }, (_, i) => `<i style="width:14px;height:${20 + i * 8}px;border-radius:4px;background:${i < Math.floor(m.emergency_months) ? 'var(--green)' : 'var(--sand-2)'}"></i>`).join('')}
         </div>
-        <div class="num">${m.noBurn ? '–' : m.emergency_months.toFixed(1)} <span class="small muted">เดือน</span></div><div class="tiny">เงินสำรองพอใช้กี่เดือน (รายจ่าย + ผ่อนหนี้) · ${sc.parts.emergency}/${C.scoring.liquidity.max} คะแนน</div>
-        <p class="tiny gauge-explain em-explain">${m.noBurn ? `ยังไม่มีรายจ่ายให้คำนวณ · ขั้นต่ำ ${m.emergency_min_months} เดือน · เป้าหมาย ${m.emergency_target_months} เดือน` : `ถ้าไม่มีรายได้เลย เงินสำรองที่มีอยู่ใช้จ่ายได้ประมาณ <b>${m.emergency_months.toFixed(1)} เดือน</b> · ขั้นต่ำ <b>${m.emergency_min_months} เดือน</b> · เป้าหมาย <b>${m.emergency_target_months} เดือน</b> · ${m.emergency_months >= m.emergency_target_months ? 'ถึงเป้าแล้ว' : m.emergency_months >= m.emergency_min_months ? 'ผ่านขั้นต่ำแล้ว ยังไม่ถึงเป้า' : 'ยังไม่ถึงขั้นต่ำ'}`}</p>
-        <button class="link" data-jargon="emergency">ทำไม ${C.emergency_months_target} เดือน?</button>
+        <div class="num">${m.noBurn ? '–' : m.emergency_months.toFixed(1)} <span class="small muted">เดือน</span></div><div class="gauge-label">เงินสำรองฉุกเฉิน</div><div class="tiny">คิดจากรายจ่าย + ผ่อนหนี้ · ${sc.parts.emergency}/${C.scoring.liquidity.max} คะแนน</div>
+        <p class="small gauge-explain em-explain">${m.noBurn ? 'ยังไม่มีรายจ่ายให้คำนวณ ลองกรอกรายจ่ายต่อเดือน' : m.liquid <= 0 ? 'ยังไม่มีเงินสำรองเลย ถ้ารายได้หยุดจะไม่มีเงินรองรับ' : `ถ้าไม่มีรายได้เข้ามา เงินที่มีอยู่ใช้จ่ายได้ประมาณ <b>${hc.emergency.months < 1 ? `${hc.emergency.days} วัน` : `${hc.emergency.months.toFixed(1)} เดือน`}</b>`}</p>
+        <p class="tiny gauge-todo">👉 ${hc.emergency.level === 'target' ? `ถึงเป้าหมาย ${hc.emergency.target} เดือนแล้ว · เงินส่วนที่เกินค่อยเริ่มเรียนรู้การลงทุน` : hc.emergency.level === 'min' ? `ผ่านขั้นต่ำ ${hc.emergency.min} เดือนแล้ว · ค่อย ๆ เติมให้ถึงเป้าหมาย ${hc.emergency.target} เดือน` : `ควรมีอย่างน้อย ${hc.emergency.min} เดือน (เป้าหมาย ${hc.emergency.target} เดือน)${hc.emergency.gapMin > 0 ? ` · ขาดอีกประมาณ ${b(hc.emergency.gapMin)}` : ''} · แบ่งเงินเข้าบัญชีแยกทุกเดือน`}</p>
+        ${hc.emergency.level === 'target' ? '<button class="btn btn-ghost btn-sm gauge-btn" data-jargon="emergency">ดูรายละเอียด →</button>' : healthBtn('emergency', 'วิธีเพิ่มเงินสำรอง')}
+        <button class="link tiny" data-jargon="emergency">ทำไม ${C.emergency_months_target} เดือน?</button>
       </div>
     </div>
     <div class="gauges" style="margin-top:10px">
-      <div class="gauge"><div class="num ${m.saving_rate >= C.min_saving_rate ? 'pos' : ''}">${m.noIncome ? 'ไม่มีรายได้' : pc(m.saving_rate)}</div><div class="tiny">${esc(C.terms.saving)} · ${sc.sub.saving}/${C.scoring.saving_ratio.max} คะแนน</div><details class="mini-fold"><summary>เกณฑ์</summary><div class="tiny">ต่ำกว่า ${pc(C.min_saving_rate)} ขึ้นได้สูงสุดระดับสร้างตัว</div></details></div>
-      <div class="gauge"><div class="num">${st.score}</div><div class="tiny">คะแนนความพร้อม · <span class="st-${st.key}">${esc(C.terms.level[st.key])}</span></div></div>
+      <div class="gauge"><div class="num ${m.saving_rate >= C.min_saving_rate ? 'pos' : ''}">${m.noIncome ? 'ไม่มีรายได้' : pc(m.saving_rate)}</div><div class="gauge-label">เงินเหลือเก็บต่อรายได้</div><div class="tiny">(อัตราการออม) · ${sc.sub.saving}/${C.scoring.saving_ratio.max} คะแนน</div>
+        <p class="small gauge-explain">${m.noIncome ? 'ยังไม่มีรายได้ให้คำนวณ' : hc.saving.level === 'none' ? `รายได้ทั้งหมดถูกใช้ไปกับค่าใช้จ่ายและหนี้ ยังไม่มีเงินเหลือเก็บ${hc.saving.short > 0 ? ` · ตอนนี้ใช้เกินรายได้ <b>${b(hc.saving.short)}/เดือน</b>` : ''}` : `ในทุก 100 บาทที่หาได้ เหลือเก็บ <b>${n100(hc.saving.per100)} บาท</b>`}</p>
+        <p class="tiny gauge-todo">👉 ${hc.saving.level === 'ok' ? `ผ่านเกณฑ์แล้ว (อย่างน้อย ${n100(hc.saving.min100)} บาท) · ตั้งโอนเงินออมอัตโนมัติทันทีที่เงินเดือนเข้า` : `ควรเหลือเก็บอย่างน้อย ${n100(hc.saving.min100)} บาทจากทุก 100 บาท${hc.saving.needMin > 0 && hc.saving.short === 0 ? ` · ต้องเหลือเพิ่มอีกประมาณ ${b(hc.saving.needMin)}/เดือน` : ''} · ลองจดรายจ่ายแล้วตัดรายการที่ไม่จำเป็น`}</p>
+        ${healthBtn('saving', 'เคล็ดลับการออม')}
+        <details class="mini-fold"><summary>เกณฑ์</summary><div class="tiny">ต่ำกว่า ${pc(C.min_saving_rate)} ขึ้นได้สูงสุดระดับสร้างตัว</div></details></div>
+      <div class="gauge"><div class="num">${st.score}</div><div class="gauge-label">คะแนนความพร้อม</div><div class="tiny">เต็ม 100 · <span class="st-${st.key}">${esc(C.terms.level[st.key])}</span></div>
+        <p class="small gauge-explain">คะแนนประเมินสุขภาพการเงินโดยรวม เพื่อให้รู้ว่าควรเริ่มปรับปรุงตรงไหน</p>
+        <p class="tiny gauge-todo">👉 ${hc.issues.length ? `ยังมี ${hc.issues.length} เรื่องที่ควรปรับ ดูสรุปท้ายหน้าว่าควรเริ่มเรื่องไหนก่อน` : 'ตัวเลขหลักผ่านเกณฑ์แล้ว ดูแผนต่อไปของคุณ'}</p>
+        <button class="btn btn-ghost btn-sm gauge-btn" data-go="mylevel">ดูคำแนะนำส่วนตัว →</button></div>
     </div>
     ${levelNote(p, st, 'margin:8px 2px 0', false)}
 
@@ -441,7 +455,9 @@
       <ul class="hard-rules small">${[['preparing', C.terms.prep_prefix], ['cap', C.terms.cap_prefix]].map(([lv, th]) => (lv === 'preparing' ? C.hard_rules.preparing : C.hard_rules.cap_building).map((r) => { const on = st.rules[lv].some((x) => x.id === r.id); return `<li class="${on ? 'on' : ''}">${on ? '✕' : '✓'} <b>${th}:</b> ${esc(E.ruleLabel(r, p))}${on ? ' ← ของคุณติดข้อนี้' : ''}</li>`; }).join('')).join('')}</ul></details>
     </div>`)}
 
-    <section class="callout gold">
+    <section class="callout gold health-sum">
+      <div class="q-sec">💡 สรุปสั้น ๆ สำหรับคุณ</div>
+      <p class="small" style="margin:4px 0 8px;line-height:1.7">${hc.issues.length ? `ตอนนี้ยังต้องปรับ ${hc.issues.map((k) => ({ dsr: 'ภาระหนี้ยังสูง', emergency: 'เงินสำรองยังน้อย', saving: hc.saving.level === 'none' ? 'ยังไม่มีเงินเหลือเก็บ' : 'เงินเหลือเก็บยังน้อย' })[k]).join(' · ')}` : 'ตัวเลขหลักทั้ง 3 เรื่อง (หนี้ เงินสำรอง เงินเหลือเก็บ) ผ่านเกณฑ์แล้ว'}</p>
       <b>🧭 ควรเริ่มจาก: ${esc(pl.steps[0]?.title || 'ทำ Suitability')}</b><br>${esc(pl.steps[0]?.detail || '')}
       <div style="margin-top:10px" class="row"><button class="btn btn-lapis btn-sm" data-ask="อยากเริ่มลงทุน ต้องทำอะไรก่อน">${pharaoh(22)} ให้ AI ฟาโรห์อธิบาย</button></div>
     </section>`;
@@ -1214,7 +1230,7 @@
     const nextLocked = nx.id !== 'final' && nx.stepNumber > roomOpen(p);
     const nextTxt = nx.id === 'final' ? '🎓 บทปิดท้าย →' : `${nextLocked ? '🔒 ' : ''}บทถัดไป →`;
     return `${hero({ eyebrow: `${ROOM.title} · ขั้น ${n} · บทที่ ${ch.n}/${t}`, title: L.title })}<div class="room-reader room-lesson">
-      ${S.room.fromPlan && S.room.fromPlan.at === `${n}:${ch.n}` ? `<button class="btn btn-gold btn-sm plan-back" style="margin:0 8px 12px 0" data-act="plan-back">← กลับไปแผน 3 ข้อ</button>` : ''}${roomBack(`← ขั้น ${n} · ทั้งหมด ${t} บท`, 'room-ch-back')}
+      ${S.room.fromPlan && S.room.fromPlan.at === `${n}:${ch.n}` ? `<button class="btn btn-gold btn-sm plan-back" style="margin:0 8px 12px 0" data-act="plan-back">${S.room.fromPlan.back === 'health' ? '← กลับไปหน้าสุขภาพการเงิน' : '← กลับไปแผน 3 ข้อ'}</button>` : ''}${roomBack(`← ขั้น ${n} · ทั้งหมด ${t} บท`, 'room-ch-back')}
       ${roomCover(n, ch, true)}
       <section class="card lesson-info">
         <div class="tiny li-step">ขั้น ${n} · ${esc(L.title)} · บทที่ ${ch.n} จาก ${t}</div>

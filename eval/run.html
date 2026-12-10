@@ -781,7 +781,7 @@ K40.push({ name: 'หน้าผลประเมินไม่แสดง�
     K40.push({ name: `ตารางคะแนน 6 หมวด (เจ้าของงานสั่ง: โชว์แค่ที่จำเป็น): เปิดกล่องแล้วเห็นคะแนน + "ของคุณ" ${cs.length} หมวด · สูตร/เกณฑ์/แหล่ง/เงื่อนไขซ่อนใต้ "สูตรและเกณฑ์" ${ct2 ? ct2.querySelectorAll('details.crit-more').length : 0} ปุ่ม`,
       ok: cs.length === 6 && cs.every((c) => /ของคุณ:/.test(c.innerText) && !!c.querySelector('details.crit-more')) && !/สูตร:|เกณฑ์:|📚/.test(vis) && /เงินเหลือเก็บ 8% ของรายได้/.test(vis) && /ผ่อนหนี้ 32% ของรายได้/.test(vis) && /เงินสำรองพอใช้ 2\.0 เดือน/.test(vis) && !/NaN|undefined/.test(vis) });
     v2.done(); }
-  K40.push({ name: 'หน้าสุขภาพไม่มี "DTI" และเกจแสดง DSR + เกณฑ์ 40%/50% + เงินสำรองเป็นเดือนของรายจ่าย + ผ่อนหนี้', ok: !/DTI/.test(w.doc.querySelector('.screen').textContent) && /DSR/.test(w.doc.querySelector('.screen').textContent) && /เกิน 40% ขึ้นได้สูงสุดระดับสร้างตัว/.test(w.doc.querySelector('.screen').textContent) && /เกิน 50% อยู่ระดับสร้างรากฐาน/.test(w.doc.querySelector('.screen').textContent) && /เงินสำรองพอใช้กี่เดือน \(รายจ่าย \+ ผ่อนหนี้\)/.test(w.doc.querySelector('.screen').textContent) });
+  K40.push({ name: 'หน้าสุขภาพไม่มี "DTI" และเกจแสดง DSR + เกณฑ์ 40%/50% + เงินสำรองฉุกเฉินคิดจากรายจ่าย + ผ่อนหนี้', ok: !/DTI/.test(w.doc.querySelector('.screen').textContent) && /DSR/.test(w.doc.querySelector('.screen').textContent) && /เกิน 40% ขึ้นได้สูงสุดระดับสร้างตัว/.test(w.doc.querySelector('.screen').textContent) && /เกิน 50% อยู่ระดับสร้างรากฐาน/.test(w.doc.querySelector('.screen').textContent) && /เงินสำรองฉุกเฉินคิดจากรายจ่าย \+ ผ่อนหนี้/.test(w.doc.querySelector('.screen').textContent) });
   w.done(); }
 // โหมดปกป้อง: สาเหตุหนี้ → ปุ่มแผนจัดการหนี้ (เอาคลินิก/1213 ออกจากกล่องนี้ 9 ธ.ค.) · สาเหตุงบ (ขาดดุล/ไม่มีรายได้) → แผนจัดงบ ไม่มีช่องทางแก้หนี้
 const deficit = { ...PER.A.data, income: 20000, expenses: 21000, debt: 0, unpaidCard: false, arrears: false, adequacy: 'some_short' };
@@ -845,7 +845,17 @@ for (const [k, v] of Object.entries(PER)) {
       && M.building === 'การเงินเริ่มมั่นคง พร้อมทยอยลงทุนสร้างผลตอบแทน' && M.ready === 'รากฐานแข็งแรง พร้อมจัดพอร์ตลงทุนระยะยาว' && !/ระดับฐาน|ระดับกลาง|ระดับยอด/.test(APPSRC + ENGSRC + JSON.stringify(Dd.levelExplain) + JSON.stringify(CFG.terms)) });
   const w = await appView(PER.sample.data, 'health'), t = w.doc.querySelector('.screen').innerText, mm = E.metrics(PER.sample.data);
   K40.push({ name: `การ์ดเงินสำรองบอกเป็นเดือนเทียบขั้นต่ำ/เป้าหมาย (${(t.match(/ใช้จ่ายได้ประมาณ[^\n]*/) || [''])[0]}) · DSR อธิบายเป็น "ทุก 100 บาท"`,
-    ok: new RegExp(`ใช้จ่ายได้ประมาณ ${mm.emergency_months.toFixed(1)} เดือน · ขั้นต่ำ ${mm.emergency_min_months} เดือน · เป้าหมาย ${mm.emergency_target_months} เดือน · ยังไม่ถึงขั้นต่ำ`).test(t) && /หาเงินได้ทุก 100 บาท ต้องเอาไปผ่อนหนี้ 32 บาท · ควรไม่เกิน 40 บาท/.test(t) && !new RegExp(`${mm.emergency_months.toFixed(1)}/${CFG.emergency_months_target}`).test(t) }); w.done();
+    ok: new RegExp(`ใช้จ่ายได้ประมาณ ${mm.emergency_months.toFixed(1)} เดือน`).test(t) && new RegExp(`ควรมีอย่างน้อย ${mm.emergency_min_months} เดือน \\(เป้าหมาย ${mm.emergency_target_months} เดือน\\)`).test(t) && /ในทุก 100 บาทที่หาได้ ต้องนำไปจ่ายหนี้ 32 บาท/.test(t) && /ไม่เกิน 40 บาท/.test(t) && !new RegExp(`${mm.emergency_months.toFixed(1)}/${CFG.emergency_months_target}`).test(t) }); w.done();
+{ // 10 ธ.ค.: ทุกการ์ดมีประโยคอธิบาย + สิ่งที่ควรทำ + ปุ่ม · สรุปท้ายหน้า (กรณีตัวอย่างจากทีม: ผ่อน 46.7% · สำรอง 0.5 เดือน · ออม 0%)
+  const pd = { ...PER.sample.data, income: 15000, expenses: 12000, debt: 7000, liquid: 9500, unpaidCard: false, arrears: false }, w = await appView(pd, 'health'), t = w.doc.querySelector('.screen').innerText;
+  const btns = [...w.doc.querySelectorAll('.gauge .gauge-btn')], hc = E.healthCards(pd);
+  K40.push({ name: `การ์ดสุขภาพ: ประโยคใต้ตัวเลขทุกการ์ด (${w.doc.querySelectorAll('.gauge .gauge-explain').length}) + สิ่งที่ควรทำ (${w.doc.querySelectorAll('.gauge .gauge-todo').length}) + ปุ่ม (${btns.map((b) => b.textContent.trim()).join(' / ')}) · 46.70 บาท · ${hc.emergency.days} วัน · สรุปท้ายหน้า`,
+    ok: w.doc.querySelectorAll('.gauge .gauge-explain').length === 4 && w.doc.querySelectorAll('.gauge .gauge-todo').length === 4 && btns.length === 4
+      && /ต้องนำไปจ่ายหนี้ 46\.70 บาท/.test(t) && hc.emergency.days === Math.floor(hc.emergency.months * CFG.days_per_month) && new RegExp(`ใช้จ่ายได้ประมาณ ${hc.emergency.days} วัน`).test(t)
+      && /รายได้ทั้งหมดถูกใช้ไปกับค่าใช้จ่ายและหนี้ ยังไม่มีเงินเหลือเก็บ/.test(t) && /คะแนนประเมินสุขภาพการเงินโดยรวม/.test(t)
+      && btns.slice(0, 3).every((b) => b.dataset.room === '1' && b.dataset.fromplan === 'health') && btns[3].dataset.go === 'mylevel'
+      && /สรุปสั้น ๆ สำหรับคุณ/.test(t) && /ภาระหนี้ยังสูง · เงินสำรองยังน้อย · ยังไม่มีเงินเหลือเก็บ/.test(t) && /ควรเริ่มจาก/.test(t) && !/60%/.test(t) });
+  w.done(); }
   const v = await appView(PER.B.data, 'mylevel'), pc = v.doc.querySelector('[aria-label="แผน 3 ข้อของคุณ"]'), ss = pc && pc.querySelector('.start-small'), items = E.statusPlan(PER.B.data);
   K40.push({ name: `แผน 3 ข้อ Preparing (B): ${items.map((i) => i.title).join(' / ')} · มี "เริ่มเล็ก โตตามฐาน" ความเสี่ยงไม่เกิน ${CFG.pyramid.tiers[0].max_risk} พร้อมตัวอย่าง=${!!ss}`,
     ok: items.length === 3 && items.every((i) => i.detail.length <= 120) && !!ss && new RegExp(`ระดับ ${CFG.pyramid.tiers[0].max_risk} ลงมา`).test(ss.innerText) && /กองทุนรวมตลาดเงิน/.test(ss.innerText) && /พันธบัตรรัฐบาล/.test(ss.innerText) && CFG.pyramid.tiers[0].max_risk === 3 }); v.done();

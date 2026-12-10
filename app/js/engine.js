@@ -950,8 +950,31 @@
     lev(times, chgPct) { const r = times * chgPct; return { pct: Math.max(-100, r), wiped: r <= -100 }; },
   };
 
+
+  /** ค่าอธิบายใต้การ์ดตัวเลขหน้าสุขภาพการเงิน (ภาษาง่าย + สิ่งที่ควรทำ) · ตัวเลขทั้งหมดคิดที่นี่ แอปแค่แสดง
+   *  dsr.per100 = ผ่อนหนี้ต่อรายได้ 100 บาท · emergency.days = เงินสำรองใช้ได้กี่วัน · gapMin = ขาดอีกเท่าไรถึงขั้นต่ำ
+   *  issues = เรื่องที่ยังไม่ผ่านเกณฑ์ เรียงตามความเร่งด่วน (หนี้หนัก → เงินสำรอง → เงินเหลือเก็บ) */
+  function healthCards(p) {
+    const m = metrics(p), dsrHigh = C.hard_rules.preparing.find((r) => r.id === 'dsr_high').value;
+    const dsrLevel = m.dsrUnknown || m.dsr > dsrHigh ? 'high' : m.dsr > C.max_dti ? 'over' : 'ok';
+    const r2 = (x) => Math.round(x * 10) / 10; // ตรงกับ % ที่แสดงบนการ์ด (ทศนิยม 1 ตำแหน่ง)
+    const emLevel = m.noBurn ? 'unknown' : m.emergency_months >= m.emergency_target_months ? 'target' : m.emergency_months >= m.emergency_min_months ? 'min' : 'low';
+    const svLevel = m.noIncome ? 'unknown' : m.leftover <= 0 ? 'none' : m.saving_rate < C.min_saving_rate ? 'low' : 'ok';
+    const issues = [];
+    if (dsrLevel !== 'ok' && !m.noIncome) issues.push('dsr');
+    if (emLevel === 'low' || emLevel === 'unknown') issues.push('emergency');
+    if (svLevel !== 'ok') issues.push('saving');
+    return {
+      dsr: { level: dsrLevel, per100: r2(m.dsr * 100), limit100: r2(C.max_dti * 100), high100: r2(dsrHigh * 100) },
+      emergency: { level: emLevel, months: m.emergency_months, days: Math.floor(m.emergency_months * C.days_per_month), min: m.emergency_min_months, target: m.emergency_target_months,
+        gapMin: Math.max(0, Math.ceil(m.emergency_min_months * m.burn - m.liquid)) },
+      saving: { level: svLevel, per100: r2(Math.max(0, m.saving_rate) * 100), min100: r2(C.min_saving_rate * 100), short: Math.max(0, -m.leftover),
+        needMin: Math.max(0, Math.ceil(C.min_saving_rate * m.income - m.leftover)) },
+      issues,
+    };
+  }
   function pct(x) { return (Math.round(x * 1000) / 10).toString().replace(/\.0$/, '') + '%'; }
   function baht(x) { return (Math.round(x) || 0).toLocaleString('en-US') + ' บาท'; }
 
-  window.CF_ENGINE = { metrics, crashStory, incomeDropStory, levelRules, levelGap, ruleLabel, ADEQUACY_LABEL, DRAWDOWN_LABEL, panicCompare, explainStatus, statusPlan, trinityEligibility, stressTest, lessonNumbers, lessonLevel, reserveMin, irregularTip, readinessProfile, criteria, score, status, plan, weeklyTasks, simulate, isProductAllowed, emergencyRule, quizScore, tierOf, recommendedTier, classroomOpenLevel, skipWarning, HORIZON_YEARS, pct, baht, HORIZON_LABEL, technicalLevels, simulatedChart, movingAverage, trendLine, partsIn, explainCalc, roomNumbers, roomQuizResult, lessonStatus, courseProgress, feeGap10y, tryComparePair, vocabShuffle, vocabCounts, vocabAnswer, vocabOpen, plcFV, plcFVFactor, plcTax, plcNetIncome, plcCalc, plcCatOpen, plcLessonOpen, plcProgress };
+  window.CF_ENGINE = { metrics, healthCards, crashStory, incomeDropStory, levelRules, levelGap, ruleLabel, ADEQUACY_LABEL, DRAWDOWN_LABEL, panicCompare, explainStatus, statusPlan, trinityEligibility, stressTest, lessonNumbers, lessonLevel, reserveMin, irregularTip, readinessProfile, criteria, score, status, plan, weeklyTasks, simulate, isProductAllowed, emergencyRule, quizScore, tierOf, recommendedTier, classroomOpenLevel, skipWarning, HORIZON_YEARS, pct, baht, HORIZON_LABEL, technicalLevels, simulatedChart, movingAverage, trendLine, partsIn, explainCalc, roomNumbers, roomQuizResult, lessonStatus, courseProgress, feeGap10y, tryComparePair, vocabShuffle, vocabCounts, vocabAnswer, vocabOpen, plcFV, plcFVFactor, plcTax, plcNetIncome, plcCalc, plcCatOpen, plcLessonOpen, plcProgress };
 })();

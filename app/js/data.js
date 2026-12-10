@@ -212,6 +212,8 @@ window.CF_DATA = (function () {
    * ขั้น 1 ปูพื้นฐานการเงิน เปิดให้ทุกระดับ: 1.1 เงินเข้า-ออก · 1.3 เงินสำรองฉุกเฉิน · 1.4 รู้จักหนี้สิน · 1.6 ความเสี่ยงและผลตอบแทน
    * ข้อที่ไม่มีในนี้ (จำลอง/ทดสอบแรงสั่นสะเทือน/Suitability/เปิดบัญชี/รักษาความพร้อม) ยังไปหน้าเครื่องมือเดิม */
   const planRoom = { budget: [1, 1], emergency: [1, 3], debt: [1, 4], learn: [1, 6] };
+  // การ์ดตัวเลขหน้าสุขภาพการเงิน → บทเรียนที่ใช้ปรับปรุงเรื่องนั้น (ขั้น, บท)
+  const healthRoom = { dsr: [1, 4], emergency: [1, 3], saving: [1, 2] };
   // ผลประเมิน: ระดับนี้คืออะไร / ควรทำอะไรต่อ (ข้อความล้วน ไม่มีตัวเลข · ขั้นที่ต้องทำใช้แผน 3 ข้อจาก E.statusPlan)
   const levelName = { preparing: 'Preparing (ระดับสร้างรากฐาน)', building: 'Building (ระดับสร้างตัว)', ready: 'Investing Ready (ระดับพร้อมลงทุน)' };
   // ชื่อระดับ + คำอธิบายสั้น (meaning) ตามคำสั่งเจ้าของงาน 10 ธ.ค. 2569 · ชื่อเต็ม/ชื่อสั้นอยู่ใน config.terms
@@ -1123,5 +1125,5 @@ window.CF_DATA = (function () {
       quizCorrect: 4, goal: 'retire', horizon: 'gt5', goalAmount: 3000000, experience: 'fund', drawdown: 'hold' } },
   };
 
-  return { sections, questions, assessPages, lessonQuiz, lessons, practiceQuiz, baseLessons, allLessons, lessonGroups, planLessons, planRoom, levelName, levelExplain, investTopics, explainTopics, compareTalk, explainers, kbSummaries, SECONDS_PER_QUESTION, funds, fundTypes, riskNames, jargon, personas, GOAL_LABEL };
+  return { sections, questions, assessPages, lessonQuiz, lessons, practiceQuiz, baseLessons, allLessons, lessonGroups, planLessons, planRoom, healthRoom, levelName, levelExplain, investTopics, explainTopics, compareTalk, explainers, kbSummaries, SECONDS_PER_QUESTION, funds, fundTypes, riskNames, jargon, personas, GOAL_LABEL };
 })();

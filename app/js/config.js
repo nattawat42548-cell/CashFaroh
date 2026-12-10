@@ -14,6 +14,7 @@ globalThis.CF_CONFIG = {
   min_saving_rate: 0.10,            // เงื่อนไขสูงสุด Building: ออมได้ต่ำกว่านี้
   max_dti: 0.40,                    // เงื่อนไขสูงสุด Building: DSR เกินนี้ (ชื่อคีย์เดิม ค่าเป็น DSR)
   emergency_months_target: 6,       // เป้าหมายเงินสำรอง (เดือนของรายจ่าย + ผ่อนหนี้) · ใช้ในแผนออม
+  days_per_month: 30,               // แปลงเงินสำรองเป็น "วัน" เมื่อไม่ถึง 1 เดือน (หน้าสุขภาพการเงิน)
   emergency_months_min_gate: 3,     // เงื่อนไขสูงสุด Building: สภาพคล่องพื้นฐานต่ำกว่านี้
   emergency_months_min_irregular: 6, // ขั้นต่ำเมื่อรายได้ไม่แน่นอน
   irregular_income_types: ['irregular', 'freelance', 'business'],
