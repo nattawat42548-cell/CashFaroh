@@ -839,7 +839,7 @@ for (const [k, v] of Object.entries(PER)) {
   const L = CFG.terms.level_short, M = Object.fromEntries(['preparing', 'building', 'ready'].map((k) => [k, Dd.levelExplain[k].meaning]));
   K40.push({ name: `ชื่อระดับใหม่: ${L.preparing} / ${L.building} / ${L.ready} · คำอธิบายตามคำสั่ง · ไม่เหลือชื่อเดิมในแอป`,
     ok: L.preparing === 'ระดับสร้างรากฐาน' && L.building === 'ระดับสร้างตัว' && L.ready === 'ระดับพร้อมลงทุน' && M.preparing === 'เน้นเคลียร์หนี้และเก็บเงินสำรองฉุกเฉินก่อนเริ่มลงทุน'
-      && M.building === 'การเงินเริ่มมั่นคง พร้อมทยอยลงทุนสร้างผลตอบแทน' && M.ready === 'รากฐานแข็งแรง พร้อมจัดพอร์ตลงทุนระยะยาว' && !/ระดับฐาน|ระดับกลาง|ระดับยอด/.test(APPSRC + ENGSRC + JSON.stringify(Dd.levelExplain) + JSON.stringify(CFG.terms)) });
+      && M.building === 'การเงินเริ่มมั่นคง อยู่ระหว่างพัฒนาความพร้อมก่อนลงทุน' && M.ready === 'รากฐานแข็งแรง พร้อมจัดพอร์ตลงทุนระยะยาว' && !/ระดับฐาน|ระดับกลาง|ระดับยอด/.test(APPSRC + ENGSRC + JSON.stringify(Dd.levelExplain) + JSON.stringify(CFG.terms)) });
   const w = await appView(PER.sample.data, 'health'), _o = w.doc.querySelectorAll('.todo-fold').forEach((d) => { d.open = true; }), t = w.doc.querySelector('.screen').innerText, mm = E.metrics(PER.sample.data);
   K40.push({ name: `การ์ดเงินสำรองบอกเป็นเดือนเทียบขั้นต่ำ/เป้าหมาย (${(t.match(/ใช้จ่ายได้ประมาณ[^\n]*/) || [''])[0]}) · DSR อธิบายเป็น "ทุก 100 บาท"`,
     ok: new RegExp(`ใช้จ่ายได้ประมาณ ${mm.emergency_months.toFixed(1)} เดือน`).test(t) && new RegExp(`ควรมีอย่างน้อย ${mm.emergency_min_months} เดือน \\(เป้าหมาย ${mm.emergency_target_months} เดือน\\)`).test(t) && /ในทุก 100 บาทที่หาได้ ต้องนำไปจ่ายหนี้ 32 บาท/.test(t) && /ไม่เกิน 40 บาท/.test(t) && !new RegExp(`${mm.emergency_months.toFixed(1)}/${CFG.emergency_months_target}`).test(t) }); w.done();
