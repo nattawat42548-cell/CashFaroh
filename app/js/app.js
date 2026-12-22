@@ -1692,6 +1692,10 @@
   function settings() {
     const a = S.ai;
     return `${hero({ eyebrow: 'ตั้งค่า & ความเป็นส่วนตัว', title: 'ข้อมูลของคุณ', back: 'home' })}
+      <section class="card"><h2>🔄 เริ่มเดโมใหม่</h2>
+        <p class="tiny" style="margin-top:-4px">กลับไปหน้าแรกเหมือนเพิ่งเปิดแอปครั้งแรก (หน้ายินยอม → แบบประเมิน) · ลบคำตอบ คะแนน แชท และความคืบหน้าทั้งหมดในเครื่องนี้</p>
+        <button class="btn btn-lapis btn-block" data-act="demo-reset">เริ่มใหม่ตั้งแต่ต้น</button>
+      </section>
       <section class="card lift egypt"><h2>${pharaoh(26)} ค้นข้อมูลออนไลน์</h2>
         <p class="tiny" style="margin-top:-4px">ให้ AI ฟาโรห์ตอบจากฐานความรู้ CashFaroh (มีแหล่งที่มาทุกคำตอบ) (ดูวิธีตั้งเซิร์ฟเวอร์ใน docs/MOBILE_SETUP.md) · แอปไม่มีราคาหุ้นหรือข่าวหุ้นจริง · ถ้าไม่ตั้งค่า แอปตอบได้เฉพาะเรื่องในเครื่อง (แผนการเงิน ศัพท์)</p>
         <form data-form="ai">
@@ -2483,6 +2487,8 @@
         a.download = 'cashfaroh-my-data.json'; a.click(); URL.revokeObjectURL(a.href);
         toast('ดาวน์โหลดสำเนาข้อมูลของคุณแล้ว'); return;
       }
+      // เริ่มเดโมใหม่: ลบข้อมูลในเครื่องแล้วโหลดหน้าใหม่ (เชื่อม AI อัตโนมัติอีกครั้ง · กลับหน้ายินยอม)
+      case 'demo-reset': if (confirm('เริ่มเดโมใหม่ตั้งแต่หน้าแรก? ข้อมูลทั้งหมดในเครื่องนี้จะถูกลบ')) { localStorage.removeItem(KEY); location.replace(location.pathname + location.search); } return;
       case 'reset': if (confirm('ถอนความยินยอมและลบข้อมูลทั้งหมดในเครื่องนี้? (ย้อนกลับไม่ได้)')) { localStorage.removeItem(KEY); S = defaults(); route = 'home'; render(); } return;
       case 'guide': S.guide.pending = true; save(); return go('home');
       case 'w-demo': S.onboarded = true; S.guide.pending = true; save(); return go('home');
